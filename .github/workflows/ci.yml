@@ -302,10 +302,13 @@ jobs:
   # docs/effect-costs.json and docs/EFFECT-COSTS.md: what each effect costs in
   # flash, read from the linker map and the object files of one ESP32-S3 build
   # by tools/effect_costs.py. The same sources and the same ESPHome give the
-  # same bytes on any machine, so this fails when the committed table no longer
-  # matches the code. ESPHome is pinned to the version the table names, because
-  # a newer compiler moves every number without any change here; regenerating
-  # the table with a newer one moves the pin with it.
+  # same bytes on this runner every time, so this fails when the committed table
+  # no longer matches the code. A Windows build of the same sources lays a few
+  # sections out up to four bytes apart, so the committed table is written from
+  # this job's own flash.json, which the artifact below carries. ESPHome is
+  # pinned to the version the table names, because a newer compiler moves every
+  # number without any change here; regenerating the table with a newer one
+  # moves the pin with it.
   #
   # The host bench times are not compared: a shared runner's microseconds
   # change from run to run. They are uploaded with a regenerated table instead.

@@ -65,6 +65,7 @@ import datetime
 import importlib.util
 import json
 import pathlib
+import platform
 import re
 import subprocess
 import sys
@@ -647,6 +648,7 @@ def merge(existing: dict, flash: dict | None, bench: dict | None, panels: dict[s
         out["flash_build"] = {
             "config": "tools/effect_costs/matrix-s3.yaml",
             "esphome": source.get("esphome"),
+            "built_on": flash.get("built_on"),
             "classes": flash["classes"],
             "largest_shared": flash["largest_shared"],
         }
@@ -713,7 +715,8 @@ def render_markdown(data: dict) -> str:
         "",
         "- **Flash**: bytes an effect takes in the image, measured on an ESP32-S3 build of",
         "  `tools/effect_costs/matrix-s3.yaml` (all 223 effects, `optimize: speed`, the default),",
-        f"  ESPHome {build.get('esphome') or 'unknown'}. Its own function, its literal pool, the helpers,",
+        f"  ESPHome {build.get('esphome') or 'unknown'}, built on {build.get('built_on') or 'unknown'} by CI."
+        " Its own function, its literal pool, the helpers,",
         "  tables and strings only it reaches, its metadata string and its eight byte registry entry.",
         "  This is what an `effects:` allow-list gives back for leaving it out while the effects that",
         "  share its helpers stay in.",
@@ -854,6 +857,7 @@ def main() -> int:
             map_path = args.map
         result = flash_attribution(map_path, objects)
         result["esphome"] = args.esphome or (esphome_version_of(args.build) if args.build else None)
+        result["built_on"] = platform.system()
         args.out.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
         rows = result["effects"]
         print(
@@ -937,6 +941,7 @@ def main() -> int:
             return 1
         flash = json.loads(args.flash.read_text(encoding="utf-8"))
         fresh = merge(committed, flash, None, {}, {"esphome": committed.get("flash_build", {}).get("esphome")})
+        built_on = (committed.get("flash_build") or {}).get("built_on")
         problems = []
         old = {e["name"]: e for e in committed["effects"]}
         new = {e["name"]: e for e in fresh["effects"]}
@@ -955,7 +960,15 @@ def main() -> int:
             print(f"{len(problems)} differences from {args.json}:")
             for line in problems[:40]:
                 print("  " + line)
-            print("Regenerate: python tools/effect_costs.py write --flash <this build's flash.json>")
+            print(
+                "Regenerate from this run's flash.json in the effect-costs artifact: "
+                "python tools/effect_costs.py write --flash flash.json"
+            )
+            if built_on and built_on != platform.system():
+                print(
+                    f"The committed table was built on {built_on} and this build on {platform.system()}. "
+                    "The same compiler lays the image out a few bytes differently on each, so compare like with like."
+                )
             return 1
         print(f"{len(new)} effects, flash columns match {args.json}")
         return 0

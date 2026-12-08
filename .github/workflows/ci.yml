@@ -92,6 +92,13 @@ jobs:
       - name: Stated C++ API, its Game Day fixture, and the promised names
         run: tools/sim/build/wled_fx_api_test
 
+      # The display front end built for real against stub ESPHome headers:
+      # start, frames, stop, start again draws the effect's frame 0, the main
+      # loop interval is put back, and reset_control() and
+      # effect_uses_background_slot() against WLED's metadata strings.
+      - name: Display lifecycle, reset_control and the background slot
+        run: tools/sim/build/wled_fx_lifecycle_test
+
       # One hash per effect over every pixel of every frame of a fixed 40 frame
       # run with the host RNG seeded. This is what makes a performance change
       # safe to merge: anything that moves a pixel fails here. A commit that

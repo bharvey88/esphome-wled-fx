@@ -54,6 +54,35 @@ void Engine::apply_effect_defaults_() {
     this->seg_.sound_sim = static_cast<uint8_t>(d.sound_sim);
 }
 
+void Engine::reset_control(uint16_t flags) {
+  this->overrides_ &= ~flags;
+  if (this->effect_ == nullptr)
+    return;
+  const EffectDefaults d = effect_defaults(*this->effect_);
+  if (flags & OVERRIDE_SPEED)
+    this->seg_.speed = d.speed;
+  if (flags & OVERRIDE_INTENSITY)
+    this->seg_.intensity = d.intensity;
+  if (flags & OVERRIDE_CUSTOM1)
+    this->seg_.custom1 = d.custom1;
+  if (flags & OVERRIDE_CUSTOM2)
+    this->seg_.custom2 = d.custom2;
+  if (flags & OVERRIDE_CUSTOM3)
+    this->seg_.custom3 = d.custom3;
+  if (flags & OVERRIDE_CHECK1)
+    this->seg_.check1 = d.check1;
+  if (flags & OVERRIDE_CHECK2)
+    this->seg_.check2 = d.check2;
+  if (flags & OVERRIDE_CHECK3)
+    this->seg_.check3 = d.check3;
+  /* Unlike an effect change, which leaves the palette alone when the metadata
+   * names none (see apply_effect_defaults_()), this puts Default back: the
+   * caller asked for the effect's own palette, and Default is what renders as
+   * it. */
+  if (flags & OVERRIDE_PALETTE)
+    this->seg_.palette = d.palette >= 0 ? static_cast<uint8_t>(d.palette) : 0;
+}
+
 bool Engine::set_effect(const char *name) {
   const int index = EffectRegistry::index_of(name);
   if (index < 0)

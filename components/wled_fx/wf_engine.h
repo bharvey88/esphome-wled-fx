@@ -75,6 +75,12 @@ class Engine {
   void set_palette(uint8_t v);
   bool set_palette_by_name(const char *name);
   void clear_override(uint16_t flag) { this->overrides_ &= ~flag; }
+  /* Unpins the controls in `flags` and puts each back to what the running
+   * effect starts on, at once: its metadata default, or for the palette its
+   * `pal=`, and Default (0) when it names none, which renders as the effect's
+   * own default palette. Where a fresh engine that selected this effect would
+   * have them. Leaves the rest of the effect's state alone. */
+  void reset_control(uint16_t flags);
 
   void set_primary_color(uint32_t c) { this->seg_.colors[0] = c; }
   void set_secondary_color(uint32_t c) { this->seg_.colors[1] = c; }

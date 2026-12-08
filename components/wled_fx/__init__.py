@@ -111,6 +111,9 @@ CONF_OPTIMIZE = "optimize"
 CONF_CANVAS_MEMORY = "canvas_memory"
 CONF_LOOP_INTERVAL = "loop_interval"
 CONF_OUTPUT_FORMAT = "output_format"
+CONF_AUTOSTART = "autostart"
+CONF_ON_START = "on_start"
+CONF_ON_STOP = "on_stop"
 
 # update_interval: never is stored as uint32_t max.
 UPDATE_INTERVAL_NEVER = 4294967295
@@ -133,7 +136,8 @@ DEFAULT_OUTPUT_GAMMA = 2.2
 # ESPHome runs its component phase at most every 16 ms. A 23 ms frame deadline
 # against a 16 ms tick lands late as soon as a rendered tick runs long, which is
 # what turns effects whose own work is 13 ms into 29 ms frames. See
-# WledFxDisplay::apply_loop_interval_() for the mechanism.
+# WledFxDisplay::lower_loop_interval_() for the mechanism. It applies while the
+# effect runs, between start() and stop().
 #
 # `auto` asks for a third of the frame period, floored here so a very fast frame
 # interval cannot ask for a 1 ms loop. It only ever lowers the interval, never
@@ -172,6 +176,10 @@ SetTextAction = wled_fx_ns.class_("SetTextAction", automation.Action)
 SetSliderAction = wled_fx_ns.class_("SetSliderAction", automation.Action)
 SetCheckAction = wled_fx_ns.class_("SetCheckAction", automation.Action)
 SetColorAction = wled_fx_ns.class_("SetColorAction", automation.Action)
+StartAction = wled_fx_ns.class_("StartAction", automation.Action)
+StopAction = wled_fx_ns.class_("StopAction", automation.Action)
+StartTrigger = wled_fx_ns.class_("StartTrigger", automation.Trigger.template())
+StopTrigger = wled_fx_ns.class_("StopTrigger", automation.Trigger.template())
 ControlSlider = wled_fx_ns.enum("ControlSlider", is_class=True)
 ControlCheck = wled_fx_ns.enum("ControlCheck", is_class=True)
 
@@ -837,6 +845,15 @@ _ENTRY_SCHEMA = cv.Schema(
         # default depends on the rest of the configuration: see
         # _output_format_for().
         cv.Optional(CONF_OUTPUT_FORMAT): cv.enum(OUTPUT_FORMATS, lower=True),
+        # No default, for the same reason as loop_interval; to_code() treats
+        # leaving it out as true, which is how the component always behaved.
+        cv.Optional(CONF_AUTOSTART): cv.boolean,
+        cv.Optional(CONF_ON_START): automation.validate_automation(
+            {cv.GenerateID(automation.CONF_TRIGGER_ID): cv.declare_id(StartTrigger)}
+        ),
+        cv.Optional(CONF_ON_STOP): automation.validate_automation(
+            {cv.GenerateID(automation.CONF_TRIGGER_ID): cv.declare_id(StopTrigger)}
+        ),
         **CONTROL_SCHEMA,
     }
 ).extend(cv.COMPONENT_SCHEMA)
@@ -880,6 +897,9 @@ def _validate_entry(config):
         CONF_CONTROLS,
         CONF_LOOP_INTERVAL,
         CONF_OUTPUT_FORMAT,
+        CONF_AUTOSTART,
+        CONF_ON_START,
+        CONF_ON_STOP,
         # Neither CONF_OPTIMIZE nor CONF_CANVAS_MEMORY: both are one setting for
         # the whole build, and a bare `wled_fx:` entry beside a light effect is
         # exactly where somebody would put them.
@@ -1448,6 +1468,14 @@ async def to_code(config):
         )
         target = await cg.get_variable(entry[CONF_DISPLAY_ID])
         cg.add(var.set_display(target))
+        if not entry.get(CONF_AUTOSTART, True):
+            cg.add(var.set_autostart(False))
+        for conf in entry.get(CONF_ON_START, []):
+            trigger = cg.new_Pvariable(conf[automation.CONF_TRIGGER_ID], var)
+            await automation.build_automation(trigger, [], conf)
+        for conf in entry.get(CONF_ON_STOP, []):
+            trigger = cg.new_Pvariable(conf[automation.CONF_TRIGGER_ID], var)
+            await automation.build_automation(trigger, [], conf)
         cg.add(
             var.set_dimensions(entry.get(CONF_WIDTH, 0), entry.get(CONF_HEIGHT, 0))
         )
@@ -1644,6 +1672,24 @@ async def set_color_action_to_code(config, action_id, template_arg, args):
         (CONF_BLUE, var.set_blue),
     ):
         cg.add(setter(await cg.templatable(config[key], args, cg.int_)))
+    return var
+
+
+# A display front end only: a light effect is started and stopped by its light.
+_DISPLAY_PARENT_SCHEMA = automation.maybe_simple_id(
+    {cv.GenerateID(): cv.use_id(WledFxDisplay)}
+)
+
+
+@automation.register_action(
+    "wled_fx.start", StartAction, _DISPLAY_PARENT_SCHEMA, synchronous=True
+)
+@automation.register_action(
+    "wled_fx.stop", StopAction, _DISPLAY_PARENT_SCHEMA, synchronous=True
+)
+async def lifecycle_action_to_code(config, action_id, template_arg, args):
+    var = cg.new_Pvariable(action_id, template_arg)
+    await cg.register_parented(var, config[CONF_ID])
     return var
 
 

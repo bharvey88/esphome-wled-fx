@@ -132,5 +132,42 @@ template<typename... Ts> class SetCheckAction : public Action<Ts...>, public Par
   ControlCheck check_;
 };
 
+#ifdef USE_DISPLAY
+/* The display front end's lifecycle: see WledFxDisplay::start() and stop(). A
+ * light effect is started and stopped by its light, so these take a display
+ * front end only. */
+template<typename... Ts> class StartAction : public Action<Ts...>, public Parented<WledFxDisplay> {
+ public:
+  void play(const Ts &...x) override { this->parent_->start(); }
+};
+
+template<typename... Ts> class StopAction : public Action<Ts...>, public Parented<WledFxDisplay> {
+ public:
+  void play(const Ts &...x) override { this->parent_->stop(); }
+};
+
+// After start(), so this is where an `lvgl.pause` goes.
+class StartTrigger : public Trigger<> {
+ public:
+  explicit StartTrigger(WledFxDisplay *parent) {
+    parent->add_on_running_callback([this](bool running) {
+      if (running)
+        this->trigger();
+    });
+  }
+};
+
+// After stop(), so this is where an `lvgl.resume` goes.
+class StopTrigger : public Trigger<> {
+ public:
+  explicit StopTrigger(WledFxDisplay *parent) {
+    parent->add_on_running_callback([this](bool running) {
+      if (!running)
+        this->trigger();
+    });
+  }
+};
+#endif  // USE_DISPLAY
+
 }  // namespace wled_fx
 }  // namespace esphome

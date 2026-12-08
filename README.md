@@ -21,6 +21,8 @@ records why.
 * A compile-time allow-list, so a build only carries the effects it uses
 * Addressable light effect front end, for any `light::AddressableLight` driver
 * Display front end, one bulk frame push per tick, hub75 aware
+* LVGL layer front end: the effect drawn into an LVGL canvas under or over
+  the page's widgets, with LVGL still running the display
 * Runtime control from Home Assistant and from the ESPHome web page, with no
   Home Assistant needed: `select`, `number`, `switch`, `light`, `text_sensor`
   and `sensor` platforms plus actions
@@ -462,7 +464,7 @@ Checked on a 128x64 HUB75 panel, ESPHome 2026.8.2.
 
 ### `wled_fx:`
 
-Accepts one entry or a list of them. An entry with no `display_id` is just the
+Accepts one entry or a list of them. An entry with neither `display_id` nor `lvgl` is just the
 registration stub that makes the light effect available, or the place an `audio:`
 block lives; it never becomes a component, so it takes no control keys. Put those
 on the light effect instead.
@@ -471,10 +473,11 @@ on the light effect instead.
 |---|---|---|---|
 | `id` | id | generated | needed to point a select, number or switch at it |
 | `display_id` | id | none | the display to drive; makes this a display front end |
+| `lvgl` | mapping | none | draw into an LVGL canvas instead of a display; makes this an LVGL layer. See [An effect as an LVGL layer](#an-effect-as-an-lvgl-layer) |
 | `effects` | list of names | all | compile-time allow-list, see below; the lists of every entry are merged into one |
 | `include_1d_effects` | bool | `false` | offer the 1D-only effects on this display too, through WLED's 1D-to-2D mapping. See [Which effects an output offers](#which-effects-an-output-offers) |
 | `width` / `height` | int | from the display | canvas size override |
-| `update_interval` | time | `23ms` | one rendered frame per interval, WLED's own 42 fps |
+| `update_interval` | time | `23ms`; `33ms` on an LVGL layer | one rendered frame per interval, WLED's own 42 fps |
 | `gamma_correct` | 0.1 to 10.0 | `2.2` | this is WLED's `show()` stage: the whole frame on its way to the display, at WLED's own default. Set it to `1.0` for an output that already applies a curve of its own, and see [Gamma and what the panel emits](#gamma-and-what-the-panel-emits) before doing that on a hub75 panel. It is not the gamma effects and the particle renderer do while drawing, which the engine always does with WLED's real tables. See PORTING.md deviation 33 |
 | `effect` | name | first registered | |
 | `palette` | name | effect default | |
@@ -1007,6 +1010,64 @@ can drop all of it for `autostart: false`, `loop_interval: 8ms` and the two
 actions. `8ms` keeps exactly what the hand steps did; `auto` would ask for 7 ms
 at the default 23 ms frame. Don't mix the two: `running()` only knows about
 `start()` and `stop()`.
+
+### An effect as an LVGL layer
+
+A firmware whose display belongs to LVGL can put an effect behind (or in
+front of) its widgets instead of pausing LVGL to hand the panel over. An entry
+with an `lvgl:` block, in place of `display_id`, draws into an LVGL canvas.
+LVGL keeps the panel: it draws the canvas with the labels and images over or
+under it and flushes the result through the same display driver it always uses.
+
+```yaml
+wled_fx:
+  id: fx
+  lvgl:
+    page_id: clock_page   # make a canvas on this page...
+    x: 0
+    y: 0
+    width: 128
+    height: 64
+    # canvas_id: my_canvas  # ...or draw into a canvas widget the page has
+    blend: under            # under every other widget on the page, or `over`
+    opacity: 100%
+    max_brightness: 60%     # cap the effect so text over it stays readable
+  effect: Plasma Ball
+```
+
+| option | default | what it does |
+|---|---|---|
+| `page_id` | | an LVGL page to create a canvas on, at `x`, `y`, `width`, `height`. Its buffer comes from LVGL's allocator, which ESPHome points at PSRAM first |
+| `canvas_id` | | an existing `canvas` widget to draw into instead, sized and placed by the widget. It must not be `transparent: true` |
+| `blend` | `under` | `under` puts the canvas below its siblings, `over` above them. Applied at setup and on every start, and from a lambda with `api::apply_z_order()` after a firmware brings something else to the front |
+| `opacity` | `100%` | how much of the effect LVGL draws over what is under the canvas. `0%` is refused: stop the layer instead |
+| `max_brightness` | `100%` | a cap on every pixel, on top of the master brightness. It is folded into the output table, so it costs nothing per pixel |
+
+Exactly one of `page_id` and `canvas_id`. `display_id`, the top level `width`
+and `height`, and `output_format` do not apply. Everything else does:
+`autostart`, `wled_fx.start` / `wled_fx.stop`, `on_start` / `on_stop`, the
+entities, the actions and `api.h`, where a layer is an `api::Layer`, which is
+also an `api::Display`. The frame interval defaults to 33 ms here, about 30
+frames a second, because LVGL redraws the canvas and whatever is over it each
+frame and flushes it to the panel.
+
+What it does and does not do each frame:
+
+- One loop over the region converts the 32 bit canvas straight into the LVGL
+  canvas's RGB565 buffer through the output table (gamma, master brightness,
+  the cap), then invalidates the canvas. There is no frame buffer of wled_fx's
+  own and no `draw_pixels_at()`.
+- Nothing is rendered while the canvas is hidden, or a parent of it is, or its
+  page is not the one showing (`lv_obj_is_visible()`).
+- A stopped layer is parked, renders nothing, and is fully transparent rather
+  than frozen on its last frame. The master output off (colour 1's light)
+  makes it transparent too. It shows again with the first frame after.
+- A canvas buffer wider than the display, a page laid out for two panels
+  running on one, is drawn only as far as the display shows.
+
+Nothing pauses LVGL, so `lvgl.pause` / `lvgl.resume` in `on_start` /
+`on_stop` are not needed and would stop the layer being seen at all.
+`examples/m1-hub75-lvgl-layer.yaml` is a full configuration.
 
 ## Performance
 

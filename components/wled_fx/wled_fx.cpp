@@ -2,6 +2,7 @@
 #include "wf_optimize.h"
 
 #include "wled_fx.h"
+#include "wf_output.h"
 
 #include <cinttypes>
 #include <cmath>
@@ -204,11 +205,10 @@ void WledFxController::profile_frame_(uint32_t now, uint32_t render_us, uint32_t
 
 #ifdef USE_DISPLAY
 
-void WledFxDisplay::setup() {
+bool WledFxDisplay::size_output_() {
   if (this->display_ == nullptr) {
     ESP_LOGE(TAG, "No display");
-    this->mark_failed();
-    return;
+    return false;
   }
   if (this->width_ <= 0)
     this->width_ = this->display_->get_width();
@@ -216,6 +216,26 @@ void WledFxDisplay::setup() {
     this->height_ = this->display_->get_height();
   if (this->width_ <= 0 || this->height_ <= 0) {
     ESP_LOGE(TAG, "Display reports a size of %dx%d, set width and height instead", this->width_, this->height_);
+    return false;
+  }
+  return true;
+}
+
+bool WledFxDisplay::attach_output_() {
+  /* Packed pixels in the output format, which draw_pixels_at() takes and the
+   * hub75 driver reads straight through. It is written once and read once per
+   * frame, both sequentially, so it wants internal RAM less badly than the
+   * canvas does; it asks second and takes whatever is left. */
+  this->frame_ = static_cast<uint8_t *>(platform_alloc_fast(this->frame_bytes_(), &this->frame_internal_));
+  if (this->frame_ == nullptr) {
+    ESP_LOGE(TAG, "Frame buffer allocation failed");
+    return false;
+  }
+  return true;
+}
+
+void WledFxDisplay::setup() {
+  if (!this->size_output_()) {
     this->mark_failed();
     return;
   }
@@ -228,13 +248,8 @@ void WledFxDisplay::setup() {
     return;
   }
 
-  /* Packed pixels in the output format, which draw_pixels_at() takes and the
-   * hub75 driver reads straight through. It is written once and read once per
-   * frame, both sequentially, so it wants internal RAM less badly than the
-   * canvas does; it asks second and takes whatever is left. */
-  this->frame_ = static_cast<uint8_t *>(platform_alloc_fast(this->frame_bytes_(), &this->frame_internal_));
-  if (this->frame_ == nullptr) {
-    ESP_LOGE(TAG, "Frame buffer allocation failed");
+  if (!this->attach_output_()) {
+    this->frame_ = nullptr;
     this->mark_failed();
     return;
   }
@@ -265,6 +280,7 @@ void WledFxDisplay::start() {
   this->lower_loop_interval_();
   this->running_ = true;
   this->enable_loop();
+  this->on_started_();
   for (auto &callback : this->running_callbacks_)
     callback(true);
 }
@@ -280,6 +296,7 @@ void WledFxDisplay::stop() {
   this->running_ = false;
   this->disable_loop();
   this->restore_loop_interval_();
+  this->on_stopped_();
   for (auto &callback : this->running_callbacks_)
     callback(false);
 }
@@ -308,13 +325,20 @@ void WledFxDisplay::restore_loop_interval_() {
 
 void WledFxDisplay::rebuild_output_lut_() {
   const uint8_t brightness = this->output_brightness();
-  if (brightness == 255) {
-    memcpy(this->output_lut_, this->gamma_lut_, sizeof(this->output_lut_));
-  } else {
-    for (int i = 0; i < 256; i++)
-      this->output_lut_[i] = this->scale_output_(this->gamma_lut_[i]);
-  }
+  build_output_lut(this->gamma_lut_, brightness, this->max_brightness_, this->output_lut_);
   this->output_lut_brightness_ = brightness;
+}
+
+void WledFxDisplay::blank_output_(bool blank) {
+  if (!blank)
+    return;
+  memset(this->frame_, 0, this->frame_bytes_());
+  this->push_frame_();
+  /* Say so. Colour 1 is the master and it restores its last state from
+   * flash, so a panel that came up dark because that light was left off
+   * looks exactly like a panel that is broken. One line each time it goes
+   * dark is cheap and it is the first thing anybody needs to know. */
+  ESP_LOGI(TAG, "Output off, panel blanked. The colour 1 light is the master switch.");
 }
 
 void WledFxDisplay::loop() {
@@ -323,24 +347,24 @@ void WledFxDisplay::loop() {
   const uint32_t now = App.get_loop_component_start_time();
   if (!this->frame_due_(now))
     return;
+  // An LVGL layer that is hidden, or on a page not showing, renders nothing.
+  if (!this->output_visible_())
+    return;
 
   if (!this->output_enabled()) {
     /* Blank once and then leave the panel alone. The engine is not run at all,
      * so an off panel costs nothing, and the effect picks up where the clock is
      * when it comes back, which is what WLED's power button does. */
     if (!this->blanked_) {
-      memset(this->frame_, 0, this->frame_bytes_());
-      this->push_frame_();
+      this->blank_output_(true);
       this->blanked_ = true;
-      /* Say so. Colour 1 is the master and it restores its last state from
-       * flash, so a panel that came up dark because that light was left off
-       * looks exactly like a panel that is broken. One line each time it goes
-       * dark is cheap and it is the first thing anybody needs to know. */
-      ESP_LOGI(TAG, "Output off, panel blanked. The colour 1 light is the master switch.");
     }
     return;
   }
-  this->blanked_ = false;
+  if (this->blanked_) {
+    this->blank_output_(false);
+    this->blanked_ = false;
+  }
 
   const uint32_t render_start = micros();
   this->engine_.render(now);
@@ -355,20 +379,19 @@ void WledFxDisplay::loop() {
   if (this->output_lut_brightness_ != this->output_brightness())
     this->rebuild_output_lut_();
 
+  this->write_frame_();
+  this->profile_frame_(now, render_end - render_start, micros() - render_end);
+}
+
+void WledFxDisplay::write_frame_() {
   const Canvas &canvas = this->engine_.canvas();
   const size_t pixels = canvas.size();
   const uint32_t *in = canvas.pixels();
   const uint8_t *const lut = this->output_lut_;
   if (this->output_format_ == OutputFormat::RGB565) {
     // Native uint16_t words, so the bytes land little-endian on every ESP32.
-    uint16_t *out = reinterpret_cast<uint16_t *>(this->frame_);
-    for (size_t i = 0; i < pixels; i++) {
-      const uint32_t c = in[i];
-      const uint16_t r = lut[(c >> 16) & 0xFF];
-      const uint16_t g = lut[(c >> 8) & 0xFF];
-      const uint16_t b = lut[c & 0xFF];
-      out[i] = static_cast<uint16_t>(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
-    }
+    canvas_to_rgb565(in, this->width_, this->height_, reinterpret_cast<uint16_t *>(this->frame_),
+                     static_cast<size_t>(this->width_), lut);
   } else {
     uint8_t *out = this->frame_;
     for (size_t i = 0; i < pixels; i++) {
@@ -387,7 +410,6 @@ void WledFxDisplay::loop() {
   }
 
   this->push_frame_();
-  this->profile_frame_(now, render_end - render_start, micros() - render_end);
 }
 
 void WledFxDisplay::push_frame_() {

@@ -114,6 +114,14 @@ CONF_OUTPUT_FORMAT = "output_format"
 CONF_AUTOSTART = "autostart"
 CONF_ON_START = "on_start"
 CONF_ON_STOP = "on_stop"
+CONF_LVGL = "lvgl"
+CONF_CANVAS_ID = "canvas_id"
+CONF_PAGE_ID = "page_id"
+CONF_X = "x"
+CONF_Y = "y"
+CONF_BLEND = "blend"
+CONF_OPACITY = "opacity"
+CONF_MAX_BRIGHTNESS = "max_brightness"
 
 # update_interval: never is stored as uint32_t max.
 UPDATE_INTERVAL_NEVER = 4294967295
@@ -164,6 +172,9 @@ OPTIMIZE_MODES = ("speed", "size")
 wled_fx_ns = cg.esphome_ns.namespace("wled_fx")
 WledFxController = wled_fx_ns.class_("WledFxController")
 WledFxDisplay = wled_fx_ns.class_("WledFxDisplay", cg.Component, WledFxController)
+WledFxLvgl = wled_fx_ns.class_("WledFxLvgl", WledFxDisplay)
+LayerBlend = WledFxLvgl.enum("Blend", is_class=True)
+LAYER_BLENDS = {"under": LayerBlend.UNDER, "over": LayerBlend.OVER}
 WledFxLightEffect = wled_fx_ns.class_(
     "WledFxLightEffect", AddressableLightEffect, WledFxController
 )
@@ -793,10 +804,98 @@ AUDIO_SCHEMA = cv.All(
 )
 
 
+# --- the LVGL layer ----------------------------------------------------------
+#
+# A `wled_fx` entry with an `lvgl:` block instead of a `display_id` draws into
+# an LVGL canvas, under or over the widgets around it, while LVGL keeps the
+# panel. WledFxLvgl in wled_fx_lvgl.h says how.
+#
+# The LVGL types are imported where they are used, not at the top of this
+# file: importing the lvgl package registers its actions and schemas, which a
+# configuration without LVGL has no business paying for.
+
+# 30 fps: the rate Game Day's own celebration player runs an LVGL canvas at,
+# and what a full 128x64 LVGL flush through hub75 leaves room for.
+DEFAULT_LAYER_FRAME_INTERVAL = cv.positive_time_period_milliseconds("33ms")
+
+
+def _lvgl_canvas_id(value):
+    from esphome.components.lvgl.widgets.canvas import lv_canvas_t
+
+    return cv.use_id(lv_canvas_t)(value)
+
+
+def _lvgl_page_id(value):
+    from esphome.components.lvgl.types import lv_page_t
+
+    return cv.use_id(lv_page_t)(value)
+
+
+def _byte_from_percentage(value):
+    return int(round(cv.percentage(value) * 255))
+
+
+def _validate_layer(config):
+    has_canvas = CONF_CANVAS_ID in config
+    has_page = CONF_PAGE_ID in config
+    if has_canvas == has_page:
+        raise cv.Invalid(
+            f"The '{CONF_LVGL}' block needs exactly one of '{CONF_CANVAS_ID}' "
+            f"(an lvgl canvas widget to draw into) or '{CONF_PAGE_ID}' (a page "
+            "to create one on, with x, y, width and height)."
+        )
+    if has_canvas:
+        for key in (CONF_X, CONF_Y, CONF_WIDTH, CONF_HEIGHT):
+            if key in config:
+                raise cv.Invalid(
+                    f"'{key}' places a canvas this layer creates. With "
+                    f"'{CONF_CANVAS_ID}' the widget's own x, y, width and "
+                    "height are used; set them on the canvas widget.",
+                    path=[key],
+                )
+    else:
+        for key in (CONF_WIDTH, CONF_HEIGHT):
+            if key not in config:
+                raise cv.Invalid(
+                    f"A layer created on a page needs '{key}'.", path=[key]
+                )
+    if config[CONF_OPACITY] == 0:
+        raise cv.Invalid(
+            "An opacity of 0% draws nothing while still rendering every frame. "
+            "Stop the layer instead (wled_fx.stop), which costs nothing.",
+            path=[CONF_OPACITY],
+        )
+    return config
+
+
+LVGL_LAYER_SCHEMA = cv.All(
+    cv.Schema(
+        {
+            cv.Optional(CONF_CANVAS_ID): _lvgl_canvas_id,
+            cv.Optional(CONF_PAGE_ID): _lvgl_page_id,
+            cv.Optional(CONF_X): cv.int_,
+            cv.Optional(CONF_Y): cv.int_,
+            cv.Optional(CONF_WIDTH): cv.positive_not_null_int,
+            cv.Optional(CONF_HEIGHT): cv.positive_not_null_int,
+            cv.Optional(CONF_BLEND, default="under"): cv.enum(LAYER_BLENDS, lower=True),
+            cv.Optional(CONF_OPACITY, default="100%"): _byte_from_percentage,
+            cv.Optional(CONF_MAX_BRIGHTNESS, default="100%"): _byte_from_percentage,
+        }
+    ),
+    _validate_layer,
+)
+
+
+def _is_front_end(entry) -> bool:
+    """True for an entry that becomes a component: a display or an LVGL layer."""
+    return CONF_DISPLAY_ID in entry or CONF_LVGL in entry
+
+
 _ENTRY_SCHEMA = cv.Schema(
     {
         cv.GenerateID(): cv.declare_id(WledFxDisplay),
         cv.Optional(CONF_DISPLAY_ID): cv.use_id(display.Display),
+        cv.Optional(CONF_LVGL): LVGL_LAYER_SCHEMA,
         cv.Optional(CONF_EFFECTS): cv.ensure_list(_known_effect),
         cv.Optional(CONF_WIDTH): cv.positive_not_null_int,
         cv.Optional(CONF_HEIGHT): cv.positive_not_null_int,
@@ -880,6 +979,29 @@ def _reject_esp8266(config):
 
 def _validate_entry(config):
     _reject_esp8266(config)
+    if CONF_LVGL in config:
+        if CONF_DISPLAY_ID in config:
+            raise cv.Invalid(
+                f"An entry draws either to a display ('{CONF_DISPLAY_ID}') or "
+                f"into an LVGL canvas ('{CONF_LVGL}'), not both. The layer's "
+                "frames reach the display through LVGL.",
+                path=[CONF_LVGL],
+            )
+        for key, why in (
+            (CONF_WIDTH, f"the size goes in the '{CONF_LVGL}' block, or comes from the canvas widget"),
+            (CONF_HEIGHT, f"the size goes in the '{CONF_LVGL}' block, or comes from the canvas widget"),
+            (CONF_OUTPUT_FORMAT, "an LVGL canvas buffer is always RGB565"),
+        ):
+            if key in config:
+                raise cv.Invalid(
+                    f"'{key}' does not apply to an LVGL layer: {why}.", path=[key]
+                )
+        # The id names the layer class, so a lambda's id() gets a WledFxLvgl
+        # and the actions and entities, which take its base classes, still
+        # accept it.
+        config[CONF_ID].type = WledFxLvgl
+        _check_effect_fits(config, True, config.get(CONF_INCLUDE_1D_EFFECTS, False))
+        return _expand_controls(config, display=True, use_light_color=False)
     if CONF_DISPLAY_ID in config:
         # A display is always a 2D output: that is what makes it a display.
         _check_effect_fits(config, True, config.get(CONF_INCLUDE_1D_EFFECTS, False))
@@ -991,7 +1113,7 @@ def _configured_layouts(entries, full_config):
     layouts = [
         (True, entry.get(CONF_INCLUDE_1D_EFFECTS, False))
         for entry in entries
-        if CONF_DISPLAY_ID in entry
+        if _is_front_end(entry)
     ]
     layouts.extend(
         (_light_effect_is_2d(effect), effect.get(CONF_INCLUDE_1D_EFFECTS, False))
@@ -1032,7 +1154,7 @@ def _validate_allow_list(entries, offered: set[str] | None, layouts):
 
 def _front_end_configs(entries, full_config):
     """Every configuration in the file that owns a canvas and an engine."""
-    out = [entry for entry in entries if CONF_DISPLAY_ID in entry]
+    out = [entry for entry in entries if _is_front_end(entry)]
     out.extend(_configured_light_effects(full_config))
     return out
 
@@ -1172,6 +1294,9 @@ def _final_validate(config):
             microphone.final_validate_microphone_source_schema("wled_fx")(
                 audio_config[CONF_MICROPHONE]
             )
+        if CONF_LVGL in entry:
+            _final_validate_layer(index, entry, full_config)
+            continue
         if CONF_DISPLAY_ID not in entry:
             continue
         path = full_config.get_path_for_id(entry[CONF_DISPLAY_ID])[:-1]
@@ -1199,6 +1324,44 @@ def _final_validate(config):
             _output_format_for(index, entry, display_config, full_config)
         )
     return config
+
+
+def _final_validate_layer(index, entry, full_config):
+    """What an LVGL layer needs from the rest of the configuration."""
+    if "lvgl" not in full_config:
+        raise cv.Invalid(
+            f"'{CONF_LVGL}' draws into an LVGL canvas, and this configuration "
+            "has no 'lvgl:' block.",
+            path=[index, CONF_LVGL],
+        )
+    # LVGL compiles only the widgets a configuration names. A layer on a page
+    # creates its canvas in C++, so nothing in the lvgl: block asks for the
+    # canvas widget (or the image widget it is built on): ask for both here,
+    # before LVGL's code generation turns the list into LV_USE_ defines.
+    from esphome.components.lvgl.defines import add_lv_use
+
+    add_lv_use("canvas", "image")
+    layer = entry[CONF_LVGL]
+    if (canvas_id := layer.get(CONF_CANVAS_ID)) is not None:
+        path = full_config.get_path_for_id(canvas_id)[:-1]
+        canvas_config = full_config.get_config_for_path(path)
+        if canvas_config.get("transparent"):
+            raise cv.Invalid(
+                f"The canvas '{canvas_id}' is 'transparent: true', which makes "
+                "its buffer ARGB8888. The layer writes RGB565 frames: remove "
+                f"'transparent', and use '{CONF_OPACITY}' to let what is under "
+                "the canvas show through.",
+                path=[index, CONF_LVGL, CONF_CANVAS_ID],
+            )
+    # The same double curve as a display front end, against the display LVGL
+    # draws to.
+    for lvgl_config in full_config.get("lvgl", []) or []:
+        for display_id in lvgl_config.get("displays", []) or []:
+            try:
+                path = full_config.get_path_for_id(display_id)[:-1]
+            except Exception:  # noqa: BLE001  a display id LVGL validated itself
+                continue
+            _warn_on_double_gamma(entry, full_config.get_config_for_path(path))
 
 
 def _output_format_for(index, entry, display_config, full_config) -> str:
@@ -1456,7 +1619,7 @@ async def to_code(config):
     for entry in config:
         if (audio_config := entry.get(CONF_AUDIO)) is not None:
             await audio_to_code(audio_config)
-        if CONF_DISPLAY_ID not in entry:
+        if not _is_front_end(entry):
             continue
         var = cg.new_Pvariable(entry[CONF_ID])
         # register_component() emits set_update_interval() for any config that
@@ -1466,8 +1629,11 @@ async def to_code(config):
         await cg.register_component(
             var, {k: v for k, v in entry.items() if k != CONF_UPDATE_INTERVAL}
         )
-        target = await cg.get_variable(entry[CONF_DISPLAY_ID])
-        cg.add(var.set_display(target))
+        if (layer := entry.get(CONF_LVGL)) is not None:
+            await _layer_to_code(var, layer)
+        else:
+            target = await cg.get_variable(entry[CONF_DISPLAY_ID])
+            cg.add(var.set_display(target))
         if not entry.get(CONF_AUTOSTART, True):
             cg.add(var.set_autostart(False))
         for conf in entry.get(CONF_ON_START, []):
@@ -1476,22 +1642,50 @@ async def to_code(config):
         for conf in entry.get(CONF_ON_STOP, []):
             trigger = cg.new_Pvariable(conf[automation.CONF_TRIGGER_ID], var)
             await automation.build_automation(trigger, [], conf)
-        cg.add(
-            var.set_dimensions(entry.get(CONF_WIDTH, 0), entry.get(CONF_HEIGHT, 0))
-        )
+        if layer is None:
+            cg.add(
+                var.set_dimensions(
+                    entry.get(CONF_WIDTH, 0), entry.get(CONF_HEIGHT, 0)
+                )
+            )
         cg.add(var.set_gamma(entry.get(CONF_GAMMA_CORRECT, DEFAULT_OUTPUT_GAMMA)))
-        output_format = CORE.data.get(_OUTPUT_FORMAT_KEY, {}).get(str(entry[CONF_ID]), "rgb888")
-        cg.add(var.set_output_format(OUTPUT_FORMATS[output_format]))
+        if layer is None:
+            output_format = CORE.data.get(_OUTPUT_FORMAT_KEY, {}).get(
+                str(entry[CONF_ID]), "rgb888"
+            )
+            cg.add(var.set_output_format(OUTPUT_FORMATS[output_format]))
         # A display is a matrix, so this front end is always a 2D output.
         cg.add(var.set_layout_2d(True))
         cg.add(
             var.set_include_1d_effects(entry.get(CONF_INCLUDE_1D_EFFECTS, False))
         )
-        frame_interval = entry.get(CONF_UPDATE_INTERVAL, DEFAULT_FRAME_INTERVAL)
+        frame_interval = entry.get(
+            CONF_UPDATE_INTERVAL,
+            DEFAULT_FRAME_INTERVAL if layer is None else DEFAULT_LAYER_FRAME_INTERVAL,
+        )
         cg.add(var.set_frame_interval(frame_interval))
         cg.add(var.set_loop_interval(_loop_interval_ms(entry, frame_interval)))
         await apply_controls(var, entry)
         await controls_to_code(var, entry.get(CONF_CONTROLS) or {})
+
+
+async def _layer_to_code(var, layer):
+    """Points a WledFxLvgl at its canvas, or at the page to create one on."""
+    if (canvas_id := layer.get(CONF_CANVAS_ID)) is not None:
+        canvas = await cg.get_variable(canvas_id)
+        # The address of the variable, read at setup(): the LVGL code that
+        # assigns the widget to it is in the same generated setup as this, in
+        # an order neither side controls.
+        cg.add(var.set_canvas_slot(cg.RawExpression(f"&{canvas}")))
+    else:
+        page = await cg.get_variable(layer[CONF_PAGE_ID])
+        cg.add(var.set_page(page))
+        cg.add(var.set_position(layer.get(CONF_X, 0), layer.get(CONF_Y, 0)))
+        cg.add(var.set_dimensions(layer[CONF_WIDTH], layer[CONF_HEIGHT]))
+    cg.add(var.set_blend(layer[CONF_BLEND]))
+    cg.add(var.set_opacity(layer[CONF_OPACITY]))
+    if layer[CONF_MAX_BRIGHTNESS] != 255:
+        cg.add(var.set_max_brightness(layer[CONF_MAX_BRIGHTNESS]))
 
 
 LIGHT_EFFECT_SCHEMA = cv.Schema(

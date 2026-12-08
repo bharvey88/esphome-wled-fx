@@ -15,8 +15,10 @@
  * flash and a call costs what the internal call it wraps costs.
  *
  * Every component and lambda that sees wled_fx.h sees this file, because
- * wled_fx.h includes it at the end. A lambda reaches the component with
- * id(), which is what `c` stands for below:
+ * wled_fx.h includes it at the end. Every call takes the component as a
+ * pointer, `c` below, because that is what a lambda's id() gives as an
+ * argument (ESPHome turns `id(x).f()` into `x->f()` and a bare `id(x)` into
+ * the pointer) and what another component holds:
  *
  *   namespace fx = esphome::wled_fx::api;
  *   const int i = fx::effect_index("matrix");
@@ -78,7 +80,7 @@ inline const Effect *effect_at(size_t index) { return EffectRegistry::at(index);
 
 // True when this output can run the effect at `index` (see "Which effects an
 // output offers" in README.md). False past the end.
-inline bool effect_offered(const Controller &c, size_t index) { return c.effect_offered(index); }
+inline bool effect_offered(const Controller *c, size_t index) { return c->effect_offered(index); }
 
 /* Writes the effect's name, as WLED spells it, into dest and returns its
  * length. dest_size includes the terminator. The index form writes "" and
@@ -98,20 +100,20 @@ inline size_t effect_display_name(size_t index, char *dest, size_t dest_size) {
 
 /* --- the running effect ------------------------------------------------------ */
 
-inline const Effect *current_effect(Controller &c) { return c.engine().effect(); }
-inline size_t current_effect_index(Controller &c) { return c.engine().effect_index(); }
-inline std::string current_effect_name(const Controller &c) { return c.current_effect_name(); }
+inline const Effect *current_effect(Controller *c) { return c->engine().effect(); }
+inline size_t current_effect_index(Controller *c) { return c->engine().effect_index(); }
+inline std::string current_effect_name(const Controller *c) { return c->current_effect_name(); }
 
 /* Both select an effect only when this output offers it, refill every control
  * that is not pinned from the new effect's defaults, and republish the
  * entities. Selecting the running effect again starts it over and refills the
  * same way. False, and nothing changes, when the effect is unknown or not
  * offered here. */
-inline bool set_effect(Controller &c, const std::string &name) { return c.set_effect_by_name(name); }
-inline bool set_effect_index(Controller &c, size_t index) {
-  if (!c.effect_offered(index) || !c.engine().set_effect_index(index))
+inline bool set_effect(Controller *c, const std::string &name) { return c->set_effect_by_name(name); }
+inline bool set_effect_index(Controller *c, size_t index) {
+  if (!c->effect_offered(index) || !c->engine().set_effect_index(index))
     return false;
-  c.notify_state_change();
+  c->notify_state_change();
   return true;
 }
 
@@ -127,9 +129,9 @@ inline const char *palette_name(size_t id) { return id < wled_fx::palette_count(
 inline int palette_index(const char *name) { return palette_id_by_name(name); }
 
 // Pins the palette (see Controls below) and republishes. False for an unknown name.
-inline bool set_palette(Controller &c, const std::string &name) { return c.set_palette_by_name(name); }
+inline bool set_palette(Controller *c, const std::string &name) { return c->set_palette_by_name(name); }
 
-inline std::string current_palette_name(const Controller &c) { return c.current_palette_name(); }
+inline std::string current_palette_name(const Controller *c) { return c->current_palette_name(); }
 
 /* --- controls ---------------------------------------------------------------- *
  *
@@ -142,8 +144,8 @@ inline std::string current_palette_name(const Controller &c) { return c.current_
 
 /* Sets the control and republishes. Checks take 0 or 1, the palette takes an
  * ID, custom 3 is clamped to its 0 to 31 range. */
-inline void set_control(Controller &c, Control control, uint8_t value) {
-  Engine &e = c.engine();
+inline void set_control(Controller *c, Control control, uint8_t value) {
+  Engine &e = c->engine();
   switch (control) {
     case Control::SPEED:
       e.set_speed(value);
@@ -173,12 +175,12 @@ inline void set_control(Controller &c, Control control, uint8_t value) {
       e.set_palette(value);
       break;
   }
-  c.notify_state_change();
+  c->notify_state_change();
 }
 
 // The control's value now: checks read 0 or 1, the palette reads its ID.
-inline uint8_t control(Controller &c, Control control) {
-  const Segment &s = c.engine().segment();
+inline uint8_t control(Controller *c, Control control) {
+  const Segment &s = c->engine().segment();
   switch (control) {
     case Control::SPEED:
       return s.speed;
@@ -203,8 +205,8 @@ inline uint8_t control(Controller &c, Control control) {
 }
 
 // Lets the control follow the effect again from the next effect change on.
-inline void unpin_control(Controller &c, Control control) {
-  c.engine().clear_override(static_cast<uint16_t>(control));
+inline void unpin_control(Controller *c, Control control) {
+  c->engine().clear_override(static_cast<uint16_t>(control));
 }
 
 /* --- colour slots ------------------------------------------------------------ *
@@ -213,9 +215,9 @@ inline void unpin_control(Controller &c, Control control) {
  * is in its metadata: effect_uses_color() below. Setting a slot does not
  * republish anything, because no entity shows the slots back. */
 
-inline void set_color_slot(Controller &c, unsigned slot, uint32_t rgb) { c.set_color_slot(slot, rgb); }
+inline void set_color_slot(Controller *c, unsigned slot, uint32_t rgb) { c->set_color_slot(slot, rgb); }
 // 0xRRGGBB, or 0 for a slot past 2.
-inline uint32_t color_slot(const Controller &c, unsigned slot) { return c.color_slot(slot); }
+inline uint32_t color_slot(const Controller *c, unsigned slot) { return c->color_slot(slot); }
 
 // True when the effect's metadata names colour slot `slot` (0 to 2) as one it
 // draws with. False past slot 2.
@@ -230,15 +232,15 @@ inline bool effect_uses_color(const Effect &effect, unsigned slot) {
  * min, max and total of each time, and render_avg_us(), output_avg_us() and
  * fps_x10(). */
 
-inline const ProfileStats &profile(const Controller &c) { return c.profile(); }
+inline const ProfileStats &profile(const Controller *c) { return c->profile(); }
 // Starts a fresh window at `now` (milliseconds); an effect change does this itself.
-inline void reset_profile(Controller &c, uint32_t now) { c.reset_profile(now); }
+inline void reset_profile(Controller *c, uint32_t now) { c->reset_profile(now); }
 // The next loop renders a frame at once instead of waiting out the old deadline.
-inline void reset_frame_clock(Controller &c) { c.reset_frame_clock(); }
+inline void reset_frame_clock(Controller *c) { c->reset_frame_clock(); }
 
 // Republishes every wled_fx entity, for code that changed the engine some
 // other way. The setters above already do it.
-inline void notify_state_change(Controller &c) { c.notify_state_change(); }
+inline void notify_state_change(Controller *c) { c->notify_state_change(); }
 
 /* --- lifecycle --------------------------------------------------------------- *
  *

@@ -130,9 +130,9 @@ void test_fixture() {
   c.add_on_state_change_callback([&notified]() { notified++; });
 
   // "Blink@!,Duty cycle;!,!;!;01": 0D and 1D only, so a matrix does not offer it.
-  check(gameday_fixture::effect(c, "matrix") == "Matrix", "effect('matrix') gives WLED's spelling, 'Matrix'");
-  check(gameday_fixture::effect(c, "Blink").empty(), "effect('Blink') is \"\" on a matrix, which does not offer it");
-  check(gameday_fixture::effect(c, "No Such Effect").empty(), "effect() of an unknown name is \"\"");
+  check(gameday_fixture::effect(&c, "matrix") == "Matrix", "effect('matrix') gives WLED's spelling, 'Matrix'");
+  check(gameday_fixture::effect(&c, "Blink").empty(), "effect('Blink') is \"\" on a matrix, which does not offer it");
+  check(gameday_fixture::effect(&c, "No Such Effect").empty(), "effect() of an unknown name is \"\"");
 
   // JSON_palette_names: "Default","* Random Cycle","* Color 1","* Colors 1&2","* Color Gradient","* Colors Only"
   check(gameday_fixture::palette_id("* Colors Only") == 5, "palette_id('* Colors Only') is 5");
@@ -140,10 +140,10 @@ void test_fixture() {
   check(gameday_fixture::palette_name(200).empty(), "palette_name(200) is \"\"");
 
   const uint32_t team[3] = {0x0030FF, 0xFFFFFF, 0x000000};
-  gameday_fixture::slots(c, team);
-  check(fx::color_slot(c, 0) == 0x0030FF && fx::color_slot(c, 1) == 0xFFFFFF && fx::color_slot(c, 2) == 0,
+  gameday_fixture::slots(&c, team);
+  check(fx::color_slot(&c, 0) == 0x0030FF && fx::color_slot(&c, 1) == 0xFFFFFF && fx::color_slot(&c, 2) == 0,
         "slots() lands in color_slot 0 to 2");
-  check(fx::color_slot(c, 3) == 0, "color_slot past 2 reads 0");
+  check(fx::color_slot(&c, 3) == 0, "color_slot past 2 reads 0");
 
   // "Fireworks@,Frequency;!,!;!;12;ix=192,pal=11": colours "!,!", so slot 1 is
   // its background. "Black Hole@...;!;!;2;pal=11": one colour, slot 0.
@@ -151,55 +151,55 @@ void test_fixture() {
   const int black_hole = fx::effect_index("Black Hole");
   check(fireworks >= 0 && black_hole >= 0, "Fireworks and Black Hole are registered");
   notified = 0;
-  check(fx::set_effect(c, "Fireworks"), "set_effect('Fireworks')");
+  check(fx::set_effect(&c, "Fireworks"), "set_effect('Fireworks')");
   check(notified == 1, "set_effect republishes once");
-  check(gameday_fixture::bg_slot(c), "bg_slot() is true on Fireworks");
-  check(fx::control(c, fx::Control::PALETTE) == 11, "Fireworks starts on its own palette, 11");
-  check(fx::control(c, fx::Control::INTENSITY) == 192, "and its own intensity, 192");
-  check(fx::control(c, fx::Control::SPEED) == 128, "and WLED's default speed, 128, which it does not name");
-  check(fx::set_effect_index(c, (size_t) black_hole), "set_effect_index(Black Hole)");
-  check(!gameday_fixture::bg_slot(c), "bg_slot() is false on Black Hole");
+  check(gameday_fixture::bg_slot(&c), "bg_slot() is true on Fireworks");
+  check(fx::control(&c, fx::Control::PALETTE) == 11, "Fireworks starts on its own palette, 11");
+  check(fx::control(&c, fx::Control::INTENSITY) == 192, "and its own intensity, 192");
+  check(fx::control(&c, fx::Control::SPEED) == 128, "and WLED's default speed, 128, which it does not name");
+  check(fx::set_effect_index(&c, (size_t) black_hole), "set_effect_index(Black Hole)");
+  check(!gameday_fixture::bg_slot(&c), "bg_slot() is false on Black Hole");
 
   // Pinned palette: survives the effect being selected again, and palette_unpin
   // gives the effect its own back.
-  fx::set_effect(c, "Fireworks");
+  fx::set_effect(&c, "Fireworks");
   notified = 0;
-  fx::set_control(c, fx::Control::PALETTE, 5);
+  fx::set_control(&c, fx::Control::PALETTE, 5);
   check(notified == 1, "set_control republishes once");
-  fx::set_effect_index(c, fx::current_effect_index(c));
-  check(fx::control(c, fx::Control::PALETTE) == 5, "a pinned palette survives selecting the effect again");
-  check(fx::current_palette_name(c) == "* Colors Only", "current_palette_name follows it");
-  gameday_fixture::palette_unpin(c);
-  check(fx::control(c, fx::Control::PALETTE) == 11, "palette_unpin puts Fireworks' own palette, 11, back");
+  fx::set_effect_index(&c, fx::current_effect_index(&c));
+  check(fx::control(&c, fx::Control::PALETTE) == 5, "a pinned palette survives selecting the effect again");
+  check(fx::current_palette_name(&c) == "* Colors Only", "current_palette_name follows it");
+  gameday_fixture::palette_unpin(&c);
+  check(fx::control(&c, fx::Control::PALETTE) == 11, "palette_unpin puts Fireworks' own palette, 11, back");
 
   // A pinned control follows into the next effect; unpinned, it refills.
-  fx::set_control(c, fx::Control::INTENSITY, 50);
-  fx::set_effect_index(c, (size_t) black_hole);
-  fx::set_effect(c, "Fireworks");
-  check(fx::control(c, fx::Control::INTENSITY) == 50, "a pinned intensity survives two effect changes");
-  fx::unpin_control(c, fx::Control::INTENSITY);
-  check(fx::control(c, fx::Control::INTENSITY) == 50, "unpin_control does not change the value now");
-  fx::set_effect(c, "Fireworks");
-  check(fx::control(c, fx::Control::INTENSITY) == 192, "and the next effect change refills it, to 192");
+  fx::set_control(&c, fx::Control::INTENSITY, 50);
+  fx::set_effect_index(&c, (size_t) black_hole);
+  fx::set_effect(&c, "Fireworks");
+  check(fx::control(&c, fx::Control::INTENSITY) == 50, "a pinned intensity survives two effect changes");
+  fx::unpin_control(&c, fx::Control::INTENSITY);
+  check(fx::control(&c, fx::Control::INTENSITY) == 50, "unpin_control does not change the value now");
+  fx::set_effect(&c, "Fireworks");
+  check(fx::control(&c, fx::Control::INTENSITY) == 192, "and the next effect change refills it, to 192");
 
-  fx::set_control(c, fx::Control::CUSTOM3, 200);
-  check(fx::control(c, fx::Control::CUSTOM3) == 31, "custom 3 is clamped to 31");
-  fx::set_control(c, fx::Control::CHECK2, 7);
-  check(fx::control(c, fx::Control::CHECK2) == 1, "a check reads back as 1");
+  fx::set_control(&c, fx::Control::CUSTOM3, 200);
+  check(fx::control(&c, fx::Control::CUSTOM3) == 31, "custom 3 is clamped to 31");
+  fx::set_control(&c, fx::Control::CHECK2, 7);
+  check(fx::control(&c, fx::Control::CHECK2) == 1, "a check reads back as 1");
 
   // Not offered, or past the end: nothing changes and nothing is republished.
   const int blink = fx::effect_index("Blink");
-  const size_t before = fx::current_effect_index(c);
+  const size_t before = fx::current_effect_index(&c);
   notified = 0;
-  check(blink >= 0 && !fx::effect_offered(c, (size_t) blink), "Blink is registered and not offered on a matrix");
-  check(!fx::set_effect_index(c, (size_t) blink), "set_effect_index refuses Blink here");
-  check(!fx::set_effect_index(c, fx::effect_count()), "set_effect_index refuses an index past the end");
-  check(!fx::set_effect(c, "Blink"), "set_effect refuses Blink here");
-  check(fx::current_effect_index(c) == before && notified == 0, "and the effect and entities are left alone");
+  check(blink >= 0 && !fx::effect_offered(&c, (size_t) blink), "Blink is registered and not offered on a matrix");
+  check(!fx::set_effect_index(&c, (size_t) blink), "set_effect_index refuses Blink here");
+  check(!fx::set_effect_index(&c, fx::effect_count()), "set_effect_index refuses an index past the end");
+  check(!fx::set_effect(&c, "Blink"), "set_effect refuses Blink here");
+  check(fx::current_effect_index(&c) == before && notified == 0, "and the effect and entities are left alone");
 
-  check(gameday_fixture::start(c, 1000) == "Fireworks", "start() names the running effect");
-  check(std::isnan(gameday_fixture::fps(c)) && std::isnan(gameday_fixture::render_us(c)) &&
-            std::isnan(gameday_fixture::output_us(c)),
+  check(gameday_fixture::start(&c, 1000) == "Fireworks", "start() names the running effect");
+  check(std::isnan(gameday_fixture::fps(&c)) && std::isnan(gameday_fixture::render_us(&c)) &&
+            std::isnan(gameday_fixture::output_us(&c)),
         "the sensors read NAN before a frame is measured");
 }
 

@@ -33,7 +33,8 @@ effect looks, which follows upstream WLED.
 - This changelog and the promise above.
 - CI: `wled_fx_api_test` compiles and runs a copy of the Game Day Scoreboard
   firmware's calls written against `api.h`, and checks the effect and palette
-  names against WLED 16.0.1's.
+  names against WLED 16.0.1's. `examples/m1-hub75-api.yaml` makes the same
+  calls from an ESPHome lambda, in the compile matrix.
 
 ## 0.6.2 (2026-11-20)
 

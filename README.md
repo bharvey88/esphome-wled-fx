@@ -1009,11 +1009,15 @@ without reading the code. Anything else in the component, including the
 `Engine` and `EffectRegistry` classes some older lambdas reach, can change in
 any release. Effect indices are never stable; look them up by name.
 
-CI holds the promise with `wled_fx_api_test`: it compiles and runs a copy of
+Every call takes the component as a pointer, which is what `id(my_fx)` gives
+when it is passed as an argument in a lambda.
+
+CI holds the promise two ways. `wled_fx_api_test` compiles and runs a copy of
 the Game Day Scoreboard firmware's calls written against `api.h`
 (`tools/sim/gameday_fixture.cpp`), and compares the registry's effect names and
 the palette names and order with lists read out of WLED 16.0.1's source by
-`tools/sim/expected_names.py`.
+`tools/sim/expected_names.py`. And `examples/m1-hub75-api.yaml` makes the same
+calls from a real ESPHome lambda, in the compile matrix.
 
 ## Host simulator
 

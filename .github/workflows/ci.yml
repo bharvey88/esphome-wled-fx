@@ -226,6 +226,7 @@ jobs:
       matrix:
         config:
           - strip-esp32.yaml
+          - m1-hub75-api.yaml
           - strip-esp32-arduino.yaml
           - m1-hub75.yaml
           - m1-hub75-audio.yaml

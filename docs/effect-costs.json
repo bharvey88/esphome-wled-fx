@@ -1,0 +1,5029 @@
+{
+ "about": "Per-effect costs for wled_fx. Written by tools/effect_costs.py; docs/EFFECT-COSTS.md says what each column means.",
+ "flash_build": {
+  "config": "tools/effect_costs/matrix-s3.yaml",
+  "esphome": "2026.11.1",
+  "built_on": "Linux",
+  "classes": {
+   "shared": 30208,
+   "engine": 13054,
+   "own": 101410,
+   "other": 428,
+   "meta": 13411
+  },
+  "largest_shared": [
+   {
+    "bytes": 1692,
+    "effects": 165,
+    "object": "wf_segment.cpp.obj",
+    "section": ".text._ZNK7esphome7wled_fx7Segment15set_pixel_colorEim",
+    "users": [
+     "Android",
+     "Aurora",
+     "Blends",
+     "Blink",
+     "Blink Rainbow",
+     "Blurz"
+    ]
+   },
+   {
+    "bytes": 1400,
+    "effects": 4,
+    "object": "wf_fx_shared.cpp.obj",
+    "section": ".text._ZN7esphome7wled_fx20mode_gravcenter_baseERNS0_7SegmentEj",
+    "users": [
+     "Gravcenter",
+     "Gravcentric",
+     "Gravfreq",
+     "Gravimeter"
+    ]
+   },
+   {
+    "bytes": 912,
+    "effects": 13,
+    "object": "wf_math.cpp.obj",
+    "section": ".text._ZN7esphome7wled_fx12perlin3d_rawEmmmb",
+    "users": [
+     "Metaballs",
+     "Noise 1",
+     "Noise 2",
+     "Noise 3",
+     "Noise2D",
+     "PS Fire"
+    ]
+   },
+   {
+    "bytes": 744,
+    "effects": 15,
+    "object": "wf_particle.cpp.obj",
+    "section": ".text._ZN7esphome7wled_fx16ParticleSystem2D16collideParticlesERNS0_10PSparticleES3_llmll",
+    "users": [
+     "PS Attractor",
+     "PS Ballpit",
+     "PS Blobs",
+     "PS Box",
+     "PS Fireworks",
+     "PS Fuzzy Noise"
+    ]
+   },
+   {
+    "bytes": 728,
+    "effects": 2,
+    "object": "wf_effects_1d_e.cpp.obj",
+    "section": ".text._ZN7esphome7wled_fx12_GLOBAL__N_16candleERNS0_7SegmentEb",
+    "users": [
+     "Candle",
+     "Candle Multi"
+    ]
+   },
+   {
+    "bytes": 684,
+    "effects": 2,
+    "object": "wf_fx_shared.cpp.obj",
+    "section": ".text._ZN7esphome7wled_fx26mode_colorwaves_pride_baseERNS0_7SegmentEb",
+    "users": [
+     "Colorwaves",
+     "Pride 2015"
+    ]
+   },
+   {
+    "bytes": 632,
+    "effects": 2,
+    "object": "wf_effects_1d_b.cpp.obj",
+    "section": ".text._ZN7esphome7wled_fx12_GLOBAL__N_115twinklefox_baseERNS0_7SegmentEb",
+    "users": [
+     "Twinklecat",
+     "Twinklefox"
+    ]
+   },
+   {
+    "bytes": 628,
+    "effects": 2,
+    "object": "wf_effects_1d2d.cpp.obj",
+    "section": ".text._ZN7esphome7wled_fx12_GLOBAL__N_111ripple_baseERNS0_7SegmentEh",
+    "users": [
+     "Ripple",
+     "Ripple Rainbow"
+    ]
+   },
+   {
+    "bytes": 620,
+    "effects": 15,
+    "object": "wf_particle.cpp.obj",
+    "section": ".text._ZN7esphome7wled_fx20initParticleSystem1DERNS0_7SegmentERPNS0_16ParticleSystem1DEmhmb",
+    "users": [
+     "PS 1D Balance",
+     "PS Chase",
+     "PS Dancing Shadows",
+     "PS DripDrop",
+     "PS Fire 1D",
+     "PS Fireworks 1D"
+    ]
+   },
+   {
+    "bytes": 588,
+    "effects": 2,
+    "object": "wf_segment.cpp.obj",
+    "section": ".text._ZNK7esphome7wled_fx7Segment9draw_lineEiiiimb",
+    "users": [
+     "GEQ 3D",
+     "Paintbrush"
+    ]
+   },
+   {
+    "bytes": 584,
+    "effects": 45,
+    "object": "wf_audio.cpp.obj",
+    "section": ".text._ZN7esphome7wled_fx14simulate_soundEhm",
+    "users": [
+     "Akemi",
+     "Blurz",
+     "DJ Light",
+     "Fireworks audio",
+     "Freqmap",
+     "Freqmatrix"
+    ]
+   },
+   {
+    "bytes": 576,
+    "effects": 4,
+    "object": "wf_effects_1d_b.cpp.obj",
+    "section": ".text._ZN7esphome7wled_fx12_GLOBAL__N_110color_wipeERNS0_7SegmentEbb",
+    "users": [
+     "Sweep",
+     "Sweep Random",
+     "Wipe",
+     "Wipe Random"
+    ]
+   },
+   {
+    "bytes": 568,
+    "effects": 4,
+    "object": "wf_effects_1d_e.cpp.obj",
+    "section": ".text._ZN7esphome7wled_fx12_GLOBAL__N_15chaseERNS0_7SegmentEmmmbb",
+    "users": [
+     "Chase",
+     "Chase Rainbow",
+     "Chase Random",
+     "Rainbow Runner"
+    ]
+   },
+   {
+    "bytes": 564,
+    "effects": 15,
+    "object": "wf_particle.cpp.obj",
+    "section": ".text._ZN7esphome7wled_fx16ParticleSystem2D16handleCollisionsEv",
+    "users": [
+     "PS Attractor",
+     "PS Ballpit",
+     "PS Blobs",
+     "PS Box",
+     "PS Fireworks",
+     "PS Fuzzy Noise"
+    ]
+   },
+   {
+    "bytes": 552,
+    "effects": 3,
+    "object": "wf_segment.cpp.obj",
+    "section": ".text._ZNK7esphome7wled_fx7Segment11draw_circleEiihmb",
+    "users": [
+     "Blobs",
+     "Ripple",
+     "Ripple Rainbow"
+    ]
+   }
+  ]
+ },
+ "bench_run": {
+  "frames": 200,
+  "repeats": 3,
+  "machine": "AMD Ryzen 7 3700X, WSL2",
+  "measured": "2026-12-08"
+ },
+ "panels": {
+  "128x64": {
+   "host": "gameday-74e004.local",
+   "settle_s": 25.0,
+   "measured": "2026-12-08T14:30-06:00",
+   "description": "Game Day Scoreboard v2026.11.7 (wled-fx v0.6.2, optimize: speed) on an ESP32-S3 MoonHub75 driving two 64x64 HUB75 panels as one 128x64 canvas, with its fps, render and output time sensors made visible for the run. Each of the 52 effects Game Day carries for 25 s at speed and intensity 128 and the Default palette, then the sensors read over the web API. Measured 2026-12-08."
+  },
+  "64x64": {
+   "host": "gameday-500ebc.local",
+   "settle_s": 25.0,
+   "measured": "2026-12-08T14:30-06:00",
+   "description": "The same build and method on a MoonHub75 driving one 64x64 panel. Measured 2026-12-08."
+  }
+ },
+ "effects": [
+  {
+   "name": "Fireworks",
+   "group": "1d2d",
+   "kind": "1D+2D",
+   "function": "mode_fireworks",
+   "flash_bytes": {
+    "flash": 800,
+    "own": 748,
+    "meta": 52,
+    "shared": 67,
+    "with_shared": 867,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 34.8,
+    "128x64": 76.6
+   },
+   "panel": {
+    "128x64": {
+     "fps": 37,
+     "render_us": 5698,
+     "output_us": 12744
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 2716,
+     "output_us": 6323
+    }
+   }
+  },
+  {
+   "name": "Rain",
+   "group": "1d2d",
+   "kind": "1D+2D",
+   "function": "mode_rain",
+   "flash_bytes": {
+    "flash": 435,
+    "own": 384,
+    "meta": 51,
+    "shared": 283,
+    "with_shared": 718,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 9.7,
+    "128x64": 19.5
+   },
+   "panel": {
+    "128x64": {
+     "fps": 43.4,
+     "render_us": 918,
+     "output_us": 12721
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 284,
+     "output_us": 6323
+    }
+   }
+  },
+  {
+   "name": "Ripple",
+   "group": "1d2d",
+   "kind": "1D+2D",
+   "function": "mode_ripple",
+   "flash_bytes": {
+    "flash": 185,
+    "own": 132,
+    "meta": 53,
+    "shared": 591,
+    "with_shared": 776,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 7.8,
+    "128x64": 14.2
+   },
+   "panel": {
+    "128x64": {
+     "fps": 43.4,
+     "render_us": 866,
+     "output_us": 12768
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 311,
+     "output_us": 6322
+    }
+   }
+  },
+  {
+   "name": "Ripple Rainbow",
+   "group": "1d2d",
+   "kind": "1D+2D",
+   "function": "mode_ripple_rainbow",
+   "flash_bytes": {
+    "flash": 238,
+    "own": 200,
+    "meta": 38,
+    "shared": 588,
+    "with_shared": 826,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 8.0,
+    "128x64": 14.3
+   },
+   "panel": {
+    "128x64": {
+     "fps": 43.4,
+     "render_us": 873,
+     "output_us": 12766
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 313,
+     "output_us": 6320
+    }
+   }
+  },
+  {
+   "name": "Palette",
+   "group": "1d2d",
+   "kind": "1D+2D",
+   "function": "mode_palette",
+   "flash_bytes": {
+    "flash": 701,
+    "own": 588,
+    "meta": 113,
+    "shared": 19,
+    "with_shared": 720,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 76.8,
+    "128x64": 143.1
+   },
+   "panel": {
+    "128x64": {
+     "fps": 33.3,
+     "render_us": 8777,
+     "output_us": 12753
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 5199,
+     "output_us": 6322
+    }
+   }
+  },
+  {
+   "name": "Halloween Eyes",
+   "group": "1d2d",
+   "kind": "1D+2D",
+   "function": "mode_halloween_eyes",
+   "flash_bytes": {
+    "flash": 765,
+    "own": 696,
+    "meta": 69,
+    "shared": 21,
+    "with_shared": 786,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 5.5,
+    "128x64": 10.5
+   },
+   "panel": {
+    "128x64": {
+     "fps": 43.4,
+     "render_us": 651,
+     "output_us": 12742
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 64,
+     "output_us": 6318
+    }
+   }
+  },
+  {
+   "name": "Fireworks 1D",
+   "group": "1d2d",
+   "kind": "1D+2D",
+   "function": "mode_exploding_fireworks",
+   "flash_bytes": {
+    "flash": 1700,
+    "own": 1636,
+    "meta": 64,
+    "shared": 45,
+    "with_shared": 1745,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 7.7,
+    "128x64": 14.9
+   },
+   "panel": {
+    "128x64": {
+     "fps": 43.4,
+     "render_us": 690,
+     "output_us": 12739
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 263,
+     "output_us": 6321
+    }
+   }
+  },
+  {
+   "name": "Solid",
+   "group": "1d_a",
+   "kind": "1D",
+   "function": "mode_static",
+   "flash_bytes": {
+    "flash": 30,
+    "own": 16,
+    "meta": 14,
+    "shared": 0,
+    "with_shared": 30,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 5.2,
+    "128x64": 10.4
+   },
+   "panel": null
+  },
+  {
+   "name": "Blink",
+   "group": "1d_a",
+   "kind": "0D+1D",
+   "function": "mode_blink",
+   "flash_bytes": {
+    "flash": 56,
+    "own": 20,
+    "meta": 36,
+    "shared": 85,
+    "with_shared": 141,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 42.9,
+    "128x64": 80.1
+   },
+   "panel": null
+  },
+  {
+   "name": "Rainbow",
+   "group": "1d_a",
+   "kind": "1D",
+   "function": "mode_rainbow_cycle",
+   "flash_bytes": {
+    "flash": 250,
+    "own": 224,
+    "meta": 26,
+    "shared": 19,
+    "with_shared": 269,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 65.3,
+    "128x64": 131.2
+   },
+   "panel": null
+  },
+  {
+   "name": "Pride 2015",
+   "group": "1d_a",
+   "kind": "1D",
+   "function": "mode_pride_2015",
+   "flash_bytes": {
+    "flash": 39,
+    "own": 16,
+    "meta": 23,
+    "shared": 427,
+    "with_shared": 466,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 137.3,
+    "128x64": 255.7
+   },
+   "panel": null
+  },
+  {
+   "name": "Fire 2012",
+   "group": "1d_a",
+   "kind": "1D",
+   "function": "mode_fire_2012",
+   "flash_bytes": {
+    "flash": 722,
+    "own": 632,
+    "meta": 90,
+    "shared": 33,
+    "with_shared": 755,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 120.9,
+    "128x64": 219.4
+   },
+   "panel": null
+  },
+  {
+   "name": "Noise 1",
+   "group": "1d_a",
+   "kind": "1D",
+   "function": "mode_noise16_1",
+   "flash_bytes": {
+    "flash": 318,
+    "own": 288,
+    "meta": 30,
+    "shared": 106,
+    "with_shared": 424,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 242.3,
+    "128x64": 474.9
+   },
+   "panel": null
+  },
+  {
+   "name": "Plasma",
+   "group": "1d_a",
+   "kind": "1D",
+   "function": "mode_plasma",
+   "flash_bytes": {
+    "flash": 363,
+    "own": 336,
+    "meta": 27,
+    "shared": 34,
+    "with_shared": 397,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 129.5,
+    "128x64": 231.0
+   },
+   "panel": null
+  },
+  {
+   "name": "Wipe",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_color_wipe",
+   "flash_bytes": {
+    "flash": 39,
+    "own": 16,
+    "meta": 23,
+    "shared": 171,
+    "with_shared": 210,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 72.7,
+    "128x64": 134.9
+   },
+   "panel": null
+  },
+  {
+   "name": "Wipe Random",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_color_wipe_random",
+   "flash_bytes": {
+    "flash": 41,
+    "own": 16,
+    "meta": 25,
+    "shared": 171,
+    "with_shared": 212,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 54.2,
+    "128x64": 107.7
+   },
+   "panel": null
+  },
+  {
+   "name": "Sweep",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_color_sweep",
+   "flash_bytes": {
+    "flash": 40,
+    "own": 16,
+    "meta": 24,
+    "shared": 171,
+    "with_shared": 211,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 62.5,
+    "128x64": 131.3
+   },
+   "panel": null
+  },
+  {
+   "name": "Sweep Random",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_color_sweep_random",
+   "flash_bytes": {
+    "flash": 42,
+    "own": 16,
+    "meta": 26,
+    "shared": 171,
+    "with_shared": 213,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 53.0,
+    "128x64": 111.5
+   },
+   "panel": null
+  },
+  {
+   "name": "Strobe",
+   "group": "1d_b",
+   "kind": "0D+1D",
+   "function": "mode_strobe",
+   "flash_bytes": {
+    "flash": 46,
+    "own": 20,
+    "meta": 26,
+    "shared": 85,
+    "with_shared": 131,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 6.4,
+    "128x64": 11.6
+   },
+   "panel": null
+  },
+  {
+   "name": "Strobe Rainbow",
+   "group": "1d_b",
+   "kind": "0D+1D",
+   "function": "mode_strobe_rainbow",
+   "flash_bytes": {
+    "flash": 61,
+    "own": 28,
+    "meta": 33,
+    "shared": 87,
+    "with_shared": 148,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 5.2,
+    "128x64": 10.2
+   },
+   "panel": null
+  },
+  {
+   "name": "Blink Rainbow",
+   "group": "1d_b",
+   "kind": "0D+1D",
+   "function": "mode_blink_rainbow",
+   "flash_bytes": {
+    "flash": 84,
+    "own": 28,
+    "meta": 56,
+    "shared": 87,
+    "with_shared": 171,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 5.5,
+    "128x64": 10.1
+   },
+   "panel": null
+  },
+  {
+   "name": "Twinkle",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_twinkle",
+   "flash_bytes": {
+    "flash": 341,
+    "own": 308,
+    "meta": 33,
+    "shared": 22,
+    "with_shared": 363,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 7.0,
+    "128x64": 12.9
+   },
+   "panel": null
+  },
+  {
+   "name": "Twinkleup",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_twinkleup",
+   "flash_bytes": {
+    "flash": 431,
+    "own": 388,
+    "meta": 43,
+    "shared": 40,
+    "with_shared": 471,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 117.4,
+    "128x64": 263.5
+   },
+   "panel": null
+  },
+  {
+   "name": "Fairytwinkle",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_fairytwinkle",
+   "flash_bytes": {
+    "flash": 698,
+    "own": 660,
+    "meta": 38,
+    "shared": 28,
+    "with_shared": 726,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 94.2,
+    "128x64": 186.3
+   },
+   "panel": null
+  },
+  {
+   "name": "Colortwinkles",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_colortwinkle",
+   "flash_bytes": {
+    "flash": 563,
+    "own": 508,
+    "meta": 55,
+    "shared": 53,
+    "with_shared": 616,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 70.4,
+    "128x64": 143.6
+   },
+   "panel": null
+  },
+  {
+   "name": "Twinklefox",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_twinklefox",
+   "flash_bytes": {
+    "flash": 64,
+    "own": 16,
+    "meta": 48,
+    "shared": 347,
+    "with_shared": 411,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 128.3,
+    "128x64": 306.9
+   },
+   "panel": null
+  },
+  {
+   "name": "Twinklecat",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_twinklecat",
+   "flash_bytes": {
+    "flash": 72,
+    "own": 16,
+    "meta": 56,
+    "shared": 347,
+    "with_shared": 419,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 127.3,
+    "128x64": 255.6
+   },
+   "panel": null
+  },
+  {
+   "name": "Gradient",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_gradient",
+   "flash_bytes": {
+    "flash": 55,
+    "own": 16,
+    "meta": 39,
+    "shared": 193,
+    "with_shared": 248,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 75.0,
+    "128x64": 158.1
+   },
+   "panel": null
+  },
+  {
+   "name": "Loading",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_loading",
+   "flash_bytes": {
+    "flash": 52,
+    "own": 16,
+    "meta": 36,
+    "shared": 193,
+    "with_shared": 245,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 71.0,
+    "128x64": 162.1
+   },
+   "panel": null
+  },
+  {
+   "name": "Glitter",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_glitter",
+   "flash_bytes": {
+    "flash": 460,
+    "own": 396,
+    "meta": 64,
+    "shared": 17,
+    "with_shared": 477,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 49.3,
+    "128x64": 130.4
+   },
+   "panel": null
+  },
+  {
+   "name": "Solid Glitter",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_solid_glitter",
+   "flash_bytes": {
+    "flash": 211,
+    "own": 160,
+    "meta": 51,
+    "shared": 14,
+    "with_shared": 225,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 5.0,
+    "128x64": 10.8
+   },
+   "panel": null
+  },
+  {
+   "name": "Dynamic",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_dynamic",
+   "flash_bytes": {
+    "flash": 469,
+    "own": 436,
+    "meta": 33,
+    "shared": 49,
+    "with_shared": 518,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 50.0,
+    "128x64": 110.6
+   },
+   "panel": null
+  },
+  {
+   "name": "Dynamic Smooth",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_dynamic_smooth",
+   "flash_bytes": {
+    "flash": 54,
+    "own": 24,
+    "meta": 30,
+    "shared": 49,
+    "with_shared": 103,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 70.3,
+    "128x64": 157.7
+   },
+   "panel": null
+  },
+  {
+   "name": "Rolling Balls",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_rolling_balls",
+   "flash_bytes": {
+    "flash": 1197,
+    "own": 1120,
+    "meta": 77,
+    "shared": 25,
+    "with_shared": 1222,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 5.8,
+    "128x64": 11.9
+   },
+   "panel": null
+  },
+  {
+   "name": "Tetrix",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_tetrix",
+   "flash_bytes": {
+    "flash": 826,
+    "own": 760,
+    "meta": 66,
+    "shared": 47,
+    "with_shared": 873,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 29.3,
+    "128x64": 99.5
+   },
+   "panel": null
+  },
+  {
+   "name": "ICU",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_icu",
+   "flash_bytes": {
+    "flash": 566,
+    "own": 532,
+    "meta": 34,
+    "shared": 18,
+    "with_shared": 584,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 5.0,
+    "128x64": 11.2
+   },
+   "panel": null
+  },
+  {
+   "name": "Oscillate",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_oscillate",
+   "flash_bytes": {
+    "flash": 502,
+    "own": 484,
+    "meta": 18,
+    "shared": 16,
+    "with_shared": 518,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 29.7,
+    "128x64": 142.1
+   },
+   "panel": null
+  },
+  {
+   "name": "Sunrise",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_sunrise",
+   "flash_bytes": {
+    "flash": 438,
+    "own": 388,
+    "meta": 50,
+    "shared": 25,
+    "with_shared": 463,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 35.2,
+    "128x64": 146.9
+   },
+   "panel": null
+  },
+  {
+   "name": "Stream",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_running_random",
+   "flash_bytes": {
+    "flash": 378,
+    "own": 348,
+    "meta": 30,
+    "shared": 19,
+    "with_shared": 397,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 52.7,
+    "128x64": 204.0
+   },
+   "panel": null
+  },
+  {
+   "name": "Solid Pattern Tri",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_tri_static_pattern",
+   "flash_bytes": {
+    "flash": 242,
+    "own": 196,
+    "meta": 46,
+    "shared": 14,
+    "with_shared": 256,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 25.8,
+    "128x64": 83.5
+   },
+   "panel": null
+  },
+  {
+   "name": "Chunchun",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_chunchun",
+   "flash_bytes": {
+    "flash": 294,
+    "own": 260,
+    "meta": 34,
+    "shared": 22,
+    "with_shared": 316,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 43.4,
+    "128x64": 94.5
+   },
+   "panel": null
+  },
+  {
+   "name": "Sine",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_sinewave",
+   "flash_bytes": {
+    "flash": 320,
+    "own": 296,
+    "meta": 24,
+    "shared": 22,
+    "with_shared": 342,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 66.2,
+    "128x64": 156.1
+   },
+   "panel": null
+  },
+  {
+   "name": "Perlin Move",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_perlinmove",
+   "flash_bytes": {
+    "flash": 334,
+    "own": 284,
+    "meta": 50,
+    "shared": 36,
+    "with_shared": 370,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 10.5,
+    "128x64": 21.0
+   },
+   "panel": null
+  },
+  {
+   "name": "Wavesins",
+   "group": "1d_b",
+   "kind": "1D",
+   "function": "mode_wavesins",
+   "flash_bytes": {
+    "flash": 323,
+    "own": 232,
+    "meta": 91,
+    "shared": 24,
+    "with_shared": 347,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 130.1,
+    "128x64": 214.2
+   },
+   "panel": null
+  },
+  {
+   "name": "Dissolve",
+   "group": "1d_c",
+   "kind": "1D",
+   "function": "mode_dissolve",
+   "flash_bytes": {
+    "flash": 114,
+    "own": 44,
+    "meta": 70,
+    "shared": 269,
+    "with_shared": 383,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 29.4,
+    "128x64": 59.9
+   },
+   "panel": null
+  },
+  {
+   "name": "Dissolve Rnd",
+   "group": "1d_c",
+   "kind": "1D",
+   "function": "mode_dissolve_random",
+   "flash_bytes": {
+    "flash": 78,
+    "own": 24,
+    "meta": 54,
+    "shared": 269,
+    "with_shared": 347,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 28.8,
+    "128x64": 59.4
+   },
+   "panel": null
+  },
+  {
+   "name": "Scan",
+   "group": "1d_c",
+   "kind": "1D",
+   "function": "mode_scan",
+   "flash_bytes": {
+    "flash": 61,
+    "own": 16,
+    "meta": 45,
+    "shared": 187,
+    "with_shared": 248,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 18.1,
+    "128x64": 36.4
+   },
+   "panel": null
+  },
+  {
+   "name": "Scan Dual",
+   "group": "1d_c",
+   "kind": "1D",
+   "function": "mode_dual_scan",
+   "flash_bytes": {
+    "flash": 66,
+    "own": 16,
+    "meta": 50,
+    "shared": 187,
+    "with_shared": 253,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 32.2,
+    "128x64": 62.5
+   },
+   "panel": null
+  },
+  {
+   "name": "Scanner",
+   "group": "1d_c",
+   "kind": "1D",
+   "function": "mode_larson_scanner",
+   "flash_bytes": {
+    "flash": 434,
+    "own": 368,
+    "meta": 66,
+    "shared": 22,
+    "with_shared": 456,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 7.9,
+    "128x64": 16.7
+   },
+   "panel": null
+  },
+  {
+   "name": "Scanner Dual",
+   "group": "1d_c",
+   "kind": "1D",
+   "function": "mode_dual_larson_scanner",
+   "flash_bytes": {
+    "flash": 91,
+    "own": 20,
+    "meta": 71,
+    "shared": 22,
+    "with_shared": 113,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 10.0,
+    "128x64": 21.4
+   },
+   "panel": null
+  },
+  {
+   "name": "Sinelon",
+   "group": "1d_c",
+   "kind": "1D",
+   "function": "mode_sinelon",
+   "flash_bytes": {
+    "flash": 48,
+    "own": 16,
+    "meta": 32,
+    "shared": 172,
+    "with_shared": 220,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 22.8,
+    "128x64": 45.6
+   },
+   "panel": null
+  },
+  {
+   "name": "Sinelon Dual",
+   "group": "1d_c",
+   "kind": "1D",
+   "function": "mode_sinelon_dual",
+   "flash_bytes": {
+    "flash": 53,
+    "own": 16,
+    "meta": 37,
+    "shared": 172,
+    "with_shared": 225,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 30.4,
+    "128x64": 61.5
+   },
+   "panel": null
+  },
+  {
+   "name": "Sinelon Rainbow",
+   "group": "1d_c",
+   "kind": "1D",
+   "function": "mode_sinelon_rainbow",
+   "flash_bytes": {
+    "flash": 54,
+    "own": 16,
+    "meta": 38,
+    "shared": 172,
+    "with_shared": 226,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 23.1,
+    "128x64": 46.0
+   },
+   "panel": null
+  },
+  {
+   "name": "Spots",
+   "group": "1d_c",
+   "kind": "1D",
+   "function": "mode_spots",
+   "flash_bytes": {
+    "flash": 73,
+    "own": 28,
+    "meta": 45,
+    "shared": 187,
+    "with_shared": 260,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 54.2,
+    "128x64": 106.8
+   },
+   "panel": null
+  },
+  {
+   "name": "Spots Fade",
+   "group": "1d_c",
+   "kind": "1D",
+   "function": "mode_spots_fade",
+   "flash_bytes": {
+    "flash": 90,
+    "own": 40,
+    "meta": 50,
+    "shared": 187,
+    "with_shared": 277,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 57.6,
+    "128x64": 115.2
+   },
+   "panel": null
+  },
+  {
+   "name": "Washing Machine",
+   "group": "1d_c",
+   "kind": "1D",
+   "function": "mode_washing_machine",
+   "flash_bytes": {
+    "flash": 279,
+    "own": 248,
+    "meta": 31,
+    "shared": 59,
+    "with_shared": 338,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 90.5,
+    "128x64": 203.9
+   },
+   "panel": null
+  },
+  {
+   "name": "PacMan",
+   "group": "1d_c",
+   "kind": "1D",
+   "function": "mode_pacman",
+   "flash_bytes": {
+    "flash": 1706,
+    "own": 1568,
+    "meta": 138,
+    "shared": 32,
+    "with_shared": 1738,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 15.2,
+    "128x64": 40.4
+   },
+   "panel": null
+  },
+  {
+   "name": "TV Simulator",
+   "group": "1d_c",
+   "kind": "0D+1D",
+   "function": "mode_tv_simulator",
+   "flash_bytes": {
+    "flash": 803,
+    "own": 772,
+    "meta": 31,
+    "shared": 16,
+    "with_shared": 819,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 22.2,
+    "128x64": 72.0
+   },
+   "panel": null
+  },
+  {
+   "name": "Drip",
+   "group": "1d_c",
+   "kind": "1D",
+   "function": "mode_drip",
+   "flash_bytes": {
+    "flash": 817,
+    "own": 760,
+    "meta": 57,
+    "shared": 16,
+    "with_shared": 833,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 11.1,
+    "128x64": 28.8
+   },
+   "panel": null
+  },
+  {
+   "name": "Fairy",
+   "group": "1d_c",
+   "kind": "1D",
+   "function": "mode_fairy",
+   "flash_bytes": {
+    "flash": 784,
+    "own": 748,
+    "meta": 36,
+    "shared": 19,
+    "with_shared": 803,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 110.1,
+    "128x64": 334.6
+   },
+   "panel": null
+  },
+  {
+   "name": "Meteor",
+   "group": "1d_c",
+   "kind": "1D",
+   "function": "mode_meteor",
+   "flash_bytes": {
+    "flash": 680,
+    "own": 632,
+    "meta": 48,
+    "shared": 19,
+    "with_shared": 699,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 57.9,
+    "128x64": 180.6
+   },
+   "panel": null
+  },
+  {
+   "name": "Tri Fade",
+   "group": "1d_c",
+   "kind": "1D",
+   "function": "mode_tricolor_fade",
+   "flash_bytes": {
+    "flash": 351,
+    "own": 324,
+    "meta": 27,
+    "shared": 18,
+    "with_shared": 369,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 56.0,
+    "128x64": 145.5
+   },
+   "panel": null
+  },
+  {
+   "name": "Traffic Light",
+   "group": "1d_c",
+   "kind": "1D",
+   "function": "mode_traffic_light",
+   "flash_bytes": {
+    "flash": 474,
+    "own": 436,
+    "meta": 38,
+    "shared": 23,
+    "with_shared": 497,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 67.2,
+    "128x64": 145.4
+   },
+   "panel": null
+  },
+  {
+   "name": "Fire Flicker",
+   "group": "1d_c",
+   "kind": "0D+1D",
+   "function": "mode_fire_flicker",
+   "flash_bytes": {
+    "flash": 424,
+    "own": 392,
+    "meta": 32,
+    "shared": 17,
+    "with_shared": 441,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 15.4,
+    "128x64": 32.7
+   },
+   "panel": null
+  },
+  {
+   "name": "Two Dots",
+   "group": "1d_c",
+   "kind": "1D",
+   "function": "mode_two_dots",
+   "flash_bytes": {
+    "flash": 313,
+    "own": 264,
+    "meta": 49,
+    "shared": 14,
+    "with_shared": 327,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 21.4,
+    "128x64": 44.6
+   },
+   "panel": null
+  },
+  {
+   "name": "Juggle",
+   "group": "1d_c",
+   "kind": "1D",
+   "function": "mode_juggle",
+   "flash_bytes": {
+    "flash": 352,
+    "own": 312,
+    "meta": 40,
+    "shared": 74,
+    "with_shared": 426,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 8.2,
+    "128x64": 16.3
+   },
+   "panel": null
+  },
+  {
+   "name": "Colorloop",
+   "group": "1d_c",
+   "kind": "0D+1D",
+   "function": "mode_rainbow",
+   "flash_bytes": {
+    "flash": 113,
+    "own": 76,
+    "meta": 37,
+    "shared": 7,
+    "with_shared": 120,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 5.0,
+    "128x64": 10.1
+   },
+   "panel": null
+  },
+  {
+   "name": "Fade",
+   "group": "1d_c",
+   "kind": "0D+1D",
+   "function": "mode_fade",
+   "flash_bytes": {
+    "flash": 276,
+    "own": 252,
+    "meta": 24,
+    "shared": 26,
+    "with_shared": 302,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 68.5,
+    "128x64": 137.5
+   },
+   "panel": null
+  },
+  {
+   "name": "Theater",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_theater_chase",
+   "flash_bytes": {
+    "flash": 53,
+    "own": 20,
+    "meta": 33,
+    "shared": 163,
+    "with_shared": 216,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 66.0,
+    "128x64": 129.8
+   },
+   "panel": null
+  },
+  {
+   "name": "Theater Rainbow",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_theater_chase_rainbow",
+   "flash_bytes": {
+    "flash": 68,
+    "own": 28,
+    "meta": 40,
+    "shared": 165,
+    "with_shared": 233,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 38.8,
+    "128x64": 77.2
+   },
+   "panel": null
+  },
+  {
+   "name": "Chase 2",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_running_color",
+   "flash_bytes": {
+    "flash": 50,
+    "own": 20,
+    "meta": 30,
+    "shared": 163,
+    "with_shared": 213,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 72.2,
+    "128x64": 147.2
+   },
+   "panel": null
+  },
+  {
+   "name": "Running",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_running_lights",
+   "flash_bytes": {
+    "flash": 51,
+    "own": 16,
+    "meta": 35,
+    "shared": 201,
+    "with_shared": 252,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 101.1,
+    "128x64": 207.0
+   },
+   "panel": null
+  },
+  {
+   "name": "Saw",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_saw",
+   "flash_bytes": {
+    "flash": 42,
+    "own": 16,
+    "meta": 26,
+    "shared": 201,
+    "with_shared": 243,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 106.1,
+    "128x64": 222.0
+   },
+   "panel": null
+  },
+  {
+   "name": "Running Dual",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_running_dual",
+   "flash_bytes": {
+    "flash": 58,
+    "own": 16,
+    "meta": 42,
+    "shared": 201,
+    "with_shared": 259,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 150.5,
+    "128x64": 326.8
+   },
+   "panel": null
+  },
+  {
+   "name": "Chase Flash",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_chase_flash",
+   "flash_bytes": {
+    "flash": 338,
+    "own": 308,
+    "meta": 30,
+    "shared": 17,
+    "with_shared": 355,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 58.1,
+    "128x64": 128.0
+   },
+   "panel": null
+  },
+  {
+   "name": "Chase Flash Rnd",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_chase_flash_random",
+   "flash_bytes": {
+    "flash": 356,
+    "own": 324,
+    "meta": 32,
+    "shared": 23,
+    "with_shared": 379,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 4.0,
+    "128x64": 8.3
+   },
+   "panel": null
+  },
+  {
+   "name": "Random Colors",
+   "group": "1d_d",
+   "kind": "0D+1D",
+   "function": "mode_random_color",
+   "flash_bytes": {
+    "flash": 184,
+    "own": 144,
+    "meta": 40,
+    "shared": 11,
+    "with_shared": 195,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 5.0,
+    "128x64": 10.4
+   },
+   "panel": null
+  },
+  {
+   "name": "Pacifica",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_pacifica",
+   "flash_bytes": {
+    "flash": 1492,
+    "own": 1456,
+    "meta": 36,
+    "shared": 85,
+    "with_shared": 1577,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 739.3,
+    "128x64": 1669.4
+   },
+   "panel": null
+  },
+  {
+   "name": "Noise 2",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_noise16_2",
+   "flash_bytes": {
+    "flash": 298,
+    "own": 268,
+    "meta": 30,
+    "shared": 104,
+    "with_shared": 402,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 178.6,
+    "128x64": 379.6
+   },
+   "panel": null
+  },
+  {
+   "name": "Noise 3",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_noise16_3",
+   "flash_bytes": {
+    "flash": 282,
+    "own": 252,
+    "meta": 30,
+    "shared": 104,
+    "with_shared": 386,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 176.8,
+    "128x64": 372.5
+   },
+   "panel": null
+  },
+  {
+   "name": "Noise 4",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_noise16_4",
+   "flash_bytes": {
+    "flash": 230,
+    "own": 200,
+    "meta": 30,
+    "shared": 31,
+    "with_shared": 261,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 108.9,
+    "128x64": 175.3
+   },
+   "panel": null
+  },
+  {
+   "name": "Fill Noise",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_fillnoise8",
+   "flash_bytes": {
+    "flash": 297,
+    "own": 272,
+    "meta": 25,
+    "shared": 26,
+    "with_shared": 323,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 106.4,
+    "128x64": 186.8
+   },
+   "panel": null
+  },
+  {
+   "name": "Noise Pal",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_noisepal",
+   "flash_bytes": {
+    "flash": 545,
+    "own": 516,
+    "meta": 29,
+    "shared": 31,
+    "with_shared": 576,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 88.5,
+    "128x64": 169.3
+   },
+   "panel": null
+  },
+  {
+   "name": "Sparkle",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_sparkle",
+   "flash_bytes": {
+    "flash": 284,
+    "own": 240,
+    "meta": 44,
+    "shared": 17,
+    "with_shared": 301,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 58.7,
+    "128x64": 111.2
+   },
+   "panel": null
+  },
+  {
+   "name": "Sparkle Dark",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_flash_sparkle",
+   "flash_bytes": {
+    "flash": 324,
+    "own": 272,
+    "meta": 52,
+    "shared": 17,
+    "with_shared": 341,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 62.4,
+    "128x64": 116.5
+   },
+   "panel": null
+  },
+  {
+   "name": "Sparkle+",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_hyper_sparkle",
+   "flash_bytes": {
+    "flash": 356,
+    "own": 308,
+    "meta": 48,
+    "shared": 17,
+    "with_shared": 373,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 63.5,
+    "128x64": 116.3
+   },
+   "panel": null
+  },
+  {
+   "name": "Dancing Shadows",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_dancing_shadows",
+   "flash_bytes": {
+    "flash": 1259,
+    "own": 1216,
+    "meta": 43,
+    "shared": 51,
+    "with_shared": 1310,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 7.1,
+    "128x64": 11.9
+   },
+   "panel": null
+  },
+  {
+   "name": "Shimmer",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_shimmer",
+   "flash_bytes": {
+    "flash": 704,
+    "own": 588,
+    "meta": 116,
+    "shared": 34,
+    "with_shared": 738,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 45.5,
+    "128x64": 85.3
+   },
+   "panel": null
+  },
+  {
+   "name": "Popcorn",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_popcorn",
+   "flash_bytes": {
+    "flash": 667,
+    "own": 620,
+    "meta": 47,
+    "shared": 20,
+    "with_shared": 687,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 5.6,
+    "128x64": 11.1
+   },
+   "panel": null
+  },
+  {
+   "name": "Colorful",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_colorful",
+   "flash_bytes": {
+    "flash": 490,
+    "own": 452,
+    "meta": 38,
+    "shared": 17,
+    "with_shared": 507,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 24.6,
+    "128x64": 47.4
+   },
+   "panel": null
+  },
+  {
+   "name": "Aurora",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_aurora",
+   "flash_bytes": {
+    "flash": 833,
+    "own": 792,
+    "meta": 41,
+    "shared": 28,
+    "with_shared": 861,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 157.7,
+    "128x64": 297.0
+   },
+   "panel": null
+  },
+  {
+   "name": "Tri Wipe",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_tricolor_wipe",
+   "flash_bytes": {
+    "flash": 391,
+    "own": 364,
+    "meta": 27,
+    "shared": 17,
+    "with_shared": 408,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 73.6,
+    "128x64": 137.8
+   },
+   "panel": null
+  },
+  {
+   "name": "Flow",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_flow",
+   "flash_bytes": {
+    "flash": 375,
+    "own": 344,
+    "meta": 31,
+    "shared": 17,
+    "with_shared": 392,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 6.4,
+    "128x64": 12.5
+   },
+   "panel": null
+  },
+  {
+   "name": "Railway",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_railway",
+   "flash_bytes": {
+    "flash": 338,
+    "own": 296,
+    "meta": 42,
+    "shared": 17,
+    "with_shared": 355,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 45.3,
+    "128x64": 88.1
+   },
+   "panel": null
+  },
+  {
+   "name": "Strobe Mega",
+   "group": "1d_d",
+   "kind": "0D+1D",
+   "function": "mode_multi_strobe",
+   "flash_bytes": {
+    "flash": 309,
+    "own": 276,
+    "meta": 33,
+    "shared": 17,
+    "with_shared": 326,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 61.8,
+    "128x64": 118.0
+   },
+   "panel": null
+  },
+  {
+   "name": "Blends",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_blends",
+   "flash_bytes": {
+    "flash": 422,
+    "own": 380,
+    "meta": 42,
+    "shared": 20,
+    "with_shared": 442,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 29.9,
+    "128x64": 55.6
+   },
+   "panel": null
+  },
+  {
+   "name": "Breathe",
+   "group": "1d_d",
+   "kind": "0D+1D",
+   "function": "mode_breath",
+   "flash_bytes": {
+    "flash": 395,
+    "own": 368,
+    "meta": 27,
+    "shared": 18,
+    "with_shared": 413,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 70.3,
+    "128x64": 139.5
+   },
+   "panel": null
+  },
+  {
+   "name": "Flow Stripe",
+   "group": "1d_d",
+   "kind": "1D",
+   "function": "mode_FlowStripe",
+   "flash_bytes": {
+    "flash": 317,
+    "own": 264,
+    "meta": 53,
+    "shared": 21,
+    "with_shared": 338,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 170.4,
+    "128x64": 315.8
+   },
+   "panel": null
+  },
+  {
+   "name": "Android",
+   "group": "1d_e",
+   "kind": "1D",
+   "function": "mode_android",
+   "flash_bytes": {
+    "flash": 481,
+    "own": 444,
+    "meta": 37,
+    "shared": 18,
+    "with_shared": 499,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 6.1,
+    "128x64": 14.5
+   },
+   "panel": null
+  },
+  {
+   "name": "Chase",
+   "group": "1d_e",
+   "kind": "1D",
+   "function": "mode_chase_color",
+   "flash_bytes": {
+    "flash": 58,
+    "own": 28,
+    "meta": 30,
+    "shared": 165,
+    "with_shared": 223,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 72.4,
+    "128x64": 224.4
+   },
+   "panel": null
+  },
+  {
+   "name": "Chase Random",
+   "group": "1d_e",
+   "kind": "1D",
+   "function": "mode_chase_random",
+   "flash_bytes": {
+    "flash": 64,
+    "own": 28,
+    "meta": 36,
+    "shared": 165,
+    "with_shared": 229,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 27.2,
+    "128x64": 56.4
+   },
+   "panel": null
+  },
+  {
+   "name": "Chase Rainbow",
+   "group": "1d_e",
+   "kind": "1D",
+   "function": "mode_chase_rainbow",
+   "flash_bytes": {
+    "flash": 192,
+    "own": 156,
+    "meta": 36,
+    "shared": 165,
+    "with_shared": 357,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 14.0,
+    "128x64": 24.1
+   },
+   "panel": null
+  },
+  {
+   "name": "Rainbow Runner",
+   "group": "1d_e",
+   "kind": "1D",
+   "function": "mode_chase_rainbow_white",
+   "flash_bytes": {
+    "flash": 219,
+    "own": 184,
+    "meta": 35,
+    "shared": 165,
+    "with_shared": 384,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 10.9,
+    "128x64": 24.4
+   },
+   "panel": null
+  },
+  {
+   "name": "Lighthouse",
+   "group": "1d_e",
+   "kind": "1D",
+   "function": "mode_comet",
+   "flash_bytes": {
+    "flash": 381,
+    "own": 344,
+    "meta": 37,
+    "shared": 22,
+    "with_shared": 403,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 32.2,
+    "128x64": 67.9
+   },
+   "panel": null
+  },
+  {
+   "name": "Chase 3",
+   "group": "1d_e",
+   "kind": "1D",
+   "function": "mode_tricolor_chase",
+   "flash_bytes": {
+    "flash": 327,
+    "own": 296,
+    "meta": 31,
+    "shared": 17,
+    "with_shared": 344,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 42.5,
+    "128x64": 85.6
+   },
+   "panel": null
+  },
+  {
+   "name": "Multi Comet",
+   "group": "1d_e",
+   "kind": "1D",
+   "function": "mode_multi_comet",
+   "flash_bytes": {
+    "flash": 347,
+    "own": 312,
+    "meta": 35,
+    "shared": 24,
+    "with_shared": 371,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 4.9,
+    "128x64": 9.2
+   },
+   "panel": null
+  },
+  {
+   "name": "Stream 2",
+   "group": "1d_e",
+   "kind": "1D",
+   "function": "mode_random_chase",
+   "flash_bytes": {
+    "flash": 541,
+    "own": 520,
+    "meta": 21,
+    "shared": 31,
+    "with_shared": 572,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 50.6,
+    "128x64": 106.2
+   },
+   "panel": null
+  },
+  {
+   "name": "Lightning",
+   "group": "1d_e",
+   "kind": "1D",
+   "function": "mode_lightning",
+   "flash_bytes": {
+    "flash": 460,
+    "own": 420,
+    "meta": 40,
+    "shared": 18,
+    "with_shared": 478,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 5.9,
+    "128x64": 11.3
+   },
+   "panel": null
+  },
+  {
+   "name": "Colorwaves",
+   "group": "1d_e",
+   "kind": "1D",
+   "function": "mode_colorwaves",
+   "flash_bytes": {
+    "flash": 53,
+    "own": 16,
+    "meta": 37,
+    "shared": 427,
+    "with_shared": 480,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 122.3,
+    "128x64": 202.6
+   },
+   "panel": null
+  },
+  {
+   "name": "Bpm",
+   "group": "1d_e",
+   "kind": "1D",
+   "function": "mode_bpm",
+   "flash_bytes": {
+    "flash": 285,
+    "own": 260,
+    "meta": 25,
+    "shared": 20,
+    "with_shared": 305,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 54.4,
+    "128x64": 106.6
+   },
+   "panel": null
+  },
+  {
+   "name": "Lake",
+   "group": "1d_e",
+   "kind": "1D",
+   "function": "mode_lake",
+   "flash_bytes": {
+    "flash": 424,
+    "own": 404,
+    "meta": 20,
+    "shared": 34,
+    "with_shared": 458,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 87.8,
+    "128x64": 169.2
+   },
+   "panel": null
+  },
+  {
+   "name": "Solid Pattern",
+   "group": "1d_e",
+   "kind": "1D",
+   "function": "mode_static_pattern",
+   "flash_bytes": {
+    "flash": 280,
+    "own": 228,
+    "meta": 52,
+    "shared": 17,
+    "with_shared": 297,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 29.4,
+    "128x64": 63.4
+   },
+   "panel": null
+  },
+  {
+   "name": "Bouncing Balls",
+   "group": "1d_e",
+   "kind": "1D",
+   "function": "mode_bouncing_balls",
+   "flash_bytes": {
+    "flash": 762,
+    "own": 692,
+    "meta": 70,
+    "shared": 20,
+    "with_shared": 782,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 17.7,
+    "128x64": 34.4
+   },
+   "panel": null
+  },
+  {
+   "name": "Candle",
+   "group": "1d_e",
+   "kind": "0D+1D",
+   "function": "mode_candle",
+   "flash_bytes": {
+    "flash": 63,
+    "own": 16,
+    "meta": 47,
+    "shared": 384,
+    "with_shared": 447,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 39.0,
+    "128x64": 82.2
+   },
+   "panel": null
+  },
+  {
+   "name": "Candle Multi",
+   "group": "1d_e",
+   "kind": "1D",
+   "function": "mode_candle_multi",
+   "flash_bytes": {
+    "flash": 67,
+    "own": 16,
+    "meta": 51,
+    "shared": 384,
+    "with_shared": 451,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 111.3,
+    "128x64": 214.4
+   },
+   "panel": null
+  },
+  {
+   "name": "Fireworks Starburst",
+   "group": "1d_e",
+   "kind": "1D",
+   "function": "mode_starburst",
+   "flash_bytes": {
+    "flash": 1052,
+    "own": 976,
+    "meta": 76,
+    "shared": 22,
+    "with_shared": 1074,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 14.7,
+    "128x64": 18.6
+   },
+   "panel": null
+  },
+  {
+   "name": "Percent",
+   "group": "1d_e",
+   "kind": "1D",
+   "function": "mode_percent",
+   "flash_bytes": {
+    "flash": 587,
+    "own": 540,
+    "meta": 47,
+    "shared": 17,
+    "with_shared": 604,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 55.4,
+    "128x64": 96.3
+   },
+   "panel": null
+  },
+  {
+   "name": "Heartbeat",
+   "group": "1d_e",
+   "kind": "0D+1D",
+   "function": "mode_heartbeat",
+   "flash_bytes": {
+    "flash": 325,
+    "own": 288,
+    "meta": 37,
+    "shared": 18,
+    "with_shared": 343,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 7.1,
+    "128x64": 12.7
+   },
+   "panel": null
+  },
+  {
+   "name": "Phased",
+   "group": "1d_e",
+   "kind": "1D",
+   "function": "mode_phased",
+   "flash_bytes": {
+    "flash": 41,
+    "own": 16,
+    "meta": 25,
+    "shared": 256,
+    "with_shared": 297,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 137.0,
+    "128x64": 216.5
+   },
+   "panel": null
+  },
+  {
+   "name": "Phased Noise",
+   "group": "1d_e",
+   "kind": "1D",
+   "function": "mode_phased_noise",
+   "flash_bytes": {
+    "flash": 47,
+    "own": 16,
+    "meta": 31,
+    "shared": 256,
+    "with_shared": 303,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 150.8,
+    "128x64": 269.9
+   },
+   "panel": null
+  },
+  {
+   "name": "Color Clouds",
+   "group": "1d_e",
+   "kind": "1D",
+   "function": "mode_ColorClouds",
+   "flash_bytes": {
+    "flash": 603,
+    "own": 508,
+    "meta": 95,
+    "shared": 41,
+    "with_shared": 644,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 161.7,
+    "128x64": 286.2
+   },
+   "panel": null
+  },
+  {
+   "name": "Slow Transition",
+   "group": "1d_e",
+   "kind": "1D",
+   "function": "mode_slow_transition",
+   "flash_bytes": {
+    "flash": 876,
+    "own": 808,
+    "meta": 68,
+    "shared": 17,
+    "with_shared": 893,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 49.8,
+    "128x64": 90.3
+   },
+   "panel": null
+  },
+  {
+   "name": "Matrix",
+   "group": "2d_a",
+   "kind": "2D",
+   "function": "mode_2Dmatrix",
+   "flash_bytes": {
+    "flash": 571,
+    "own": 504,
+    "meta": 67,
+    "shared": 11,
+    "with_shared": 582,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 10.5,
+    "128x64": 20.6
+   },
+   "panel": {
+    "128x64": {
+     "fps": 43.4,
+     "render_us": 413,
+     "output_us": 12877
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 188,
+     "output_us": 6322
+    }
+   }
+  },
+  {
+   "name": "Metaballs",
+   "group": "2d_a",
+   "kind": "2D",
+   "function": "mode_2Dmetaballs",
+   "flash_bytes": {
+    "flash": 725,
+    "own": 700,
+    "meta": 25,
+    "shared": 84,
+    "with_shared": 809,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 255.1,
+    "128x64": 547.5
+   },
+   "panel": {
+    "128x64": {
+     "fps": 26.4,
+     "render_us": 16694,
+     "output_us": 12769
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 7829,
+     "output_us": 6322
+    }
+   }
+  },
+  {
+   "name": "Scrolling Text",
+   "group": "2d_a",
+   "kind": "2D",
+   "function": "mode_2Dscrollingtext",
+   "flash_bytes": {
+    "flash": 4078,
+    "own": 3974,
+    "meta": 104,
+    "shared": 10,
+    "with_shared": 4088,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 6.4,
+    "128x64": 12.0
+   },
+   "panel": {
+    "128x64": {
+     "fps": 43.4,
+     "render_us": 797,
+     "output_us": 12727
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 368,
+     "output_us": 6326
+    }
+   }
+  },
+  {
+   "name": "Black Hole",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2DBlackHole",
+   "flash_bytes": {
+    "flash": 702,
+    "own": 592,
+    "meta": 110,
+    "shared": 28,
+    "with_shared": 730,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 8.3,
+    "128x64": 16.6
+   },
+   "panel": {
+    "128x64": {
+     "fps": 43.4,
+     "render_us": 731,
+     "output_us": 12746
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 290,
+     "output_us": 6322
+    }
+   }
+  },
+  {
+   "name": "Colored Bursts",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2DColoredBursts",
+   "flash_bytes": {
+    "flash": 662,
+    "own": 584,
+    "meta": 78,
+    "shared": 25,
+    "with_shared": 687,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 55.3,
+    "128x64": 108.3
+   },
+   "panel": {
+    "128x64": {
+     "fps": 35.8,
+     "render_us": 6855,
+     "output_us": 12741
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 3438,
+     "output_us": 6323
+    }
+   }
+  },
+  {
+   "name": "DNA",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2Ddna",
+   "flash_bytes": {
+    "flash": 345,
+    "own": 296,
+    "meta": 49,
+    "shared": 24,
+    "with_shared": 369,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 10.2,
+    "128x64": 21.2
+   },
+   "panel": {
+    "128x64": {
+     "fps": 43.4,
+     "render_us": 1117,
+     "output_us": 12739
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 463,
+     "output_us": 6320
+    }
+   }
+  },
+  {
+   "name": "DNA Spiral",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2DDNASpiral",
+   "flash_bytes": {
+    "flash": 623,
+    "own": 556,
+    "meta": 67,
+    "shared": 25,
+    "with_shared": 648,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 32.1,
+    "128x64": 59.8
+   },
+   "panel": {
+    "128x64": {
+     "fps": 41.7,
+     "render_us": 2904,
+     "output_us": 12747
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 1559,
+     "output_us": 6323
+    }
+   }
+  },
+  {
+   "name": "Drift",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2DDrift",
+   "flash_bytes": {
+    "flash": 450,
+    "own": 392,
+    "meta": 58,
+    "shared": 23,
+    "with_shared": 473,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 10.2,
+    "128x64": 20.8
+   },
+   "panel": {
+    "128x64": {
+     "fps": 43.4,
+     "render_us": 1218,
+     "output_us": 12749
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 512,
+     "output_us": 6321
+    }
+   }
+  },
+  {
+   "name": "Firenoise",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2Dfirenoise",
+   "flash_bytes": {
+    "flash": 389,
+    "own": 332,
+    "meta": 57,
+    "shared": 8,
+    "with_shared": 397,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 75.2,
+    "128x64": 153.7
+   },
+   "panel": {
+    "128x64": {
+     "fps": 34.4,
+     "render_us": 8324,
+     "output_us": 12744
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 4114,
+     "output_us": 6320
+    }
+   }
+  },
+  {
+   "name": "Frizzles",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2DFrizzles",
+   "flash_bytes": {
+    "flash": 299,
+    "own": 240,
+    "meta": 59,
+    "shared": 24,
+    "with_shared": 323,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 40.4,
+    "128x64": 76.9
+   },
+   "panel": {
+    "128x64": {
+     "fps": 37,
+     "render_us": 5734,
+     "output_us": 12738
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 2810,
+     "output_us": 6322
+    }
+   }
+  },
+  {
+   "name": "Game Of Life",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2Dgameoflife",
+   "flash_bytes": {
+    "flash": 1508,
+    "own": 1444,
+    "meta": 64,
+    "shared": 47,
+    "with_shared": 1555,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 61.7,
+    "128x64": 122.1
+   },
+   "panel": {
+    "128x64": {
+     "fps": 34.7,
+     "render_us": 7682,
+     "output_us": 12896
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 3019,
+     "output_us": 6329
+    }
+   }
+  },
+  {
+   "name": "Hiphotic",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2DHiphotic",
+   "flash_bytes": {
+    "flash": 247,
+    "own": 200,
+    "meta": 47,
+    "shared": 18,
+    "with_shared": 265,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 109.6,
+    "128x64": 224.4
+   },
+   "panel": {
+    "128x64": {
+     "fps": 26.2,
+     "render_us": 17161,
+     "output_us": 12756
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 8590,
+     "output_us": 6324
+    }
+   }
+  },
+  {
+   "name": "Julia",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2DJulia",
+   "flash_bytes": {
+    "flash": 978,
+    "own": 872,
+    "meta": 106,
+    "shared": 23,
+    "with_shared": 1001,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 87.1,
+    "128x64": 168.2
+   },
+   "panel": {
+    "128x64": {
+     "fps": 32.2,
+     "render_us": 9829,
+     "output_us": 12759
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 4930,
+     "output_us": 6320
+    }
+   }
+  },
+  {
+   "name": "Lissajous",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2DLissajous",
+   "flash_bytes": {
+    "flash": 361,
+    "own": 292,
+    "meta": 69,
+    "shared": 39,
+    "with_shared": 400,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 12.6,
+    "128x64": 21.2
+   },
+   "panel": {
+    "128x64": {
+     "fps": 43.4,
+     "render_us": 1142,
+     "output_us": 12744
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 702,
+     "output_us": 6323
+    }
+   }
+  },
+  {
+   "name": "Noise2D",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2Dnoise",
+   "flash_bytes": {
+    "flash": 181,
+    "own": 152,
+    "meta": 29,
+    "shared": 78,
+    "with_shared": 259,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 128.3,
+    "128x64": 277.0
+   },
+   "panel": {
+    "128x64": {
+     "fps": 26.9,
+     "render_us": 16164,
+     "output_us": 12760
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 8059,
+     "output_us": 6324
+    }
+   }
+  },
+  {
+   "name": "Plasma Ball",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2DPlasmaball",
+   "flash_bytes": {
+    "flash": 414,
+    "own": 372,
+    "meta": 42,
+    "shared": 117,
+    "with_shared": 531,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 183.2,
+    "128x64": 411.9
+   },
+   "panel": {
+    "128x64": {
+     "fps": 23,
+     "render_us": 22509,
+     "output_us": 12751
+    },
+    "64x64": {
+     "fps": 38.4,
+     "render_us": 11443,
+     "output_us": 6324
+    }
+   }
+  },
+  {
+   "name": "Polar Lights",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2DPolarLights",
+   "flash_bytes": {
+    "flash": 421,
+    "own": 364,
+    "meta": 57,
+    "shared": 81,
+    "with_shared": 502,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 137.8,
+    "128x64": 291.0
+   },
+   "panel": {
+    "128x64": {
+     "fps": 25.6,
+     "render_us": 18100,
+     "output_us": 12750
+    },
+    "64x64": {
+     "fps": 41.8,
+     "render_us": 9022,
+     "output_us": 6320
+    }
+   }
+  },
+  {
+   "name": "Pulser",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2DPulser",
+   "flash_bytes": {
+    "flash": 239,
+    "own": 212,
+    "meta": 27,
+    "shared": 26,
+    "with_shared": 265,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 35.0,
+    "128x64": 70.7
+   },
+   "panel": {
+    "128x64": {
+     "fps": 37,
+     "render_us": 5714,
+     "output_us": 12750
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 2759,
+     "output_us": 6327
+    }
+   }
+  },
+  {
+   "name": "Sindots",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2DSindots",
+   "flash_bytes": {
+    "flash": 343,
+    "own": 284,
+    "meta": 59,
+    "shared": 26,
+    "with_shared": 369,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 39.1,
+    "128x64": 73.8
+   },
+   "panel": {
+    "128x64": {
+     "fps": 37,
+     "render_us": 5746,
+     "output_us": 12748
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 2792,
+     "output_us": 6325
+    }
+   }
+  },
+  {
+   "name": "Squared Swirl",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2Dsquaredswirl",
+   "flash_bytes": {
+    "flash": 484,
+    "own": 444,
+    "meta": 40,
+    "shared": 24,
+    "with_shared": 508,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 36.2,
+    "128x64": 72.9
+   },
+   "panel": {
+    "128x64": {
+     "fps": 37,
+     "render_us": 5724,
+     "output_us": 12749
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 2772,
+     "output_us": 6328
+    }
+   }
+  },
+  {
+   "name": "Sun Radiation",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2DSunradiation",
+   "flash_bytes": {
+    "flash": 590,
+    "own": 544,
+    "meta": 46,
+    "shared": 78,
+    "with_shared": 668,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 151.4,
+    "128x64": 299.3
+   },
+   "panel": {
+    "128x64": {
+     "fps": 24.9,
+     "render_us": 19143,
+     "output_us": 12803
+    },
+    "64x64": {
+     "fps": 41.5,
+     "render_us": 9678,
+     "output_us": 6331
+    }
+   }
+  },
+  {
+   "name": "Tartan",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2Dtartan",
+   "flash_bytes": {
+    "flash": 424,
+    "own": 376,
+    "meta": 48,
+    "shared": 26,
+    "with_shared": 450,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 129.3,
+    "128x64": 258.6
+   },
+   "panel": {
+    "128x64": {
+     "fps": 23.7,
+     "render_us": 21200,
+     "output_us": 12760
+    },
+    "64x64": {
+     "fps": 39.9,
+     "render_us": 10635,
+     "output_us": 6326
+    }
+   }
+  },
+  {
+   "name": "Spaceships",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2Dspaceships",
+   "flash_bytes": {
+    "flash": 660,
+    "own": 620,
+    "meta": 40,
+    "shared": 240,
+    "with_shared": 900,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 43.3,
+    "128x64": 84.4
+   },
+   "panel": {
+    "128x64": {
+     "fps": 36.5,
+     "render_us": 6524,
+     "output_us": 12745
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 3196,
+     "output_us": 6320
+    }
+   }
+  },
+  {
+   "name": "Crazy Bees",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2Dcrazybees",
+   "flash_bytes": {
+    "flash": 1036,
+    "own": 984,
+    "meta": 52,
+    "shared": 43,
+    "with_shared": 1079,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 6.1,
+    "128x64": 12.8
+   },
+   "panel": {
+    "128x64": {
+     "fps": 43.4,
+     "render_us": 363,
+     "output_us": 12836
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 161,
+     "output_us": 6329
+    }
+   }
+  },
+  {
+   "name": "Ghost Rider",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2Dghostrider",
+   "flash_bytes": {
+    "flash": 880,
+    "own": 840,
+    "meta": 40,
+    "shared": 200,
+    "with_shared": 1080,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 41.1,
+    "128x64": 80.4
+   },
+   "panel": {
+    "128x64": {
+     "fps": 37,
+     "render_us": 6042,
+     "output_us": 12740
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 3072,
+     "output_us": 6326
+    }
+   }
+  },
+  {
+   "name": "Blobs",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2Dfloatingblobs",
+   "flash_bytes": {
+    "flash": 1594,
+    "own": 1548,
+    "meta": 46,
+    "shared": 211,
+    "with_shared": 1805,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 41.8,
+    "128x64": 92.9
+   },
+   "panel": {
+    "128x64": {
+     "fps": 37,
+     "render_us": 6021,
+     "output_us": 12742
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 2839,
+     "output_us": 6326
+    }
+   }
+  },
+  {
+   "name": "Drift Rose",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2Ddriftrose",
+   "flash_bytes": {
+    "flash": 414,
+    "own": 364,
+    "meta": 50,
+    "shared": 202,
+    "with_shared": 616,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 49.1,
+    "128x64": 84.9
+   },
+   "panel": {
+    "128x64": {
+     "fps": 37,
+     "render_us": 5953,
+     "output_us": 12741
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 3013,
+     "output_us": 6322
+    }
+   }
+  },
+  {
+   "name": "Rotozoomer",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2Dplasmarotozoom",
+   "flash_bytes": {
+    "flash": 686,
+    "own": 640,
+    "meta": 46,
+    "shared": 84,
+    "with_shared": 770,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 157.3,
+    "128x64": 319.2
+   },
+   "panel": {
+    "128x64": {
+     "fps": 24.6,
+     "render_us": 19581,
+     "output_us": 12881
+    },
+    "64x64": {
+     "fps": 41.6,
+     "render_us": 9476,
+     "output_us": 6334
+    }
+   }
+  },
+  {
+   "name": "Distortion Waves",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2Ddistortionwaves",
+   "flash_bytes": {
+    "flash": 1049,
+    "own": 988,
+    "meta": 61,
+    "shared": 46,
+    "with_shared": 1095,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 309.8,
+    "128x64": 646.4
+   },
+   "panel": {
+    "128x64": {
+     "fps": 13.4,
+     "render_us": 53255,
+     "output_us": 12764
+    },
+    "64x64": {
+     "fps": 20.4,
+     "render_us": 34020,
+     "output_us": 6323
+    }
+   }
+  },
+  {
+   "name": "Soap",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2Dsoap",
+   "flash_bytes": {
+    "flash": 1298,
+    "own": 1252,
+    "meta": 46,
+    "shared": 85,
+    "with_shared": 1383,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 199.7,
+    "128x64": 407.0
+   },
+   "panel": {
+    "128x64": {
+     "fps": 18.5,
+     "render_us": 32620,
+     "output_us": 13012
+    },
+    "64x64": {
+     "fps": 35.6,
+     "render_us": 13298,
+     "output_us": 6361
+    }
+   }
+  },
+  {
+   "name": "Octopus",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2Doctopus",
+   "flash_bytes": {
+    "flash": 776,
+    "own": 720,
+    "meta": 56,
+    "shared": 6,
+    "with_shared": 782,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 103.3,
+    "128x64": 193.7
+   },
+   "panel": {
+    "128x64": {
+     "fps": 28.5,
+     "render_us": 13441,
+     "output_us": 12958
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 6076,
+     "output_us": 6333
+    }
+   }
+  },
+  {
+   "name": "Waving Cell",
+   "group": "2d_b",
+   "kind": "2D",
+   "function": "mode_2Dwavingcell",
+   "flash_bytes": {
+    "flash": 323,
+    "own": 244,
+    "meta": 79,
+    "shared": 32,
+    "with_shared": 355,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 96.9,
+    "128x64": 198.4
+   },
+   "panel": {
+    "128x64": {
+     "fps": 27,
+     "render_us": 15642,
+     "output_us": 12753
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 7834,
+     "output_us": 6324
+    }
+   }
+  },
+  {
+   "name": "Gravfreq",
+   "group": "audio_fft",
+   "kind": "1D audio",
+   "function": "mode_gravfreq",
+   "flash_bytes": {
+    "flash": 85,
+    "own": 16,
+    "meta": 69,
+    "shared": 414,
+    "with_shared": 499,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 74.9,
+    "128x64": 159.3
+   },
+   "panel": null
+  },
+  {
+   "name": "Freqwave",
+   "group": "audio_fft",
+   "kind": "0D+1D audio",
+   "function": "mode_freqwave",
+   "flash_bytes": {
+    "flash": 626,
+    "own": 548,
+    "meta": 78,
+    "shared": 81,
+    "with_shared": 707,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 40.9,
+    "128x64": 98.7
+   },
+   "panel": null
+  },
+  {
+   "name": "Freqmatrix",
+   "group": "audio_fft",
+   "kind": "0D+1D audio",
+   "function": "mode_freqmatrix",
+   "flash_bytes": {
+    "flash": 588,
+    "own": 504,
+    "meta": 84,
+    "shared": 73,
+    "with_shared": 661,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 5.5,
+    "128x64": 14.1
+   },
+   "panel": null
+  },
+  {
+   "name": "GEQ",
+   "group": "audio_fft",
+   "kind": "2D audio",
+   "function": "mode_2DGEQ",
+   "flash_bytes": {
+    "flash": 623,
+    "own": 516,
+    "meta": 107,
+    "shared": 35,
+    "with_shared": 658,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 21.0,
+    "128x64": 43.1
+   },
+   "panel": null
+  },
+  {
+   "name": "Waterfall",
+   "group": "audio_fft",
+   "kind": "0D+1D audio",
+   "function": "mode_waterfall",
+   "flash_bytes": {
+    "flash": 619,
+    "own": 536,
+    "meta": 83,
+    "shared": 51,
+    "with_shared": 670,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 42.3,
+    "128x64": 104.0
+   },
+   "panel": null
+  },
+  {
+   "name": "Freqpixels",
+   "group": "audio_fft",
+   "kind": "1D audio",
+   "function": "mode_freqpixels",
+   "flash_bytes": {
+    "flash": 477,
+    "own": 396,
+    "meta": 81,
+    "shared": 50,
+    "with_shared": 527,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 8.4,
+    "128x64": 18.3
+   },
+   "panel": null
+  },
+  {
+   "name": "Noisemove",
+   "group": "audio_fft",
+   "kind": "0D+1D audio",
+   "function": "mode_noisemove",
+   "flash_bytes": {
+    "flash": 392,
+    "own": 332,
+    "meta": 60,
+    "shared": 56,
+    "with_shared": 448,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 9.0,
+    "128x64": 19.7
+   },
+   "panel": null
+  },
+  {
+   "name": "Freqmap",
+   "group": "audio_fft",
+   "kind": "1D audio",
+   "function": "mode_freqmap",
+   "flash_bytes": {
+    "flash": 477,
+    "own": 416,
+    "meta": 61,
+    "shared": 49,
+    "with_shared": 526,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 5.5,
+    "128x64": 10.8
+   },
+   "panel": null
+  },
+  {
+   "name": "DJ Light",
+   "group": "audio_fft",
+   "kind": "0D+1D audio",
+   "function": "mode_DJLight",
+   "flash_bytes": {
+    "flash": 412,
+    "own": 372,
+    "meta": 40,
+    "shared": 73,
+    "with_shared": 485,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 40.7,
+    "128x64": 160.7
+   },
+   "panel": null
+  },
+  {
+   "name": "Funky Plank",
+   "group": "audio_fft",
+   "kind": "2D audio",
+   "function": "mode_2DFunkyPlank",
+   "flash_bytes": {
+    "flash": 467,
+    "own": 412,
+    "meta": 55,
+    "shared": 32,
+    "with_shared": 499,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 5.9,
+    "128x64": 12.4
+   },
+   "panel": null
+  },
+  {
+   "name": "Blurz",
+   "group": "audio_fft",
+   "kind": "1D audio",
+   "function": "mode_blurz",
+   "flash_bytes": {
+    "flash": 413,
+    "own": 356,
+    "meta": 57,
+    "shared": 66,
+    "with_shared": 479,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 32.5,
+    "128x64": 100.2
+   },
+   "panel": null
+  },
+  {
+   "name": "Rocktaves",
+   "group": "audio_fft",
+   "kind": "0D+1D audio",
+   "function": "mode_rocktaves",
+   "flash_bytes": {
+    "flash": 480,
+    "own": 440,
+    "meta": 40,
+    "shared": 78,
+    "with_shared": 558,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 8.4,
+    "128x64": 19.2
+   },
+   "panel": null
+  },
+  {
+   "name": "Akemi",
+   "group": "audio_fft",
+   "kind": "2D audio",
+   "function": "mode_2DAkemi",
+   "flash_bytes": {
+    "flash": 2003,
+    "own": 1912,
+    "meta": 91,
+    "shared": 32,
+    "with_shared": 2035,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 71.6,
+    "128x64": 202.2
+   },
+   "panel": null
+  },
+  {
+   "name": "PS Spray",
+   "group": "audio_particle",
+   "kind": "2D audio",
+   "function": "mode_particlespray",
+   "flash_bytes": {
+    "flash": 627,
+    "own": 500,
+    "meta": 127,
+    "shared": 424,
+    "with_shared": 1051,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 53.4,
+    "128x64": 93.5
+   },
+   "panel": null
+  },
+  {
+   "name": "PS GEQ 2D",
+   "group": "audio_particle",
+   "kind": "2D audio",
+   "function": "mode_particleGEQ",
+   "flash_bytes": {
+    "flash": 585,
+    "own": 476,
+    "meta": 109,
+    "shared": 379,
+    "with_shared": 964,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 18.9,
+    "128x64": 23.0
+   },
+   "panel": null
+  },
+  {
+   "name": "PS GEQ Nova",
+   "group": "audio_particle",
+   "kind": "2D audio",
+   "function": "mode_particlecenterGEQ",
+   "flash_bytes": {
+    "flash": 517,
+    "own": 400,
+    "meta": 117,
+    "shared": 398,
+    "with_shared": 915,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 31.7,
+    "128x64": 41.6
+   },
+   "panel": null
+  },
+  {
+   "name": "PS Blobs",
+   "group": "audio_particle",
+   "kind": "2D audio",
+   "function": "mode_particleblobs",
+   "flash_bytes": {
+    "flash": 813,
+    "own": 704,
+    "meta": 109,
+    "shared": 383,
+    "with_shared": 1196,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 17.4,
+    "128x64": 27.9
+   },
+   "panel": null
+  },
+  {
+   "name": "PS GEQ 1D",
+   "group": "audio_particle",
+   "kind": "1D audio",
+   "function": "mode_particle1DGEQ",
+   "flash_bytes": {
+    "flash": 428,
+    "own": 336,
+    "meta": 92,
+    "shared": 332,
+    "with_shared": 760,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 14.3,
+    "128x64": 20.9
+   },
+   "panel": null
+  },
+  {
+   "name": "PS Sonic Stream",
+   "group": "audio_particle",
+   "kind": "1D audio",
+   "function": "mode_particle1DsonicStream",
+   "flash_bytes": {
+    "flash": 809,
+    "own": 732,
+    "meta": 77,
+    "shared": 354,
+    "with_shared": 1163,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 52.9,
+    "128x64": 106.9
+   },
+   "panel": null
+  },
+  {
+   "name": "PS Sonic Boom",
+   "group": "audio_particle",
+   "kind": "1D audio",
+   "function": "mode_particle1DsonicBoom",
+   "flash_bytes": {
+    "flash": 725,
+    "own": 640,
+    "meta": 85,
+    "shared": 339,
+    "with_shared": 1064,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 59.9,
+    "128x64": 122.7
+   },
+   "panel": null
+  },
+  {
+   "name": "PS Springy",
+   "group": "audio_particle",
+   "kind": "1D audio",
+   "function": "mode_particleSpringy",
+   "flash_bytes": {
+    "flash": 1572,
+    "own": 1480,
+    "meta": 92,
+    "shared": 385,
+    "with_shared": 1957,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 75.2,
+    "128x64": 95.3
+   },
+   "panel": null
+  },
+  {
+   "name": "Ripple Peak",
+   "group": "audio_vol",
+   "kind": "1D audio",
+   "function": "mode_ripplepeak",
+   "flash_bytes": {
+    "flash": 700,
+    "own": 604,
+    "meta": 96,
+    "shared": 50,
+    "with_shared": 750,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 12.7,
+    "128x64": 19.7
+   },
+   "panel": null
+  },
+  {
+   "name": "Swirl",
+   "group": "audio_vol",
+   "kind": "2D audio",
+   "function": "mode_2DSwirl",
+   "flash_bytes": {
+    "flash": 851,
+    "own": 792,
+    "meta": 59,
+    "shared": 43,
+    "with_shared": 894,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 35.9,
+    "128x64": 69.0
+   },
+   "panel": null
+  },
+  {
+   "name": "Waverly",
+   "group": "audio_vol",
+   "kind": "2D audio",
+   "function": "mode_2DWaverly",
+   "flash_bytes": {
+    "flash": 440,
+    "own": 372,
+    "meta": 68,
+    "shared": 125,
+    "with_shared": 565,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 85.2,
+    "128x64": 150.0
+   },
+   "panel": null
+  },
+  {
+   "name": "Gravcenter",
+   "group": "audio_vol",
+   "kind": "1D audio",
+   "function": "mode_gravcenter",
+   "flash_bytes": {
+    "flash": 87,
+    "own": 16,
+    "meta": 71,
+    "shared": 414,
+    "with_shared": 501,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 87.5,
+    "128x64": 172.4
+   },
+   "panel": null
+  },
+  {
+   "name": "Gravcentric",
+   "group": "audio_vol",
+   "kind": "1D audio",
+   "function": "mode_gravcentric",
+   "flash_bytes": {
+    "flash": 88,
+    "own": 16,
+    "meta": 72,
+    "shared": 414,
+    "with_shared": 502,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 24.9,
+    "128x64": 58.5
+   },
+   "panel": null
+  },
+  {
+   "name": "Gravimeter",
+   "group": "audio_vol",
+   "kind": "1D audio",
+   "function": "mode_gravimeter",
+   "flash_bytes": {
+    "flash": 87,
+    "own": 16,
+    "meta": 71,
+    "shared": 414,
+    "with_shared": 501,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 61.7,
+    "128x64": 160.7
+   },
+   "panel": null
+  },
+  {
+   "name": "Juggles",
+   "group": "audio_vol",
+   "kind": "0D+1D audio",
+   "function": "mode_juggles",
+   "flash_bytes": {
+    "flash": 342,
+    "own": 292,
+    "meta": 50,
+    "shared": 67,
+    "with_shared": 409,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 9.2,
+    "128x64": 16.3
+   },
+   "panel": null
+  },
+  {
+   "name": "Matripix",
+   "group": "audio_vol",
+   "kind": "1D audio",
+   "function": "mode_matripix",
+   "flash_bytes": {
+    "flash": 380,
+    "own": 324,
+    "meta": 56,
+    "shared": 45,
+    "with_shared": 425,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 36.9,
+    "128x64": 98.6
+   },
+   "panel": null
+  },
+  {
+   "name": "Midnoise",
+   "group": "audio_vol",
+   "kind": "1D audio",
+   "function": "mode_midnoise",
+   "flash_bytes": {
+    "flash": 486,
+    "own": 420,
+    "meta": 66,
+    "shared": 56,
+    "with_shared": 542,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 59.4,
+    "128x64": 119.8
+   },
+   "panel": null
+  },
+  {
+   "name": "Noisefire",
+   "group": "audio_vol",
+   "kind": "0D+1D audio",
+   "function": "mode_noisefire",
+   "flash_bytes": {
+    "flash": 547,
+    "own": 508,
+    "meta": 39,
+    "shared": 40,
+    "with_shared": 587,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 98.6,
+    "128x64": 232.7
+   },
+   "panel": null
+  },
+  {
+   "name": "Noisemeter",
+   "group": "audio_vol",
+   "kind": "1D audio",
+   "function": "mode_noisemeter",
+   "flash_bytes": {
+    "flash": 466,
+    "own": 404,
+    "meta": 62,
+    "shared": 56,
+    "with_shared": 522,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 71.1,
+    "128x64": 155.1
+   },
+   "panel": null
+  },
+  {
+   "name": "Pixelwave",
+   "group": "audio_vol",
+   "kind": "1D audio",
+   "function": "mode_pixelwave",
+   "flash_bytes": {
+    "flash": 386,
+    "own": 328,
+    "meta": 58,
+    "shared": 72,
+    "with_shared": 458,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 38.3,
+    "128x64": 89.2
+   },
+   "panel": null
+  },
+  {
+   "name": "Plasmoid",
+   "group": "audio_vol",
+   "kind": "0D+1D audio",
+   "function": "mode_plasmoid",
+   "flash_bytes": {
+    "flash": 470,
+    "own": 400,
+    "meta": 70,
+    "shared": 93,
+    "with_shared": 563,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 152.5,
+    "128x64": 285.8
+   },
+   "panel": null
+  },
+  {
+   "name": "Puddlepeak",
+   "group": "audio_vol",
+   "kind": "1D audio",
+   "function": "mode_puddlepeak",
+   "flash_bytes": {
+    "flash": 106,
+    "own": 16,
+    "meta": 90,
+    "shared": 220,
+    "with_shared": 326,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 6.4,
+    "128x64": 12.5
+   },
+   "panel": null
+  },
+  {
+   "name": "Puddles",
+   "group": "audio_vol",
+   "kind": "1D audio",
+   "function": "mode_puddles",
+   "flash_bytes": {
+    "flash": 74,
+    "own": 16,
+    "meta": 58,
+    "shared": 220,
+    "with_shared": 294,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 8.9,
+    "128x64": 15.2
+   },
+   "panel": null
+  },
+  {
+   "name": "Pixels",
+   "group": "audio_vol",
+   "kind": "1D audio",
+   "function": "mode_pixels",
+   "flash_bytes": {
+    "flash": 341,
+    "own": 284,
+    "meta": 57,
+    "shared": 50,
+    "with_shared": 391,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 19.4,
+    "128x64": 28.0
+   },
+   "panel": null
+  },
+  {
+   "name": "Meteor Smooth",
+   "group": "mm",
+   "kind": "1D",
+   "function": "mode_meteor_smooth",
+   "flash_bytes": {
+    "flash": 459,
+    "own": 412,
+    "meta": 47,
+    "shared": 18,
+    "with_shared": 477,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 52.0,
+    "128x64": 103.6
+   },
+   "panel": null
+  },
+  {
+   "name": "Party jerk",
+   "group": "mm",
+   "kind": "1D audio",
+   "function": "mode_partyjerk",
+   "flash_bytes": {
+    "flash": 517,
+    "own": 392,
+    "meta": 125,
+    "shared": 43,
+    "with_shared": 560,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 80.3,
+    "128x64": 156.4
+   },
+   "panel": null
+  },
+  {
+   "name": "Popcorn audio",
+   "group": "mm",
+   "kind": "1D audio",
+   "function": "mode_popcorn_audio",
+   "flash_bytes": {
+    "flash": 1060,
+    "own": 1000,
+    "meta": 60,
+    "shared": 46,
+    "with_shared": 1106,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 10.4,
+    "128x64": 21.3
+   },
+   "panel": null
+  },
+  {
+   "name": "Multi Comet audio",
+   "group": "mm",
+   "kind": "1D audio",
+   "function": "mode_multi_comet_ar",
+   "flash_bytes": {
+    "flash": 545,
+    "own": 468,
+    "meta": 77,
+    "shared": 49,
+    "with_shared": 594,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 32.9,
+    "128x64": 53.5
+   },
+   "panel": null
+  },
+  {
+   "name": "Fw Starburst audio",
+   "group": "mm",
+   "kind": "1D audio",
+   "function": "mode_starburst_audio",
+   "flash_bytes": {
+    "flash": 1201,
+    "own": 1124,
+    "meta": 77,
+    "shared": 48,
+    "with_shared": 1249,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 19.3,
+    "128x64": 25.0
+   },
+   "panel": null
+  },
+  {
+   "name": "Fireworks audio",
+   "group": "mm",
+   "kind": "1D+2D audio",
+   "function": "mode_fireworks_audio",
+   "flash_bytes": {
+    "flash": 1133,
+    "own": 1072,
+    "meta": 61,
+    "shared": 101,
+    "with_shared": 1234,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 34.2,
+    "128x64": 67.1
+   },
+   "panel": null
+  },
+  {
+   "name": "GEQ 3D",
+   "group": "mm",
+   "kind": "2D audio",
+   "function": "mode_GEQLASER",
+   "flash_bytes": {
+    "flash": 1793,
+    "own": 1668,
+    "meta": 125,
+    "shared": 389,
+    "with_shared": 2182,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 18.1,
+    "128x64": 31.6
+   },
+   "panel": null
+  },
+  {
+   "name": "Paintbrush",
+   "group": "mm",
+   "kind": "2D audio",
+   "function": "mode_2DPaintbrush",
+   "flash_bytes": {
+    "flash": 728,
+    "own": 552,
+    "meta": 176,
+    "shared": 394,
+    "with_shared": 1122,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 9.6,
+    "128x64": 18.3
+   },
+   "panel": null
+  },
+  {
+   "name": "Snow Fall",
+   "group": "mm",
+   "kind": "2D",
+   "function": "mode_2DSnowFall",
+   "flash_bytes": {
+    "flash": 1852,
+    "own": 1692,
+    "meta": 160,
+    "shared": 4,
+    "with_shared": 1856,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 19.3,
+    "128x64": 39.8
+   },
+   "panel": {
+    "128x64": {
+     "fps": 43.4,
+     "render_us": 2128,
+     "output_us": 12913
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 1034,
+     "output_us": 6324
+    }
+   }
+  },
+  {
+   "name": "PS DripDrop",
+   "group": "particle_1d",
+   "kind": "1D",
+   "function": "mode_particleDrip",
+   "flash_bytes": {
+    "flash": 680,
+    "own": 564,
+    "meta": 116,
+    "shared": 337,
+    "with_shared": 1017,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 21.4,
+    "128x64": 30.1
+   },
+   "panel": null
+  },
+  {
+   "name": "PS Pinball",
+   "group": "particle_1d",
+   "kind": "1D",
+   "function": "mode_particlePinball",
+   "flash_bytes": {
+    "flash": 935,
+    "own": 824,
+    "meta": 111,
+    "shared": 353,
+    "with_shared": 1288,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 53.1,
+    "128x64": 100.9
+   },
+   "panel": null
+  },
+  {
+   "name": "PS Dancing Shadows",
+   "group": "particle_1d",
+   "kind": "1D",
+   "function": "mode_particleDancingShadows",
+   "flash_bytes": {
+    "flash": 688,
+    "own": 576,
+    "meta": 112,
+    "shared": 327,
+    "with_shared": 1015,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 24.7,
+    "128x64": 28.4
+   },
+   "panel": null
+  },
+  {
+   "name": "PS Fireworks 1D",
+   "group": "particle_1d",
+   "kind": "1D",
+   "function": "mode_particleFireworks1D",
+   "flash_bytes": {
+    "flash": 1025,
+    "own": 920,
+    "meta": 105,
+    "shared": 393,
+    "with_shared": 1418,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 20.0,
+    "128x64": 25.7
+   },
+   "panel": null
+  },
+  {
+   "name": "PS Sparkler",
+   "group": "particle_1d",
+   "kind": "1D",
+   "function": "mode_particleSparkler",
+   "flash_bytes": {
+    "flash": 623,
+    "own": 516,
+    "meta": 107,
+    "shared": 313,
+    "with_shared": 936,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 7.9,
+    "128x64": 11.9
+   },
+   "panel": null
+  },
+  {
+   "name": "PS Hourglass",
+   "group": "particle_1d",
+   "kind": "1D",
+   "function": "mode_particleHourglass",
+   "flash_bytes": {
+    "flash": 1125,
+    "own": 988,
+    "meta": 137,
+    "shared": 317,
+    "with_shared": 1442,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 317.6,
+    "128x64": 429.7
+   },
+   "panel": null
+  },
+  {
+   "name": "PS Spray 1D",
+   "group": "particle_1d",
+   "kind": "1D",
+   "function": "mode_particle1Dspray",
+   "flash_bytes": {
+    "flash": 434,
+    "own": 312,
+    "meta": 122,
+    "shared": 342,
+    "with_shared": 776,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 13.0,
+    "128x64": 17.1
+   },
+   "panel": null
+  },
+  {
+   "name": "PS 1D Balance",
+   "group": "particle_1d",
+   "kind": "1D",
+   "function": "mode_particleBalance",
+   "flash_bytes": {
+    "flash": 749,
+    "own": 648,
+    "meta": 101,
+    "shared": 386,
+    "with_shared": 1135,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 127.3,
+    "128x64": 163.3
+   },
+   "panel": null
+  },
+  {
+   "name": "PS Chase",
+   "group": "particle_1d",
+   "kind": "1D",
+   "function": "mode_particleChase",
+   "flash_bytes": {
+    "flash": 967,
+    "own": 872,
+    "meta": 95,
+    "shared": 291,
+    "with_shared": 1258,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 24.9,
+    "128x64": 32.9
+   },
+   "panel": null
+  },
+  {
+   "name": "PS Starburst",
+   "group": "particle_1d",
+   "kind": "1D",
+   "function": "mode_particleStarburst",
+   "flash_bytes": {
+    "flash": 500,
+    "own": 376,
+    "meta": 124,
+    "shared": 336,
+    "with_shared": 836,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 185.8,
+    "128x64": 344.8
+   },
+   "panel": null
+  },
+  {
+   "name": "PS Fire 1D",
+   "group": "particle_1d",
+   "kind": "1D",
+   "function": "mode_particleFire1D",
+   "flash_bytes": {
+    "flash": 496,
+    "own": 404,
+    "meta": 92,
+    "shared": 326,
+    "with_shared": 822,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 23.8,
+    "128x64": 31.6
+   },
+   "panel": null
+  },
+  {
+   "name": "PS Fire",
+   "group": "particle_2d",
+   "kind": "2D",
+   "function": "mode_particlefire",
+   "flash_bytes": {
+    "flash": 1267,
+    "own": 1140,
+    "meta": 127,
+    "shared": 426,
+    "with_shared": 1693,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 81.6,
+    "128x64": 157.4
+   },
+   "panel": {
+    "128x64": {
+     "fps": 31.1,
+     "render_us": 10882,
+     "output_us": 13035
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 4900,
+     "output_us": 6370
+    }
+   }
+  },
+  {
+   "name": "PS Fireworks",
+   "group": "particle_2d",
+   "kind": "2D",
+   "function": "mode_particlefireworks",
+   "flash_bytes": {
+    "flash": 1187,
+    "own": 1068,
+    "meta": 119,
+    "shared": 428,
+    "with_shared": 1615,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 16.8,
+    "128x64": 16.0
+   },
+   "panel": {
+    "128x64": {
+     "fps": 43.4,
+     "render_us": 1342,
+     "output_us": 13029
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 1017,
+     "output_us": 6416
+    }
+   }
+  },
+  {
+   "name": "PS Vortex",
+   "group": "particle_2d",
+   "kind": "2D",
+   "function": "mode_particlevortex",
+   "flash_bytes": {
+    "flash": 714,
+    "own": 592,
+    "meta": 122,
+    "shared": 375,
+    "with_shared": 1089,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 34.3,
+    "128x64": 46.3
+   },
+   "panel": {
+    "128x64": {
+     "fps": 41.3,
+     "render_us": 3240,
+     "output_us": 12961
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 2175,
+     "output_us": 6388
+    }
+   }
+  },
+  {
+   "name": "PS Volcano",
+   "group": "particle_2d",
+   "kind": "2D",
+   "function": "mode_particlevolcano",
+   "flash_bytes": {
+    "flash": 461,
+    "own": 336,
+    "meta": 125,
+    "shared": 387,
+    "with_shared": 848,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 17.6,
+    "128x64": 26.2
+   },
+   "panel": {
+    "128x64": {
+     "fps": 43.4,
+     "render_us": 1919,
+     "output_us": 13031
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 1376,
+     "output_us": 6419
+    }
+   }
+  },
+  {
+   "name": "PS Ballpit",
+   "group": "particle_2d",
+   "kind": "2D",
+   "function": "mode_particlepit",
+   "flash_bytes": {
+    "flash": 620,
+    "own": 488,
+    "meta": 132,
+    "shared": 395,
+    "with_shared": 1015,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 21.5,
+    "128x64": 38.0
+   },
+   "panel": {
+    "128x64": {
+     "fps": 41.7,
+     "render_us": 2506,
+     "output_us": 13077
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 1288,
+     "output_us": 6341
+    }
+   }
+  },
+  {
+   "name": "PS Waterfall",
+   "group": "particle_2d",
+   "kind": "2D",
+   "function": "mode_particlewaterfall",
+   "flash_bytes": {
+    "flash": 612,
+    "own": 484,
+    "meta": 128,
+    "shared": 403,
+    "with_shared": 1015,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 92.5,
+    "128x64": 153.3
+   },
+   "panel": {
+    "128x64": {
+     "fps": 28.6,
+     "render_us": 13872,
+     "output_us": 12802
+    },
+    "64x64": {
+     "fps": 42.8,
+     "render_us": 8354,
+     "output_us": 6352
+    }
+   }
+  },
+  {
+   "name": "PS Box",
+   "group": "particle_2d",
+   "kind": "2D",
+   "function": "mode_particlebox",
+   "flash_bytes": {
+    "flash": 738,
+    "own": 632,
+    "meta": 106,
+    "shared": 616,
+    "with_shared": 1354,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 49.4,
+    "128x64": 51.1
+   },
+   "panel": {
+    "128x64": {
+     "fps": 40.6,
+     "render_us": 3349,
+     "output_us": 12880
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 2701,
+     "output_us": 6329
+    }
+   }
+  },
+  {
+   "name": "PS Fuzzy Noise",
+   "group": "particle_2d",
+   "kind": "2D",
+   "function": "mode_particleperlin",
+   "flash_bytes": {
+    "flash": 659,
+    "own": 532,
+    "meta": 127,
+    "shared": 548,
+    "with_shared": 1207,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 67.1,
+    "128x64": 77.6
+   },
+   "panel": {
+    "128x64": {
+     "fps": 39.2,
+     "render_us": 4457,
+     "output_us": 12928
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 3884,
+     "output_us": 6342
+    }
+   }
+  },
+  {
+   "name": "PS Impact",
+   "group": "particle_2d",
+   "kind": "2D",
+   "function": "mode_particleimpact",
+   "flash_bytes": {
+    "flash": 822,
+    "own": 704,
+    "meta": 118,
+    "shared": 425,
+    "with_shared": 1247,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 175.6,
+    "128x64": 214.7
+   },
+   "panel": {
+    "128x64": {
+     "fps": 37,
+     "render_us": 5925,
+     "output_us": 13016
+    },
+    "64x64": {
+     "fps": 42.4,
+     "render_us": 4659,
+     "output_us": 6390
+    }
+   }
+  },
+  {
+   "name": "PS Attractor",
+   "group": "particle_2d",
+   "kind": "2D",
+   "function": "mode_particleattractor",
+   "flash_bytes": {
+    "flash": 742,
+    "own": 628,
+    "meta": 114,
+    "shared": 554,
+    "with_shared": 1296,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 13.0,
+    "128x64": 15.5
+   },
+   "panel": {
+    "128x64": {
+     "fps": 43.4,
+     "render_us": 1420,
+     "output_us": 13014
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 940,
+     "output_us": 6336
+    }
+   }
+  },
+  {
+   "name": "PS Ghost Rider",
+   "group": "particle_2d",
+   "kind": "2D",
+   "function": "mode_particleghostrider",
+   "flash_bytes": {
+    "flash": 685,
+    "own": 564,
+    "meta": 121,
+    "shared": 373,
+    "with_shared": 1058,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 21.9,
+    "128x64": 32.6
+   },
+   "panel": {
+    "128x64": {
+     "fps": 42.1,
+     "render_us": 2344,
+     "output_us": 13007
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 1687,
+     "output_us": 6423
+    }
+   }
+  },
+  {
+   "name": "PS Galaxy",
+   "group": "particle_2d",
+   "kind": "2D",
+   "function": "mode_particlegalaxy",
+   "flash_bytes": {
+    "flash": 743,
+    "own": 664,
+    "meta": 79,
+    "shared": 377,
+    "with_shared": 1120,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 15.0,
+    "128x64": 18.6
+   },
+   "panel": {
+    "128x64": {
+     "fps": 43.4,
+     "render_us": 1632,
+     "output_us": 13052
+    },
+    "64x64": {
+     "fps": 43.4,
+     "render_us": 1313,
+     "output_us": 6370
+    }
+   }
+  }
+ ]
+}

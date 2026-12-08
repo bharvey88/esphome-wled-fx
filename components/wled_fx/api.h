@@ -43,7 +43,9 @@
 // 1: the first stated surface.
 // 2: start(), stop() and running() on a display front end, reset_control()
 //    and effect_uses_background_slot().
-#define WLED_FX_API_LEVEL 2
+// 3: the LVGL layer: Layer, canvas(), set_opacity(), set_max_brightness()
+//    and apply_z_order().
+#define WLED_FX_API_LEVEL 3
 
 namespace esphome {
 namespace wled_fx {
@@ -284,7 +286,22 @@ using Display = WledFxDisplay;
 inline void start(Display *d) { d->start(); }
 inline void stop(Display *d) { d->stop(); }
 inline bool running(const Display *d) { return d->running(); }
+
+/* A cap on the finished frame, 0 to 255, on top of the master brightness. For
+ * a layer under text it is what keeps the text readable; on a display front
+ * end it is a second, independent dimmer. Costs nothing per pixel. */
+inline void set_max_brightness(Display *d, uint8_t max_brightness) { d->set_max_brightness(max_brightness); }
 #endif
+
+/* --- the LVGL layer (level 3) ------------------------------------------------
+ *
+ * A `wled_fx` entry with an `lvgl:` block draws into an LVGL canvas instead of
+ * a display, while LVGL keeps running. It is a Display as well, so start(),
+ * stop(), running() and set_max_brightness() above take it too. Its own calls,
+ * api::Layer, canvas(), set_opacity() and apply_z_order(), are in this
+ * namespace as well, but written at the end of wled_fx_lvgl.h, right after the
+ * class they forward to, so they compile whichever of the two headers a file
+ * includes first. They carry the same promise as everything here. */
 
 }  // namespace api
 }  // namespace wled_fx

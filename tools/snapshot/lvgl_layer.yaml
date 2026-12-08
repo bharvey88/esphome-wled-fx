@@ -1,0 +1,119 @@
+# The LVGL layer through the real LVGL: two layers on one page, and widgets
+# over and under them, captured to a .bmp and checked against colours worked
+# out by hand. tools/snapshot/check_lvgl_layer.py builds it, runs it and does
+# the checking; see there for the numbers.
+#
+# 64x64, the page's own background blue:
+#
+#   left half   a layer created on the page, blend under, solid 0xFF8040,
+#               with a green 16x16 label over it at 8,8
+#   right half  a layer created on the page, blend over, solid white at 50%
+#               opacity, over the blue background and over a red 16x16 label
+#               at 40,8
+#
+# So the left half shows the widget winning over an `under` layer, and the
+# right half shows an `over` layer winning over a widget, blended by LVGL at
+# the layer's opacity. No lambda calls anything from an include, so this runs
+# on a released ESPHome.
+
+esphome:
+  name: wfx-lvgl-snap
+  on_boot:
+    - priority: -100
+      then:
+        - wled_fx.set_color:
+            id: under_fx
+            color: 1
+            red: 255
+            green: 128
+            blue: 64
+        - wled_fx.set_color:
+            id: over_fx
+            color: 1
+            red: 255
+            green: 255
+            blue: 255
+        # Long enough for both layers to have drawn and LVGL to have flushed
+        # the whole screen a few times over.
+        - delay: 1500ms
+        - snapshot.take:
+            id: panel
+            filename: lvgl_layer.bmp
+        - delay: 200ms
+        - lambda: "exit(0);"
+
+host:
+
+logger:
+  level: INFO
+
+external_components:
+  - source:
+      type: local
+      path: ../../components
+
+display:
+  - platform: snapshot
+    id: panel
+    dimensions:
+      width: 64
+      height: 64
+    update_interval: never
+    auto_clear_enabled: false
+
+lvgl:
+  displays: panel
+  byte_order: little_endian
+  buffer_size: 100%
+  pages:
+    - id: main_page
+      bg_color: 0x0000FF
+      bg_opa: COVER
+      pad_all: 0
+      widgets:
+        - label:
+            id: green_box
+            x: 8
+            y: 8
+            width: 16
+            height: 16
+            text: ""
+            pad_all: 0
+            bg_color: 0x00FF00
+            bg_opa: COVER
+        - label:
+            id: red_box
+            x: 40
+            y: 8
+            width: 16
+            height: 16
+            text: ""
+            pad_all: 0
+            bg_color: 0xFF0000
+            bg_opa: COVER
+
+wled_fx:
+  - id: under_fx
+    lvgl:
+      page_id: main_page
+      x: 0
+      y: 0
+      width: 32
+      height: 64
+      blend: under
+    # Raw colours in, so the expected values need no gamma table.
+    gamma_correct: 1.0
+    include_1d_effects: true
+    effect: Solid
+  - id: over_fx
+    lvgl:
+      page_id: main_page
+      x: 32
+      y: 0
+      width: 32
+      height: 64
+      blend: over
+      opacity: 50%
+    gamma_correct: 1.0
+    include_1d_effects: true
+    effect: Solid

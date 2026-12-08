@@ -99,6 +99,14 @@ jobs:
       - name: Display lifecycle, reset_control and the background slot
         run: tools/sim/build/wled_fx_lifecycle_test
 
+      # The LVGL layer against an LVGL 9 stub: the RGB565 words it writes into
+      # the canvas buffer (checked against values worked out by hand), the row
+      # stride, the canvas it makes on a page, under and over as child indices,
+      # opacity, and no render, no invalidate and no allocation while hidden,
+      # stopped or switched off.
+      - name: LVGL layer, conversion, z-order and the hidden and stopped cases
+        run: tools/sim/build/wled_fx_lvgl_test
+
       # One hash per effect over every pixel of every frame of a fixed 40 frame
       # run with the host RNG seeded. This is what makes a performance change
       # safe to merge: anything that moves a pixel fails here. A commit that
@@ -240,6 +248,36 @@ jobs:
           path: ${{ runner.temp }}/portcap
           retention-days: 5
 
+  # The LVGL layer on the real LVGL, not the host stub: two layers (one under,
+  # one over at half opacity) on a host build, snapshot after 1.5 s, region
+  # checks in RGB565 and a hash of the whole picture against
+  # tools/snapshot/lvgl_layer.sha256. Pinned to the release it was written
+  # against, because a newer LVGL may move a pixel of the label font.
+  lvgl-layer-snapshot:
+    name: LVGL layer snapshot
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install ESPHome
+        run: pip install "esphome==2026.11.1" pillow
+
+      - name: Layers under and over the widgets, in the picture LVGL drew
+        run: |
+          python tools/snapshot/check_lvgl_layer.py             --esphome "$(command -v esphome)"             --out "$RUNNER_TEMP/lvglsnap"
+
+      - name: Upload the picture
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lvgl-layer-snapshot
+          path: ${{ runner.temp }}/lvglsnap
+          retention-days: 5
+
   # What `controls:` accepts and what it refuses, over the real `esphome
   # config`. Separate from the compile matrix because it needs no toolchain and
   # finishes in seconds.
@@ -270,6 +308,7 @@ jobs:
           - m1-hub75-api.yaml
           - strip-esp32-arduino.yaml
           - m1-hub75.yaml
+          - m1-hub75-lvgl-layer.yaml
           - m1-hub75-audio.yaml
           - m1-matrix-named.yaml
           - m1-particle-named.yaml

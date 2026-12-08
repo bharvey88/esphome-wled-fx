@@ -1,0 +1,120 @@
+# An effect as a layer in an LVGL page: a 128x64 HUB75 panel run by LVGL, with
+# a WLED effect drawn under a label.
+#
+# LVGL owns the display here. wled_fx does not draw to it: it writes each frame
+# into an LVGL canvas and invalidates it, and LVGL draws the label over that
+# and flushes the panel in its own loop. So the display is configured the way
+# LVGL wants it (`update_interval: never`, LVGL refreshes it), and the wled_fx
+# entry has an `lvgl:` block where the display front end would have a
+# `display_id`.
+
+esphome:
+  name: wled-fx-m1-lvgl
+
+esp32:
+  board: esp32-s3-devkitc-1
+  framework:
+    type: esp-idf
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+
+display:
+  - platform: hub75
+    id: matrix
+    board: apollo-automation-m1-rev6
+    panel_width: 128
+    panel_height: 64
+    update_interval: never
+    auto_clear_enabled: false
+    double_buffer: false
+    gamma_correct: LINEAR
+    brightness: 128
+
+lvgl:
+  displays: matrix
+  byte_order: little_endian
+  buffer_size: 100%
+  pages:
+    - id: main_page
+      bg_color: 0x000000
+      widgets:
+        - label:
+            id: title
+            align: CENTER
+            text: "WLED FX"
+            text_color: 0xFFFFFF
+            text_font: montserrat_20
+            # A dark band behind the text, so it reads over any effect.
+            bg_color: 0x000000
+            bg_opa: 60%
+            pad_all: 3
+
+wled_fx:
+  id: fx
+  lvgl:
+    # The layer makes its own canvas on this page, the size of the panel.
+    # `canvas_id:` instead draws into a canvas widget the page already has.
+    page_id: main_page
+    x: 0
+    y: 0
+    width: 128
+    height: 64
+    # Under the label. `over` puts it above every other widget on the page.
+    blend: under
+    # A cap on the effect's brightness, so the label stays the brightest
+    # thing on the panel whatever the effect and the master brightness do.
+    max_brightness: 60%
+  # 33 ms, about 30 frames a second, is the layer's default; LVGL redraws
+  # the canvas and everything on it each frame, so this is the knob for how
+  # much of the loop the layer takes.
+  update_interval: 33ms
+  effect: Plasma Ball
+
+select:
+  - platform: wled_fx
+    wled_fx_id: fx
+    type: effect
+    name: Effect
+  - platform: wled_fx
+    wled_fx_id: fx
+    type: palette
+    name: Palette
+
+number:
+  - platform: wled_fx
+    wled_fx_id: fx
+    type: speed
+    name: Speed
+
+# A stopped layer is transparent and renders nothing, so the page shows as if
+# it were not there; a start draws the effect from its first frame again.
+button:
+  - platform: template
+    name: Start effect
+    on_press:
+      - wled_fx.start: fx
+  - platform: template
+    name: Stop effect
+    on_press:
+      - wled_fx.stop: fx

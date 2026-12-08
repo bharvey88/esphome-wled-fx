@@ -207,6 +207,15 @@ class WledFxDisplay : public Component, public WledFxController {
   }
   void set_gamma(float gamma) { this->gamma_ = gamma; }
   void set_output_format(OutputFormat format) { this->output_format_ = format; }
+  /* A cap on the finished frame, applied after the master brightness and
+   * folded into the same table, so it costs nothing per pixel. 255 is no cap.
+   * The LVGL layer's `max_brightness` comes through here: an effect under a
+   * score stays dim enough for the score to read. */
+  void set_max_brightness(uint8_t max_brightness) {
+    this->max_brightness_ = max_brightness;
+    this->output_lut_brightness_ = 256;  // rebuild on the next frame
+  }
+  uint8_t max_brightness() const { return this->max_brightness_; }
 
   /* How often ESPHome should run its component phase while the effect runs, in
    * milliseconds, or 0 to leave it alone. See lower_loop_interval_() for what
@@ -256,6 +265,29 @@ class WledFxDisplay : public Component, public WledFxController {
   float get_setup_priority() const override { return setup_priority::LATE; }
 
  protected:
+  /* --- where the frame goes -------------------------------------------------
+   *
+   * The display front end pushes it to a display::Display. WledFxLvgl
+   * (wled_fx_lvgl.h) writes it into an LVGL canvas instead and overrides
+   * these; everything else, the frame clock, the lifecycle, the controls and
+   * the profiler, is this class's for both.
+   *
+   * size_output_() sets width_ and height_ before the engine is sized from
+   * them, attach_output_() then makes frame_ point at somewhere to write the
+   * frame. Either returning false fails setup(). */
+  virtual bool size_output_();
+  virtual bool attach_output_();
+  // False skips the frame entirely: nothing rendered, nothing written.
+  virtual bool output_visible_() { return true; }
+  // Converts the rendered canvas through output_lut_ and hands it on.
+  virtual void write_frame_();
+  // The master output going off (true) or coming back on (false).
+  virtual void blank_output_(bool blank);
+  // Runs in start(), after the loop is enabled and before the callbacks.
+  virtual void on_started_() {}
+  // Runs in stop(), after the loop is parked and before the callbacks.
+  virtual void on_stopped_() {}
+
   // Blits the frame buffer and flips the display's own buffer.
   void push_frame_();
   /* Folds the master brightness into the gamma table, so the per-pixel loop is
@@ -318,10 +350,11 @@ class WledFxDisplay : public Component, public WledFxController {
   float gamma_{2.2f};
   // Gamma alone, kept so the combined table can be rebuilt without pow().
   uint8_t gamma_lut_[256]{};
-  // Gamma then the master brightness, which is what the frame is built from.
+  // Gamma, the master brightness, then the cap: what the frame is built from.
   uint8_t output_lut_[256]{};
-  // The brightness output_lut_ was built for. 256 is "never built".
+  // The brightness output_lut_ was built for. 256 is "rebuild it".
   uint16_t output_lut_brightness_{256};
+  uint8_t max_brightness_{255};
   // True when the frame buffer landed in internal RAM. dump_config prints it.
   bool frame_internal_{false};
   // The main loop interval to ask for, or 0 for "leave it alone".
@@ -339,6 +372,10 @@ class WledFxDisplay : public Component, public WledFxController {
 
 }  // namespace wled_fx
 }  // namespace esphome
+
+/* The LVGL layer, in a build that has LVGL. Here so that a lambda that names
+ * one, and api.h below, see it through the same include as everything else. */
+#include "wled_fx_lvgl.h"
 
 /* The stated surface, so that every lambda and component that can see the
  * classes above can also see api.h without an `includes:` of its own. Last,

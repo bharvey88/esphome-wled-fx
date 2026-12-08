@@ -203,3 +203,25 @@ if(WLED_FX_SANITIZE)
     target_compile_options(wled_fx_lifecycle_test PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer -g)
     target_link_options(wled_fx_lifecycle_test PRIVATE -fsanitize=address,undefined)
 endif()
+
+# The LVGL layer (wled_fx_lvgl.cpp): the RGB565 it writes into a canvas's draw
+# buffer, the canvas it makes on a page, z-order, opacity, and that a hidden,
+# stopped or switched off layer renders and allocates nothing. Built with
+# USE_LVGL against the LVGL 9 stub in esphome_stub/lvgl.h; see lvgl_test.cpp.
+add_executable(wled_fx_lvgl_test
+    lvgl_test.cpp
+    alloc_count.cpp
+    ${ENGINE_DIR}/wled_fx.cpp
+    ${ENGINE_DIR}/wled_fx_lvgl.cpp
+    ${CMAKE_CURRENT_BINARY_DIR}/groups_generated.cpp
+    ${ENGINE_SOURCES}
+)
+target_compile_definitions(wled_fx_lvgl_test PRIVATE WLED_FX_HOST_BUILD WLED_FX_ALL_EFFECTS USE_DISPLAY USE_LVGL USE_LVGL_CANVAS)
+target_include_directories(wled_fx_lvgl_test PRIVATE ${ENGINE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/esphome_stub)
+target_compile_options(wled_fx_lvgl_test PRIVATE -Wall -Wextra -Wno-unused-parameter)
+target_link_options(wled_fx_lvgl_test PRIVATE ${ALLOC_COUNT_LINK_OPTIONS})
+
+if(WLED_FX_SANITIZE)
+    target_compile_options(wled_fx_lvgl_test PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer -g)
+    target_link_options(wled_fx_lvgl_test PRIVATE -fsanitize=address,undefined)
+endif()

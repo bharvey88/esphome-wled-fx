@@ -481,7 +481,9 @@ on the light effect instead.
 | `text` | string | empty | read by Scrolling Text |
 | `optimize` | `speed`, `size` | `speed` | compile this component's own sources at -O2 rather than ESPHome's -Os. One setting for the whole build, so every entry has to agree. See [Performance](#performance) |
 | `canvas_memory` | `auto`, `internal`, `psram` | `auto` | where the canvas and the small per-frame buffers go. One setting for the whole build. See [Performance](#performance) |
-| `loop_interval` | time, `auto`, `never` | `auto` | the main loop interval to ask ESPHome for, so the frame deadline is not rounded up to the next tick. `auto` is a third of `update_interval`, floored at 4 ms, and never longer than what the firmware already has. See [Performance](#performance) |
+| `loop_interval` | time, `auto`, `never` | `auto` | the main loop interval to ask ESPHome for while the effect runs, so the frame deadline is not rounded up to the next tick. `auto` is a third of `update_interval`, floored at 4 ms, and never longer than what the firmware already has. Stopping puts the old interval back. See [Performance](#performance) |
+| `autostart` | bool | `true` | start rendering at boot. `false` keeps the loop parked until `wled_fx.start` or `api::start()`. See [Starting and stopping](#starting-and-stopping) |
+| `on_start` / `on_stop` | automation | none | run when the effect starts or stops; with `autostart: true`, `on_start` runs once from setup |
 | `output_format` | `rgb888`, `rgb565` | `rgb888`; `rgb565` with LVGL and hub75 | the pixel format handed to the display. `rgb888` is WLED's own 24 bit output. A build with LVGL and a hub75 display gets `rgb565`, because ESPHome's hub75 driver refuses anything else there; see [Quick start, HUB75 matrix](#quick-start-hub75-matrix) |
 
 Every control key here, and on the light effect below, is **pinned**: naming
@@ -811,7 +813,8 @@ light's own colour.
 Actions: `wled_fx.set_effect`, `wled_fx.next_effect`, `wled_fx.set_palette`,
 `wled_fx.set_text`, `wled_fx.set_speed`, `wled_fx.set_intensity`,
 `wled_fx.set_custom1` to `set_custom3`, `wled_fx.set_check1` to `set_check3`,
-`wled_fx.set_color`.
+`wled_fx.set_color`, and on a display front end `wled_fx.start` and
+`wled_fx.stop`.
 
 ```yaml
 - wled_fx.set_color:
@@ -821,6 +824,48 @@ Actions: `wled_fx.set_effect`, `wled_fx.next_effect`, `wled_fx.set_palette`,
     green: 170
     blue: 0
 ```
+
+### Starting and stopping
+
+A display front end renders from boot unless it has `autostart: false`. A
+firmware that shows the effect as one page among others, and hands the panel
+to LVGL or its own drawing the rest of the time, starts and stops it:
+
+```yaml
+wled_fx:
+  id: fx
+  display_id: matrix
+  autostart: false
+  loop_interval: 8ms
+  on_start:
+    - lvgl.pause:
+  on_stop:
+    - lvgl.resume:
+
+# then, from a page change, a button or a script
+- wled_fx.start: fx
+- wled_fx.stop: fx
+```
+
+`start` restarts the current effect so it draws its first frame again, resets
+the frame clock and the profiler, lowers the main loop interval (see
+[`loop_interval:`](#loop_interval)) and enables the loop. `stop` parks the loop
+and puts the interval back. Both do nothing when the effect is already in that
+state, and `on_start` / `on_stop` only run on a real change. Called before setup
+they decide what setup does; after a failed setup they do nothing. A lambda has
+the same three calls in `api.h`: `start()`, `stop()` and `running()`.
+
+Starting does not touch the effect's controls. To put one back to the running
+effect's own default, for example the palette a page pinned, call
+`api::reset_control(id(fx), api::Control::PALETTE)` before starting.
+
+A firmware that did this by hand (a priority -200 `on_boot` lambda calling
+`disable_loop()`, then saving the loop interval, setting 8 ms, resetting the
+frame clock and the profiler and calling `enable_loop()` on each page change)
+can drop all of it for `autostart: false`, `loop_interval: 8ms` and the two
+actions. `8ms` keeps exactly what the hand steps did; `auto` would ask for 7 ms
+at the default 23 ms frame. Don't mix the two: `running()` only knows about
+`start()` and `stop()`.
 
 ## Performance
 
@@ -940,9 +985,15 @@ accumulates its deadline, so nothing renders faster than it was asked to. The
 cost is that every component's `loop()` is polled more often, which on a mains
 powered panel is idle time being spent.
 
+The interval is only lowered while the effect runs. `wled_fx.stop` puts back
+the value it found, unless something else changed the interval in the meantime,
+in which case that change is left alone. With `autostart: true` and nothing
+ever stopping it, that is the same as before: lowered once at boot.
+
 This is the one setting here that changes something outside this component.
-`loop_interval: never` leaves ESPHome's own value alone, and it is the first
-thing to try if anything else in a firmware starts behaving oddly.
+`loop_interval: never` means wled-fx never reads or writes ESPHome's interval,
+not at start and not at stop, and it is the first thing to try if anything else
+in a firmware starts behaving oddly.
 
 It is a display front end option and the light effect has no equivalent, which
 is deliberate rather than an omission: the quantisation only bites when a
@@ -997,10 +1048,12 @@ button:
 ```
 
 It covers effects by name and index, whether this output offers one, display
-names, palettes by name and ID, the per-effect controls (set, read, and
-unpin so the next effect's default comes back), the colour slots and which of
-them the running effect draws with, and the profiler. The comments in the
-header are its documentation.
+names, palettes by name and ID, the per-effect controls (set, read, unpin so
+the next effect's default comes back, and reset to the running effect's
+default now), the colour slots and which of them the running effect draws
+with, whether it draws a background with colour 2, the profiler, and on a
+display front end start, stop and running. The comments in the header are its
+documentation. `WLED_FX_API_LEVEL` says which calls a build has.
 
 `CHANGELOG.md` states the version promise: a patch or minor release never
 breaks a call in `api.h`, never renames an effect and never renames or reorders

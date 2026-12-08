@@ -239,21 +239,71 @@ void WledFxDisplay::setup() {
     return;
   }
   this->rebuild_output_lut_();
-  this->apply_loop_interval_();
   this->engine_.set_text(this->text_.c_str());
   this->ensure_offered_effect();
+  if (this->autostart_) {
+    this->start();
+  } else {
+    // Parked from the start, so an idle panel never renders a frame.
+    this->disable_loop();
+  }
 }
 
-void WledFxDisplay::apply_loop_interval_() {
+void WledFxDisplay::start() {
+  if (this->frame_ == nullptr) {
+    // Before setup(), say what it should do; after a failed one, nothing.
+    if (!this->is_failed())
+      this->autostart_ = true;
+    return;
+  }
+  if (this->running_)
+    return;
+  // Frame 0 on a clear canvas, not whatever the last run left in it.
+  this->engine_.restart_effect();
+  this->reset_frame_clock();
+  this->reset_profile(millis());
+  this->lower_loop_interval_();
+  this->running_ = true;
+  this->enable_loop();
+  for (auto &callback : this->running_callbacks_)
+    callback(true);
+}
+
+void WledFxDisplay::stop() {
+  if (this->frame_ == nullptr) {
+    if (!this->is_failed())
+      this->autostart_ = false;
+    return;
+  }
+  if (!this->running_)
+    return;
+  this->running_ = false;
+  this->disable_loop();
+  this->restore_loop_interval_();
+  for (auto &callback : this->running_callbacks_)
+    callback(false);
+}
+
+void WledFxDisplay::lower_loop_interval_() {
   if (this->loop_interval_ == 0)
     return;
   const uint32_t current = App.get_loop_interval();
   if (this->loop_interval_ >= current)
     return;  // already at least this responsive, so leave it where it is
-  ESP_LOGI(TAG, "Main loop interval %" PRIu32 " ms -> %" PRIu32 " ms, so the %" PRIu32
+  ESP_LOGD(TAG, "Main loop interval %" PRIu32 " ms -> %" PRIu32 " ms while the effect runs, so the %" PRIu32
                 " ms frame deadline is not rounded up to the next tick",
            current, this->loop_interval_, this->frame_interval());
+  this->saved_loop_interval_ = current;
   App.set_loop_interval(this->loop_interval_);
+}
+
+void WledFxDisplay::restore_loop_interval_() {
+  if (this->saved_loop_interval_ == 0)
+    return;
+  // Something else moved it while the effect ran: its value, not ours, stands.
+  if (App.get_loop_interval() == this->loop_interval_)
+    App.set_loop_interval(this->saved_loop_interval_);
+  this->saved_loop_interval_ = 0;
 }
 
 void WledFxDisplay::rebuild_output_lut_() {
@@ -402,7 +452,8 @@ void WledFxDisplay::dump_config() {
                 "  Frame interval: %" PRIu32 " ms\n"
                 "  Output gamma: %.2f\n"
                 "  Output format: %s\n"
-                "  Main loop interval: %" PRIu32 " ms\n"
+                "  Main loop interval while running: %" PRIu32 " ms (0 leaves it alone)\n"
+                "  Autostart: %s\n"
                 "  Optimised for: %s\n"
                 "  Memory policy: %s (canvas in %s RAM, frame buffer in %s RAM)\n"
                 "  Internal heap free: %u bytes, largest block %u\n"
@@ -411,7 +462,8 @@ void WledFxDisplay::dump_config() {
                 "  Effect: %s\n"
                 "  Palette: %s",
                 this->width_, this->height_, this->frame_interval(), this->gamma_,
-                this->output_format_ == OutputFormat::RGB565 ? "RGB565" : "RGB888", App.get_loop_interval(),
+                this->output_format_ == OutputFormat::RGB565 ? "RGB565" : "RGB888", this->loop_interval_,
+                this->autostart_ ? "yes" : "no",
 #ifdef WLED_FX_OPTIMIZE_SPEED
                 "speed",
 #else

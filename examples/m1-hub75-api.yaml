@@ -5,6 +5,11 @@
 # Game Day Scoreboard firmware does: look an effect up by name, read the
 # palettes, load the colour slots, ask which slot the effect draws its
 # background with, let go of a pinned palette, and read the profiler.
+#
+# It also runs the effect as a page that comes and goes rather than all the
+# time: `autostart: false` keeps the loop parked from boot, the on_boot
+# lambda starts it through api.h, the two buttons start and stop it, and on_start / on_stop are where a build with LVGL puts
+# `lvgl.pause` and `lvgl.resume` (this one has no LVGL, so they log).
 
 esphome:
   name: wled-fx-m1-api
@@ -23,12 +28,10 @@ esphome:
             ESP_LOGI("api", "%d %s", p, wfx::palette_name(p));
             for (unsigned k = 0; k < 3; k++)
               wfx::set_color_slot(id(fx), k, 0x0030FF + k);
-            const auto *e = wfx::current_effect(id(fx));
-            const bool bg = e != nullptr && wfx::effect_uses_color(*e, 1);
-            wfx::unpin_control(id(fx), wfx::Control::PALETTE);
-            wfx::set_effect_index(id(fx), wfx::current_effect_index(id(fx)));
-            wfx::reset_frame_clock(id(fx));
-            wfx::reset_profile(id(fx), millis());
+            const bool bg = wfx::effect_uses_background_slot(id(fx));
+            wfx::reset_control(id(fx), wfx::Control::PALETTE);
+            if (!wfx::running(id(fx)))
+              wfx::start(id(fx));
             ESP_LOGI("api", "%d %s %u %u", bg, wfx::current_effect_name(id(fx)).c_str(),
                      (unsigned) wfx::profile(id(fx)).fps_x10(), (unsigned) wfx::profile(id(fx)).render_avg_us());
 
@@ -98,6 +101,13 @@ wled_fx:
   # through WLED's own 1D to 2D mapping, and this build grows by 59 KB.
   effect: PS Fire
   text: "WLED FX"
+  # Parked until something starts it; the main loop keeps its own interval
+  # until then and gets it back on stop.
+  autostart: false
+  on_start:
+    - logger.log: "Effect started"
+  on_stop:
+    - logger.log: "Effect stopped"
 
 select:
   - platform: wled_fx
@@ -134,4 +144,13 @@ button:
     name: Next effect
     on_press:
       - wled_fx.next_effect: fx
+  - platform: template
+    name: Start effect
+    on_press:
+      - wled_fx.start: fx
+  - platform: template
+    name: Stop effect
+    on_press:
+      - wled_fx.stop:
+          id: fx
 

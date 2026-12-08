@@ -8,7 +8,7 @@
 # Matrix and nothing else.
 #
 # Pinning also decides what gets compiled. With no `effects:` list of its own
-# this build carries Matrix alone, which is about 105 KB less flash than the
+# this build carries Matrix alone, which is about 69 KB less flash than the
 # 64 effects a 64x64 panel would otherwise offer. See
 # docs/NAMED-CONTROLS-REVIEW.md for the measurements.
 

@@ -310,23 +310,23 @@ keys that only mean something on an entry with a `display_id`.
 ## Flash and RAM
 
 Three builds of the same M-1 configuration, ESP32-S3 with esp-idf, measured
-with the ESPHome 2026.8.2 in `C:\Users\bharv\esphome-venv`:
+with ESPHome 2026.11.1 on 2026-12-08, after `origin/main` at v0.6.2 was merged in:
 
 | Build | Flash | RAM |
 |---|---:|---:|
-| Pinned to Matrix, named controls, Matrix compiled in | 830,963 | 110,443 |
-| Pinned to Matrix, the generic entity set, Matrix compiled in | 840,539 | 111,227 |
-| Pinned to Matrix, the generic entity set, all 64 matrix effects | 910,959 | 111,323 |
+| Pinned to Matrix, named controls, Matrix compiled in | 801,039 | 109,735 |
+| Pinned to Matrix, the generic entity set, Matrix compiled in | 809,775 | 110,487 |
+| Pinned to Matrix, the generic entity set, all 64 matrix effects | 880,159 | 110,583 |
 
-* The six named entities are **9,576 bytes of flash and 784 bytes of RAM**
+* The six named entities are **8,736 bytes of flash and 752 bytes of RAM**
   less than the seventeen generic ones they replace, which is mostly just
   eleven fewer entities.
 * Compiling Matrix alone rather than the 64 a 64x64 panel offers is another
-  **70,420 bytes of flash** and 96 bytes of RAM. That saving comes free with
+  **70,384 bytes of flash** and 96 bytes of RAM. That saving comes free with
   pinning: when every output in the configuration is pinned with `controls:`
   and no `effects:` list is written, nothing else could ever be selected, so
   the allow-list defaults to the pinned effects.
-* **79,996 bytes**, about 78 KB, between the two ends.
+* **79,120 bytes**, about 77 KB, between the two ends.
 
 A build that does not use `controls:` pays almost nothing for it. The entity
 platforms are pulled in only when a configuration asks for them, and ESPHome
@@ -336,10 +336,10 @@ classes, which is one flag and one preference handle each:
 
 | `examples/m1-hub75.yaml` | Flash | RAM |
 |---|---:|---:|
-| this branch | 895,079 | 110,339 |
-| the same configuration on `origin/main` | 894,643 | 110,307 |
+| this branch | 864,803 | 109,647 |
+| the same configuration on `origin/main` (v0.6.2) | 864,363 | 109,623 |
 
-**436 bytes of flash and 32 bytes of RAM** across the three numbers, two
+**440 bytes of flash and 24 bytes of RAM** across the three numbers, two
 selects and one switch that configuration has. Open question 4 below is
 whether that machinery should also be reachable from the generic platforms,
 since it is being paid for either way.
@@ -375,10 +375,34 @@ since it is being paid for either way.
 * `tools/check_effect_names.py`, against a simulator built in WSL, reports
   "name scanner agrees with the registry: 223 effects, 72 palettes" with the
   two new comparisons in it.
-* No hardware. Nothing here changes a rendered frame: the named entities are
-  the same C++ classes the generic platforms build, driving the same engine
-  setters, and they subscribe to the controller's existing state-change
-  callback rather than polling.
+* Nothing here changes a rendered frame: the named entities are the same C++
+  classes the generic platforms build, driving the same engine setters, and
+  they subscribe to the controller's existing state-change callback rather
+  than polling.
+
+### Again on 2026-12-08, after merging v0.6.2
+
+* `origin/main` at v0.6.2 merged in. One conflict, in
+  `components/wled_fx/__init__.py`, where the RGB565 output format and the
+  named controls each added a `CORE.data` key in the same place; both kept.
+* ESPHome 2026.11.1: `esphome compile` passes for all eight examples in the CI
+  matrix, the three named ones included. `host.yaml` in WSL, the rest on
+  Windows. The flash and RAM figures above are from these builds.
+* `pytest tests`: 48 passed. The host simulator sweep in WSL with ASan and
+  UBSan: every effect at every geometry, the smallest sizes, all five mapping
+  modes and the large geometries, 0 failures; golden frames "223 effects, 0
+  changed"; audio and control tests pass; the README list and the name
+  scanner agree with the registry.
+* On hardware: a Game Day test panel (Waveshare ESP32-S3-RGB-Matrix, two
+  64x64 panels as 128x64) took a bench build pinned to Matrix with
+  `controls: true` over OTA. All six named entities answered with WLED's
+  defaults (Effect speed, Spawning rate and Trail at 128, Custom color off,
+  Spawn on in amber 255,160,0, Trail off) and nothing called Custom 1 or
+  Check 1 existed. After setting Effect speed 240, Spawning rate 40, Trail 200,
+  Custom color on, Spawn 0,80,255 and Trail 255,0,0, every value read back as
+  set, and a grab of the canvas changed from 136 lit pixels, all green, to 26,
+  heads exactly 0,80,255 with red behind them. The panel was put back on Game
+  Day firmware afterwards.
 
 ## How it is put together, in case the shape matters to the decision
 

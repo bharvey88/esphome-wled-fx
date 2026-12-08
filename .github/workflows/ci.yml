@@ -78,6 +78,12 @@ jobs:
       - name: Effect and control behaviour tests
         run: tools/sim/build/wled_fx_effect_test
 
+      # api.h and the version promise in CHANGELOG.md: a copy of the Game Day
+      # firmware's calls, compiled and run against the real controller, and the
+      # effect and palette names checked against lists read from WLED's source.
+      - name: Stated C++ API, its Game Day fixture, and the promised names
+        run: tools/sim/build/wled_fx_api_test
+
       # One hash per effect over every pixel of every frame of a fixed 40 frame
       # run with the host RNG seeded. This is what makes a performance change
       # safe to merge: anything that moves a pixel fails here. A commit that
@@ -246,6 +252,7 @@ jobs:
       matrix:
         config:
           - strip-esp32.yaml
+          - m1-hub75-api.yaml
           - strip-esp32-arduino.yaml
           - m1-hub75.yaml
           - m1-hub75-audio.yaml

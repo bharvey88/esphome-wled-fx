@@ -296,3 +296,8 @@ class WledFxDisplay : public Component, public WledFxController {
 
 }  // namespace wled_fx
 }  // namespace esphome
+
+/* The stated surface, so that every lambda and component that can see the
+ * classes above can also see api.h without an `includes:` of its own. Last,
+ * because api.h is written against those classes. */
+#include "api.h"

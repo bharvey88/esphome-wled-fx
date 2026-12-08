@@ -46,8 +46,35 @@ endif()
 configure_file(groups_generated.cpp.in ${CMAKE_CURRENT_BINARY_DIR}/groups_generated.cpp @ONLY)
 message(STATUS "wled_fx: linking ${GROUP_COUNT} effect group(s)")
 
+# The allocation test registers five probe effects of its own next to the real
+# ones, so it gets the same table with one more group on the end. The variables
+# are only borrowed for the second configure_file.
+set(REAL_GROUP_DECLS "${GROUP_DECLS}")
+set(REAL_GROUP_REFS "${GROUP_REFS}")
+set(REAL_GROUP_COUNT ${GROUP_COUNT})
+string(APPEND GROUP_DECLS "extern const EffectGroup EFFECT_GROUP_ALLOC_PROBE;\n")
+string(APPEND GROUP_REFS ", &EFFECT_GROUP_ALLOC_PROBE")
+math(EXPR GROUP_COUNT "${GROUP_COUNT} + 1")
+configure_file(groups_generated.cpp.in ${CMAKE_CURRENT_BINARY_DIR}/groups_alloc_test.cpp @ONLY)
+set(GROUP_DECLS "${REAL_GROUP_DECLS}")
+set(GROUP_REFS "${REAL_GROUP_REFS}")
+set(GROUP_COUNT ${REAL_GROUP_COUNT})
+
+# Heap allocation counting (alloc_count.cpp). The wrap options put a counter in
+# front of malloc, calloc and realloc for every object in the target, and
+# alloc_count.cpp replaces global operator new and delete on top of malloc, so
+# between them every allocation the engine and the effects make is counted,
+# under the sanitizers as well. The static runtime is for MinGW, whose shared
+# libstdc++ DLL would keep calling its own operator new from the std::string
+# and std::vector code compiled into it, where the replacement cannot reach.
+set(ALLOC_COUNT_LINK_OPTIONS -Wl,--wrap=malloc -Wl,--wrap=calloc -Wl,--wrap=realloc)
+if(MINGW)
+    list(APPEND ALLOC_COUNT_LINK_OPTIONS -static-libstdc++ -static-libgcc)
+endif()
+
 add_executable(wled_fx_sim
     main.cpp
+    alloc_count.cpp
     png_writer.cpp
     ${CMAKE_CURRENT_BINARY_DIR}/groups_generated.cpp
     ${ENGINE_SOURCES}
@@ -58,6 +85,7 @@ add_executable(wled_fx_sim
 target_compile_definitions(wled_fx_sim PRIVATE WLED_FX_HOST_BUILD WLED_FX_ALL_EFFECTS)
 target_include_directories(wled_fx_sim PRIVATE ${ENGINE_DIR})
 target_compile_options(wled_fx_sim PRIVATE -Wall -Wextra -Wno-unused-parameter)
+target_link_options(wled_fx_sim PRIVATE ${ALLOC_COUNT_LINK_OPTIONS})
 
 if(WLED_FX_SANITIZE)
     target_compile_options(wled_fx_sim PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer -g)
@@ -111,6 +139,25 @@ target_compile_options(wled_fx_effect_test PRIVATE -Wall -Wextra -Wno-unused-par
 if(WLED_FX_SANITIZE)
     target_compile_options(wled_fx_effect_test PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer -g)
     target_link_options(wled_fx_effect_test PRIVATE -fsanitize=address,undefined)
+endif()
+
+# Zero allocation per frame: the counter's own self-test, probe effects that
+# must trip the rule the simulator applies, and every effect change to the next
+# effect and back. See tools/sim/alloc_test.cpp.
+add_executable(wled_fx_alloc_test
+    alloc_test.cpp
+    alloc_count.cpp
+    ${CMAKE_CURRENT_BINARY_DIR}/groups_alloc_test.cpp
+    ${ENGINE_SOURCES}
+)
+target_compile_definitions(wled_fx_alloc_test PRIVATE WLED_FX_HOST_BUILD WLED_FX_ALL_EFFECTS)
+target_include_directories(wled_fx_alloc_test PRIVATE ${ENGINE_DIR})
+target_compile_options(wled_fx_alloc_test PRIVATE -Wall -Wextra -Wno-unused-parameter)
+target_link_options(wled_fx_alloc_test PRIVATE ${ALLOC_COUNT_LINK_OPTIONS})
+
+if(WLED_FX_SANITIZE)
+    target_compile_options(wled_fx_alloc_test PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer -g)
+    target_link_options(wled_fx_alloc_test PRIVATE -fsanitize=address,undefined)
 endif()
 
 # The stated C++ surface, components/wled_fx/api.h. Compiles the Game Day

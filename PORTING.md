@@ -25,7 +25,9 @@ upstream as you can, so a future WLED release can be diffed against them.
    that comment comes with it.
 5. **No heap allocation per frame.** `seg.allocate_data()` is a no-op when the size
    has not changed, so calling it every frame the way WLED does is fine; anything
-   else is not.
+   else is not. That includes `std::vector`, `std::string` and `new` in an effect
+   body: the simulator counts every allocation and fails an effect that makes one
+   after its first frame.
 6. **Nothing from WLED goes into a `.py` file.** The Python side is MIT and must
    stay independent work. Names, tables and defaults live in C++.
 

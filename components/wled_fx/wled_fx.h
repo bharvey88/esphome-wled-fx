@@ -208,9 +208,41 @@ class WledFxDisplay : public Component, public WledFxController {
   void set_gamma(float gamma) { this->gamma_ = gamma; }
   void set_output_format(OutputFormat format) { this->output_format_ = format; }
 
-  /* How often ESPHome should run its component phase at all, in milliseconds,
-   * or 0 to leave it alone. See apply_loop_interval_() for what this is for. */
+  /* How often ESPHome should run its component phase while the effect runs, in
+   * milliseconds, or 0 to leave it alone. See lower_loop_interval_() for what
+   * this is for. */
   void set_loop_interval(uint32_t interval_ms) { this->loop_interval_ = interval_ms; }
+
+  /* --- lifecycle --------------------------------------------------------------
+   *
+   * Running means the component's loop renders and pushes a frame every
+   * update_interval. Stopped means its loop is parked (ESPHome's
+   * disable_loop(), so it costs nothing a tick) and the display is left with
+   * whatever was last drawn on it, for something else to draw over.
+   *
+   * start() puts the running effect back to its frame 0 with a clear canvas,
+   * so the first frame pushed is the effect's first frame rather than a
+   * continuation of the frame left over from the last run. It restarts the
+   * frame clock, so that frame goes out on the next loop, and the profiler
+   * window, and lowers the main loop interval to loop_interval_ while it runs.
+   * stop() parks the loop and puts the interval back. Each fires its
+   * callbacks after the change, so running() already reads the new state in
+   * them. Both do nothing when already in that state.
+   *
+   * autostart (true by default, which is how this component has always
+   * behaved) starts it at the end of setup(). With it off, setup() parks the
+   * loop and nothing renders until start(). Before setup() has run, start()
+   * and stop() only set what setup() will do. After a failed setup() start()
+   * does nothing. */
+  void set_autostart(bool autostart) { this->autostart_ = autostart; }
+  void start();
+  void stop();
+  bool running() const { return this->running_; }
+  // Called with true after start() and false after stop(). The on_start and
+  // on_stop triggers come through here.
+  void add_on_running_callback(std::function<void(bool)> &&callback) {
+    this->running_callbacks_.push_back(std::move(callback));
+  }
 
   void setup() override;
   /* A plain loop(), not a PollingComponent's update(). ESPHome's scheduler
@@ -259,8 +291,14 @@ class WledFxDisplay : public Component, public WledFxController {
    * it: whatever else is in the firmware keeps at least the responsiveness it
    * had. The cost is that every component's loop() is polled more often, which
    * on a mains powered panel is idle time being spent. `loop_interval: never`
-   * turns it off. */
-  void apply_loop_interval_();
+   * turns it off.
+   *
+   * Only while the effect runs: start() calls this and stop() calls
+   * restore_loop_interval_(), which puts back the value it replaced, unless
+   * something else has changed the interval since, which it then leaves
+   * alone. */
+  void lower_loop_interval_();
+  void restore_loop_interval_();
 
   // Bytes in one frame: three a pixel for RGB888, two for RGB565.
   size_t frame_bytes_() const {
@@ -288,6 +326,11 @@ class WledFxDisplay : public Component, public WledFxController {
   bool frame_internal_{false};
   // The main loop interval to ask for, or 0 for "leave it alone".
   uint32_t loop_interval_{0};
+  // What lower_loop_interval_() replaced, or 0 when it changed nothing.
+  uint32_t saved_loop_interval_{0};
+  std::vector<std::function<void(bool)>> running_callbacks_;
+  bool autostart_{true};
+  bool running_{false};
   // True once the all-black frame that the output being off asks for has been
   // pushed, so a blanked panel costs nothing per frame.
   bool blanked_{false};

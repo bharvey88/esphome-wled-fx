@@ -1,2 +1,9 @@
 #pragma once
-// Empty on purpose; see README.txt.
+// See README.txt. Declared here, defined by whichever test uses them.
+
+#include <cstdint>
+
+namespace esphome {
+uint32_t millis();
+uint32_t micros();
+}  // namespace esphome

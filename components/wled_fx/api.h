@@ -40,8 +40,10 @@
 #include "wf_registry.h"
 #include "wled_fx.h"
 
-// 1: the first stated surface, wled-fx 0.7.0.
-#define WLED_FX_API_LEVEL 1
+// 1: the first stated surface.
+// 2: start(), stop() and running() on a display front end, reset_control()
+//    and effect_uses_background_slot().
+#define WLED_FX_API_LEVEL 2
 
 namespace esphome {
 namespace wled_fx {
@@ -242,16 +244,47 @@ inline void reset_frame_clock(Controller *c) { c->reset_frame_clock(); }
 // other way. The setters above already do it.
 inline void notify_state_change(Controller *c) { c->notify_state_change(); }
 
-/* --- lifecycle --------------------------------------------------------------- *
+/* --- resetting a control ------------------------------------------------------ */
+
+/* Unpins the control and puts it back to what the running effect starts on,
+ * now, and republishes: its metadata default, or for the palette the
+ * effect's own (`pal=` in its metadata, or Default, which renders as the
+ * effect's default palette, when it names none). The next effect change
+ * refills it from that effect, as for any unpinned control. */
+inline void reset_control(Controller *c, Control control) {
+  c->engine().reset_control(static_cast<uint16_t>(control));
+  c->notify_state_change();
+}
+
+/* True when the running effect draws with colour slot 1, which WLED calls
+ * the background colour. False with no effect. */
+inline bool effect_uses_background_slot(Controller *c) {
+  const Effect *e = c->engine().effect();
+  return e != nullptr && effect_uses_color(*e, 1);
+}
+
+/* --- lifecycle ---------------------------------------------------------------- *
  *
- * Reserved for the next API level: start(), stop() and running(), which park
- * and run the component's loop and own the frame clock and the profiler
- * window, reset_control(), which unpins a control and puts the running
- * effect's own default back at once, and effect_uses_background_slot(). Until
- * they land, a caller does those steps itself with disable_loop() and
- * enable_loop() (ESPHome's own Component calls), reset_frame_clock(),
- * reset_profile() and unpin_control() followed by set_effect_index() on the
- * running effect. */
+ * The display front end only, and only in a build with a display. Started, its
+ * loop renders a frame every update_interval; stopped, its loop is parked and
+ * the display keeps whatever was drawn last, for something else to draw over.
+ * The `autostart`, `on_start` and `on_stop` options and the `wled_fx.start` and
+ * `wled_fx.stop` actions are the YAML side of the same calls.
+ *
+ * start() begins the running effect again from its first frame on a clear
+ * canvas, restarts the frame clock and the profiler window, and lowers the
+ * main loop interval to `loop_interval` while it runs. stop() parks the loop
+ * and puts the interval it replaced back. Neither does anything when the
+ * component is already in that state, so on_start and on_stop fire once per
+ * change. */
+
+#ifdef USE_DISPLAY
+using Display = WledFxDisplay;
+
+inline void start(Display *d) { d->start(); }
+inline void stop(Display *d) { d->stop(); }
+inline bool running(const Display *d) { return d->running(); }
+#endif
 
 }  // namespace api
 }  // namespace wled_fx

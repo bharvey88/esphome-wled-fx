@@ -31,6 +31,17 @@ effect looks, which follows upstream WLED.
   needs no `includes:`. No flash or RAM cost; see the pull request for the
   measured build.
 - This changelog and the promise above.
+- Starting and stopping a display front end: `autostart: false` keeps the
+  loop parked from boot, `wled_fx.start` / `wled_fx.stop` (and `start()`,
+  `stop()`, `running()` in `api.h`) start and stop it, and `on_start` /
+  `on_stop` run on each change. Start restarts the effect at its first frame
+  and resets the frame clock and the profiler. `loop_interval` now applies
+  only while the effect runs and stop puts the old interval back;
+  `loop_interval: never` still leaves it alone throughout.
+- `api.h` level 2: `reset_control()` puts one control back to the running
+  effect's default now. For the palette that is the effect's own `pal=`, or
+  Default when it names none. `effect_uses_background_slot()` says whether the
+  running effect draws a background with colour 2.
 - CI: `wled_fx_api_test` compiles and runs a copy of the Game Day Scoreboard
   firmware's calls written against `api.h`, and checks the effect and palette
   names against WLED 16.0.1's. `examples/m1-hub75-api.yaml` makes the same

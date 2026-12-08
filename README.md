@@ -1114,6 +1114,52 @@ accounting, including what a second core would and would not buy.
 On the host, `tools/wsl/wfx.ps1 bench` times every effect and
 `tools/wsl/wfx.ps1 golden` checks that none of them draws anything different.
 
+## Calling wled_fx from C++, and what a version bump may change
+
+A lambda or another component reaches wled_fx through
+`components/wled_fx/api.h`, namespace `esphome::wled_fx::api`. Every build that
+has a `wled_fx:` block can see it, because `wled_fx.h` includes it, so a
+lambda needs no `includes:`:
+
+```yaml
+wled_fx:
+  id: my_fx
+  display_id: matrix
+
+button:
+  - platform: template
+    name: "Team colours"
+    on_press:
+      - lambda: |-
+          namespace fx = esphome::wled_fx::api;
+          fx::set_color_slot(id(my_fx), 0, 0x0030FF);
+          fx::set_color_slot(id(my_fx), 1, 0xFFFFFF);
+          fx::set_palette(id(my_fx), "* Colors Only");
+```
+
+It covers effects by name and index, whether this output offers one, display
+names, palettes by name and ID, the per-effect controls (set, read, and
+unpin so the next effect's default comes back), the colour slots and which of
+them the running effect draws with, and the profiler. The comments in the
+header are its documentation.
+
+`CHANGELOG.md` states the version promise: a patch or minor release never
+breaks a call in `api.h`, never renames an effect and never renames or reorders
+a palette, so a configuration can pin a minor version and take its patches
+without reading the code. Anything else in the component, including the
+`Engine` and `EffectRegistry` classes some older lambdas reach, can change in
+any release. Effect indices are never stable; look them up by name.
+
+Every call takes the component as a pointer, which is what `id(my_fx)` gives
+when it is passed as an argument in a lambda.
+
+CI holds the promise two ways. `wled_fx_api_test` compiles and runs a copy of
+the Game Day Scoreboard firmware's calls written against `api.h`
+(`tools/sim/gameday_fixture.cpp`), and compares the registry's effect names and
+the palette names and order with lists read out of WLED 16.0.1's source by
+`tools/sim/expected_names.py`. And `examples/m1-hub75-api.yaml` makes the same
+calls from a real ESPHome lambda, in the compile matrix.
+
 ## Host simulator
 
 Renders every effect at 16x16, 64x64, 60x1, 64x32, 32x64 and 31x17, checks the

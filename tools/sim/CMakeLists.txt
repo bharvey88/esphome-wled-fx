@@ -159,3 +159,27 @@ if(WLED_FX_SANITIZE)
     target_compile_options(wled_fx_alloc_test PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer -g)
     target_link_options(wled_fx_alloc_test PRIVATE -fsanitize=address,undefined)
 endif()
+
+# The stated C++ surface, components/wled_fx/api.h. Compiles the Game Day
+# fixture, a copy of that firmware's lambda calls written against api.h, so a
+# change that would break it fails here first, and checks every effect and
+# palette name against lists read out of WLED's source (expected_names.py).
+# It links wled_fx.cpp for the real WledFxController; the few ESPHome headers
+# that needs come from esphome_stub/, and the display front end, which needs
+# the rest of ESPHome, is left out by not defining USE_DISPLAY.
+add_executable(wled_fx_api_test
+    api_test.cpp
+    gameday_fixture.cpp
+    ${ENGINE_DIR}/wled_fx.cpp
+    ${CMAKE_CURRENT_BINARY_DIR}/groups_generated.cpp
+    ${ENGINE_SOURCES}
+)
+target_compile_definitions(wled_fx_api_test PRIVATE WLED_FX_HOST_BUILD WLED_FX_ALL_EFFECTS
+    WLED_FX_EXPECTED_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+target_include_directories(wled_fx_api_test PRIVATE ${ENGINE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/esphome_stub)
+target_compile_options(wled_fx_api_test PRIVATE -Wall -Wextra -Wno-unused-parameter)
+
+if(WLED_FX_SANITIZE)
+    target_compile_options(wled_fx_api_test PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer -g)
+    target_link_options(wled_fx_api_test PRIVATE -fsanitize=address,undefined)
+endif()

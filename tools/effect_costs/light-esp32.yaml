@@ -1,0 +1,44 @@
+# The totals check's second build: an ESP32 (esp32dev, esp-idf) with nothing
+# but the component and one 64 LED strip wired as an 8x8 matrix, so that
+# `include_1d_effects: true` compiles all 223 effects in. Close to the config
+# PLAN.md's allow-list measurement used, which predates the 1D and 2D split
+# and compiled all 223 into a plain strip.
+#
+#   esphome -s optimize size compile tools/effect_costs/light-esp32.yaml
+
+substitutions:
+  optimize: speed
+
+esphome:
+  name: wfx-costs-esp32
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+
+external_components:
+  - source:
+      type: local
+      path: ../../components
+
+wled_fx:
+  optimize: ${optimize}
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: strip
+    name: Strip
+    pin: GPIO16
+    num_leds: 64
+    rgb_order: GRB
+    chipset: WS2812
+    effects:
+      - wled_fx:
+          name: WLED FX
+          width: 8
+          height: 8
+          include_1d_effects: true
+          effect: Fire 2012

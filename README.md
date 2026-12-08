@@ -1165,6 +1165,15 @@ accounting, including what a second core would and would not buy.
 On the host, `tools/wsl/wfx.ps1 bench` times every effect and
 `tools/wsl/wfx.ps1 golden` checks that none of them draws anything different.
 
+### What each effect costs
+
+[docs/EFFECT-COSTS.md](docs/EFFECT-COSTS.md) lists every effect's flash on an
+ESP32-S3, its host microseconds a frame at 64x64 and 128x64, and the fps a Game
+Day panel holds for the effects it carries, at 64x64 and 128x64. The same
+numbers are in [docs/effect-costs.json](docs/effect-costs.json) for tools.
+`tools/effect_costs.py` writes both, and CI fails when the flash column no
+longer matches the code.
+
 ## Calling wled_fx from C++, and what a version bump may change
 
 A lambda or another component reaches wled_fx through

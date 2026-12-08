@@ -1,0 +1,106 @@
+# Changelog
+
+## The version promise
+
+wled-fx uses semantic versioning for what another component or a lambda can
+rely on, and keeps to it from 0.7.0 on even though it is below 1.0:
+
+- **Patch** (0.7.x): fixes only. Nothing below changes.
+- **Minor** (0.x.0, and x.0 after 1.0): may add calls to
+  `components/wled_fx/api.h` and raises `WLED_FX_API_LEVEL` when it does. It
+  never removes, renames or changes the meaning of a call in `api.h`, never
+  renames or removes an effect, and never renames, removes or reorders a
+  palette. It may add effects, and may add palettes after the last one.
+- **Major**: anything may move, and its entry here lists every change to
+  `api.h`, to the effect names and to the palette names and order.
+
+What the promise covers: `api.h`, the effect names (`tools/sim/expected_effects.txt`)
+and the palette names in ID order (`tools/sim/expected_palettes.txt`). Both
+lists were read out of WLED's source, and CI fails when the registry stops
+matching them. What it does not cover: everything outside the `api` namespace
+(`Engine`, `Segment`, `EffectRegistry`, the controller's own members), an
+effect's index, which depends on the build's `effects:` list, and how an
+effect looks, which follows upstream WLED.
+
+## Unreleased (0.7.0)
+
+- `api.h`, the stated C++ surface: effects by name and index, the offered
+  check, display names, palettes by name and ID, the per-effect controls with
+  set, get and unpin, the colour slots and which of them an effect uses, and
+  the profiler. `WLED_FX_API_LEVEL` is 1. `wled_fx.h` includes it, so a lambda
+  needs no `includes:`. No flash or RAM cost; see the pull request for the
+  measured build.
+- This changelog and the promise above.
+- CI: `wled_fx_api_test` compiles and runs a copy of the Game Day Scoreboard
+  firmware's calls written against `api.h`, and checks the effect and palette
+  names against WLED 16.0.1's.
+
+## 0.6.2 (2026-11-20)
+
+- ESPHome 2026.11.0 and on: no `ColorOrder` argument to `draw_pixels_at()`,
+  and 24 bit frames are written as B, G, R, which that release expects.
+
+## 0.6.1 (2026-11-20)
+
+- Rain's speed slows it down on a matrix, as on WLED.
+
+## 0.6.0 (2026-10-28)
+
+- A hub75 display in a build with LVGL gets RGB565 frames, which is the only
+  format that driver accepts there.
+- Config validation errors point at the entry that caused them.
+
+## 0.5.0 (2026-09-21)
+
+- Performance: the engine builds for speed (`optimize:`), the canvas goes in
+  the memory the effects use most (`canvas_memory:`), the frame buffer takes a
+  faster path to the panel, and the frame deadline no longer lands on the
+  wrong loop tick (`loop_interval:`).
+- Golden frame hashes in CI, so a speed change cannot move a pixel unnoticed.
+- A light-only configuration can set `optimize` and `canvas_memory`.
+
+## 0.4.1 (2026-09-20)
+
+- The random palette arrives before the next one is drawn; the colour 1 light
+  starts on the engine's amber; all 72 palettes swept against a WLED device.
+
+## 0.4.0 (2026-09-20)
+
+- Palette Default means the effect's own declared palette, as on WLED; the
+  panel gets what WLED sends it; upstream's random draw kept.
+- Round 2 of the comparison against a real WLED 16.0.1 device.
+
+## 0.3.1 (2026-09-20)
+
+- WLED's real gamma tables, WLED's effect scratch budget, and a simulated
+  sound with a beat.
+- Round 1 of the comparison against a real WLED device, and its fixes pinned
+  by tests.
+
+## 0.3.0 (2026-09-20)
+
+- **Breaking:** an output offers only the effects it can run. A matrix hides
+  the 1D-only effects unless `include_1d_effects: true`; see README
+  "Upgrading from 0.2.x".
+- Red and blue no longer swapped on displays other than hub75; WLED's default
+  colour; two `wled_fx` entries in one build.
+
+## 0.2.0 (2026-09-20)
+
+- Control labels read from each effect's metadata and published as text
+  sensors; colour inputs on the display front end; render and output time as
+  sensors; a control can belong to the effect it was set on.
+
+## 0.1.2 (2026-09-20)
+
+- Hardware-test firmwares onboard over an access point.
+
+## 0.1.1 (2026-09-19)
+
+- 23 ms default update interval; the effect gallery; the hardware test harness.
+
+## 0.1.0 (2026-09-19)
+
+- First release: 214 of WLED 16.0.1's 216 effects and the nine WLED-MM
+  exclusives, the particle system, audio input, light and display front ends,
+  and the host simulator.

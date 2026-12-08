@@ -1,0 +1,256 @@
+#pragma once
+
+/* The stated C++ surface of wled_fx: what another component, or a lambda in a
+ * configuration, may call and keep calling across minor releases.
+ *
+ * Everything in esphome::wled_fx::api is covered by the version promise in
+ * CHANGELOG.md: a patch or minor release never removes, renames or changes the
+ * meaning of a call here. A minor release may add calls, and raises
+ * WLED_FX_API_LEVEL when it does, so code that wants a newer call can say so
+ * with #if. A major release lists every change to this file.
+ *
+ * Everything outside this namespace (Engine, Segment, EffectRegistry, the
+ * WledFxController members) is internal and can change in any release. The
+ * calls below are inline forwards to it, so including this header costs no
+ * flash and a call costs what the internal call it wraps costs.
+ *
+ * Every component and lambda that sees wled_fx.h sees this file, because
+ * wled_fx.h includes it at the end. A lambda reaches the component with
+ * id(), which is what `c` stands for below:
+ *
+ *   namespace fx = esphome::wled_fx::api;
+ *   const int i = fx::effect_index("matrix");
+ *   if (i >= 0 && fx::effect_offered(id(my_fx), i))
+ *     fx::set_effect_index(id(my_fx), i);
+ *
+ * Names: effect and palette names are WLED's, compared without regard to
+ * case. They are part of the promise. Effect indices are not: an index is the
+ * effect's place in this build's registry, which an `effects:` allow-list or a
+ * new effect changes, so look it up by name at runtime and never store it.
+ * Palette IDs are WLED's own and are part of the promise. */
+
+#include <cstddef>
+#include <cstdint>
+#include <string>
+
+#include "wf_engine.h"
+#include "wf_palettes.h"
+#include "wf_registry.h"
+#include "wled_fx.h"
+
+// 1: the first stated surface, wled-fx 0.7.0.
+#define WLED_FX_API_LEVEL 1
+
+namespace esphome {
+namespace wled_fx {
+namespace api {
+
+// WledFxDisplay and the light effect's controller are both one of these.
+using Controller = WledFxController;
+// One registered effect. Only ever handled by pointer or reference.
+using Effect = EffectInfo;
+using ProfileStats = WledFxController::ProfileStats;
+
+/* The per-effect controls. The values are the internal override flags, so a
+ * Control converts to one without a table. */
+enum class Control : uint16_t {
+  SPEED = OVERRIDE_SPEED,
+  INTENSITY = OVERRIDE_INTENSITY,
+  CUSTOM1 = OVERRIDE_CUSTOM1,
+  CUSTOM2 = OVERRIDE_CUSTOM2,
+  CUSTOM3 = OVERRIDE_CUSTOM3,
+  CHECK1 = OVERRIDE_CHECK1,
+  CHECK2 = OVERRIDE_CHECK2,
+  CHECK3 = OVERRIDE_CHECK3,
+  PALETTE = OVERRIDE_PALETTE,
+};
+
+/* --- effects ----------------------------------------------------------------- */
+
+// Effects compiled into this build, whether or not this output offers them.
+inline size_t effect_count() { return EffectRegistry::count(); }
+
+// The index of the effect with this name, or -1 when the build has none.
+inline int effect_index(const char *name) { return EffectRegistry::index_of(name); }
+
+// The effect at this index, or nullptr past the end.
+inline const Effect *effect_at(size_t index) { return EffectRegistry::at(index); }
+
+// True when this output can run the effect at `index` (see "Which effects an
+// output offers" in README.md). False past the end.
+inline bool effect_offered(const Controller &c, size_t index) { return c.effect_offered(index); }
+
+/* Writes the effect's name, as WLED spells it, into dest and returns its
+ * length. dest_size includes the terminator. The index form writes "" and
+ * returns 0 past the end. */
+inline size_t effect_display_name(const Effect &effect, char *dest, size_t dest_size) {
+  return effect_name(effect, dest, dest_size);
+}
+inline size_t effect_display_name(size_t index, char *dest, size_t dest_size) {
+  const Effect *effect = EffectRegistry::at(index);
+  if (effect == nullptr) {
+    if (dest_size > 0)
+      dest[0] = '\0';
+    return 0;
+  }
+  return effect_name(*effect, dest, dest_size);
+}
+
+/* --- the running effect ------------------------------------------------------ */
+
+inline const Effect *current_effect(Controller &c) { return c.engine().effect(); }
+inline size_t current_effect_index(Controller &c) { return c.engine().effect_index(); }
+inline std::string current_effect_name(const Controller &c) { return c.current_effect_name(); }
+
+/* Both select an effect only when this output offers it, refill every control
+ * that is not pinned from the new effect's defaults, and republish the
+ * entities. Selecting the running effect again starts it over and refills the
+ * same way. False, and nothing changes, when the effect is unknown or not
+ * offered here. */
+inline bool set_effect(Controller &c, const std::string &name) { return c.set_effect_by_name(name); }
+inline bool set_effect_index(Controller &c, size_t index) {
+  if (!c.effect_offered(index) || !c.engine().set_effect_index(index))
+    return false;
+  c.notify_state_change();
+  return true;
+}
+
+/* --- palettes ---------------------------------------------------------------- */
+
+// 72 in this release. IDs run from 0 in WLED's order, which is promised.
+inline size_t palette_count() { return wled_fx::palette_count(); }
+
+// The palette's name, or "" for an ID past the end.
+inline const char *palette_name(size_t id) { return id < wled_fx::palette_count() ? PALETTE_NAMES[id] : ""; }
+
+// The palette's ID, or -1 for a name that is not one.
+inline int palette_index(const char *name) { return palette_id_by_name(name); }
+
+// Pins the palette (see Controls below) and republishes. False for an unknown name.
+inline bool set_palette(Controller &c, const std::string &name) { return c.set_palette_by_name(name); }
+
+inline std::string current_palette_name(const Controller &c) { return c.current_palette_name(); }
+
+/* --- controls ---------------------------------------------------------------- *
+ *
+ * Speed, intensity, custom 1 to 3, the three checks and the palette. Setting
+ * one pins it: it keeps its value across later effect changes, the way WLED's
+ * sliders do and the way a value set in YAML does (unless the engine's sticky
+ * controls were turned off, when it belongs to the running effect). Unpinning it lets the next
+ * effect change refill it from that effect's own default again; it does not
+ * change the value now. */
+
+/* Sets the control and republishes. Checks take 0 or 1, the palette takes an
+ * ID, custom 3 is clamped to its 0 to 31 range. */
+inline void set_control(Controller &c, Control control, uint8_t value) {
+  Engine &e = c.engine();
+  switch (control) {
+    case Control::SPEED:
+      e.set_speed(value);
+      break;
+    case Control::INTENSITY:
+      e.set_intensity(value);
+      break;
+    case Control::CUSTOM1:
+      e.set_custom1(value);
+      break;
+    case Control::CUSTOM2:
+      e.set_custom2(value);
+      break;
+    case Control::CUSTOM3:
+      e.set_custom3(value);
+      break;
+    case Control::CHECK1:
+      e.set_check1(value != 0);
+      break;
+    case Control::CHECK2:
+      e.set_check2(value != 0);
+      break;
+    case Control::CHECK3:
+      e.set_check3(value != 0);
+      break;
+    case Control::PALETTE:
+      e.set_palette(value);
+      break;
+  }
+  c.notify_state_change();
+}
+
+// The control's value now: checks read 0 or 1, the palette reads its ID.
+inline uint8_t control(Controller &c, Control control) {
+  const Segment &s = c.engine().segment();
+  switch (control) {
+    case Control::SPEED:
+      return s.speed;
+    case Control::INTENSITY:
+      return s.intensity;
+    case Control::CUSTOM1:
+      return s.custom1;
+    case Control::CUSTOM2:
+      return s.custom2;
+    case Control::CUSTOM3:
+      return s.custom3;
+    case Control::CHECK1:
+      return s.check1;
+    case Control::CHECK2:
+      return s.check2;
+    case Control::CHECK3:
+      return s.check3;
+    case Control::PALETTE:
+      return s.palette;
+  }
+  return 0;
+}
+
+// Lets the control follow the effect again from the next effect change on.
+inline void unpin_control(Controller &c, Control control) {
+  c.engine().clear_override(static_cast<uint16_t>(control));
+}
+
+/* --- colour slots ------------------------------------------------------------ *
+ *
+ * WLED's three colours, slot 0 to 2. Which ones an effect uses, and what for,
+ * is in its metadata: effect_uses_color() below. Setting a slot does not
+ * republish anything, because no entity shows the slots back. */
+
+inline void set_color_slot(Controller &c, unsigned slot, uint32_t rgb) { c.set_color_slot(slot, rgb); }
+// 0xRRGGBB, or 0 for a slot past 2.
+inline uint32_t color_slot(const Controller &c, unsigned slot) { return c.color_slot(slot); }
+
+// True when the effect's metadata names colour slot `slot` (0 to 2) as one it
+// draws with. False past slot 2.
+inline bool effect_uses_color(const Effect &effect, unsigned slot) {
+  return slot < 3 && effect_labels(effect).color[slot].used();
+}
+
+/* --- profiler ---------------------------------------------------------------- *
+ *
+ * Render and output time per frame and the frame rate, for the effect running
+ * now, its first second left out. ProfileStats has frames, window_ms, the
+ * min, max and total of each time, and render_avg_us(), output_avg_us() and
+ * fps_x10(). */
+
+inline const ProfileStats &profile(const Controller &c) { return c.profile(); }
+// Starts a fresh window at `now` (milliseconds); an effect change does this itself.
+inline void reset_profile(Controller &c, uint32_t now) { c.reset_profile(now); }
+// The next loop renders a frame at once instead of waiting out the old deadline.
+inline void reset_frame_clock(Controller &c) { c.reset_frame_clock(); }
+
+// Republishes every wled_fx entity, for code that changed the engine some
+// other way. The setters above already do it.
+inline void notify_state_change(Controller &c) { c.notify_state_change(); }
+
+/* --- lifecycle --------------------------------------------------------------- *
+ *
+ * Reserved for the next API level: start(), stop() and running(), which park
+ * and run the component's loop and own the frame clock and the profiler
+ * window, reset_control(), which unpins a control and puts the running
+ * effect's own default back at once, and effect_uses_background_slot(). Until
+ * they land, a caller does those steps itself with disable_loop() and
+ * enable_loop() (ESPHome's own Component calls), reset_frame_clock(),
+ * reset_profile() and unpin_control() followed by set_effect_index() on the
+ * running effect. */
+
+}  // namespace api
+}  // namespace wled_fx
+}  // namespace esphome

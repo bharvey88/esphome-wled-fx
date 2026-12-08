@@ -14,6 +14,11 @@
 //               [--single-pass] [--anim DIR] [--color1 RRGGBB] [--color2 ..] [--color3 ..]
 //               [--step-ms N]
 //
+// Every frame's heap allocations are counted (alloc_count.h), and an effect that
+// allocates on any frame after its first fails: the scratch block is sized on
+// frame 0, and a device that runs for weeks cannot afford a heap that churns
+// forty times a second. alloc_test.cpp proves the count is real.
+//
 // With none of the control options, every effect is run twice per geometry: once
 // on its own metadata defaults and once with all three checkmarks on. The second
 // pass is the only thing that reaches the alternative modes a lot of effects hide
@@ -30,6 +35,7 @@
 
 #include "../../components/wled_fx/wf_engine.h"
 #include "../../components/wled_fx/wf_registry.h"
+#include "alloc_count.h"
 #include "png_writer.h"
 
 using namespace esphome::wled_fx;
@@ -222,6 +228,14 @@ struct Result {
   bool non_black{false};
   size_t max_lit{0};
   std::string image;
+};
+
+// Across the whole invocation, for the summary line.
+struct AllocSummary {
+  unsigned long long frames{0};
+  unsigned long long first_frame_calls{0};
+  unsigned long long late_calls{0};
+  unsigned long long late_runs{0};
 };
 
 /* Punctuation that carries meaning in an effect name and so has to survive into
@@ -528,6 +542,7 @@ int main(int argc, char **argv) {
 
   std::vector<Result> results;
   int failures = 0;
+  AllocSummary allocs;
 
   // Checked against every registered effect, not just the selection, so that
   // --effect or --group cannot hide a clash.
@@ -630,9 +645,26 @@ int main(int argc, char **argv) {
         }
 
         uint32_t now = 1000;
+        bool late_alloc_reported = false;
         for (int f = 0; f < warmup + effect_frames; f++) {
-          engine.render(now);
+          const uint64_t alloc_calls = wfsim::count_allocs([&] { engine.render(now); });
           now += step_ms;
+
+          allocs.frames++;
+          if (wfsim::frame_may_allocate(f)) {
+            allocs.first_frame_calls += alloc_calls;
+          } else if (alloc_calls > 0) {
+            allocs.late_calls += alloc_calls;
+            // One line and one failure per run, at the first frame it happens.
+            if (!late_alloc_reported) {
+              late_alloc_reported = true;
+              allocs.late_runs++;
+              fprintf(stderr, "FAIL %s %s%s%s: %llu heap allocation(s) at frame %d, after the first frame\n", name,
+                      geo.label, *controls.label ? " " : "", controls.label,
+                      static_cast<unsigned long long>(alloc_calls), f);
+              failures++;
+            }
+          }
 
           if (!engine.canvas().guards_intact()) {
             res.guards_ok = false;
@@ -720,6 +752,9 @@ int main(int argc, char **argv) {
     printf("%-22s %-8s %-7s %-7s %-9zu %s\n", r.effect.c_str(), r.geometry.c_str(),
            r.controls.empty() ? "-" : r.controls.c_str(), r.guards_ok ? "ok" : "BAD", r.max_lit, r.image.c_str());
   }
-  printf("\n%zu run(s), %d failure(s)\n", results.size(), failures);
+  printf("\nheap: %llu frame(s) counted, %llu allocation(s) on first frames, %llu after the first frame in %llu "
+         "run(s)\n",
+         allocs.frames, allocs.first_frame_calls, allocs.late_calls, allocs.late_runs);
+  printf("%zu run(s), %d failure(s)\n", results.size(), failures);
   return failures == 0 ? 0 : 1;
 }

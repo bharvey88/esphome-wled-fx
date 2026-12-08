@@ -92,6 +92,8 @@ def load_effect_index():
     """components/wled_fx/effect_index.py, without importing ESPHome."""
     spec = importlib.util.spec_from_file_location("effect_index", COMPONENT / "effect_index.py")
     module = importlib.util.module_from_spec(spec)
+    # Registered before it runs: a dataclass looks its own module up there.
+    sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return module
 

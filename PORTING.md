@@ -25,7 +25,9 @@ upstream as you can, so a future WLED release can be diffed against them.
    that comment comes with it.
 5. **No heap allocation per frame.** `seg.allocate_data()` is a no-op when the size
    has not changed, so calling it every frame the way WLED does is fine; anything
-   else is not.
+   else is not. That includes `std::vector`, `std::string` and `new` in an effect
+   body: the simulator counts every allocation and fails an effect that makes one
+   after its first frame.
 6. **Nothing from WLED goes into a `.py` file.** The Python side is MIT and must
    stay independent work. Names, tables and defaults live in C++.
 
@@ -226,6 +228,16 @@ the control names, and the `wled_fx` text sensor publishes them. Get them right.
   `Color palette` for the palette.
 * A numeric palette group is a pinned palette, and the selector is hidden, so it
   is not published as a control either.
+
+These three groups are also what `controls:` builds entities out of. A
+configuration that pins one effect asks for one named entity per control that
+effect uses, and `effect_controls()` in `components/wled_fx/effect_index.py`
+reads the string for it at config time, exactly as `effect_labels()` does at
+runtime. `tests/test_effect_controls.py` covers the reading and
+`tools/check_effect_names.py` checks it against `--list-meta` and `--list`, so
+an effect whose metadata says something the two parsers disagree about fails
+CI. A new effect needs nothing extra: get the string right and the entities
+follow.
 
 `custom3` is five bits, 0 to 31, everywhere: in the YAML schema, in the number
 platform, in the `wled_fx.set_custom3` action and in `Engine::set_custom3()`,

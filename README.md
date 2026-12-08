@@ -26,6 +26,9 @@ records why.
   and `sensor` platforms plus actions
 * Per-effect control labels, read out of the WLED metadata, so a generic
   "Custom 1" slider says what it does in the effect that is running
+* Named controls for a configuration that pins one effect: one entity per
+  control that effect uses, called what WLED calls it, and nothing called
+  Custom 1
 * Per-effect frame timings, so the effects that are slow on a given board can
   be found without reflashing
 * A host simulator that renders every effect to a PNG contact sheet
@@ -54,7 +57,8 @@ records why.
   YAML, or set it from an `on_boot` automation. The `switch` platform does take
   ESPHome's `restore_mode`, defaulting to `DISABLED` because the engine owns the
   checkmark; set it to something else and the switch drives the engine at boot
-  instead.
+  instead. [Named controls](#named-controls-for-one-pinned-effect) take
+  `restore_value: true` for the same thing on a slider and on the palette.
 * **Panels wider than 180 pixels hit upstream's own arithmetic.** A handful of
   2D effects hold a coordinate or a scale factor in 8 or 16 bits, which is
   upstream's code unchanged and is fine to the 256x64 this has been tested at,
@@ -479,6 +483,7 @@ on the light effect instead.
 | `custom3` | 0 to 31 | effect default | |
 | `check1`, `check2`, `check3` | bool | effect default | |
 | `text` | string | empty | read by Scrolling Text |
+| `controls` | bool or mapping | off | build a named entity for every control the pinned `effect:` uses, instead of the generic eight. Needs exactly one `effect:`; see [Named controls for one pinned effect](#named-controls-for-one-pinned-effect) |
 | `optimize` | `speed`, `size` | `speed` | compile this component's own sources at -O2 rather than ESPHome's -Os. One setting for the whole build, so every entry has to agree. See [Performance](#performance) |
 | `canvas_memory` | `auto`, `internal`, `psram` | `auto` | where the canvas and the small per-frame buffers go. One setting for the whole build. See [Performance](#performance) |
 | `loop_interval` | time, `auto`, `never` | `auto` | the main loop interval to ask ESPHome for, so the frame deadline is not rounded up to the next tick. `auto` is a third of `update_interval`, floored at 4 ms, and never longer than what the firmware already has. See [Performance](#performance) |
@@ -518,6 +523,7 @@ effects:
       use_light_color: true # the light's own colour becomes segment colour 1
       include_1d_effects: true  # only on a matrix, see below
       update_interval: 23ms
+      controls: true        # named controls for this pinned effect
       # plus every control key from the table above
 ```
 
@@ -822,6 +828,141 @@ Actions: `wled_fx.set_effect`, `wled_fx.next_effect`, `wled_fx.set_palette`,
     blue: 0
 ```
 
+### Named controls for one pinned effect
+
+The eight generic entities above are as good as it gets for a build that
+switches between effects: an ESPHome entity's name is fixed when the firmware
+is built, and WLED renames and hides its controls per effect. A configuration
+that runs **one** effect and never changes it can have the other trade instead.
+
+```yaml
+wled_fx:
+  id: fx
+  display_id: matrix
+  effect: Matrix
+  controls: true
+```
+
+That builds, at compile time, one entity per control Matrix actually uses,
+named what WLED names it:
+
+| Entity | What it is |
+|---|---|
+| `number` Effect speed | Matrix leaves the speed slider at WLED's own name |
+| `number` Spawning rate | intensity |
+| `number` Trail | custom1 |
+| `switch` Custom color | check1 |
+| `light` Spawn | colour 1, and the panel's master brightness and on/off |
+| `light` Trail | colour 2 |
+
+There is no effect select, no palette select because Matrix does not use a
+palette, no Custom 2, and no "Effect controls" text sensor explaining what
+Custom 1 means today, because the answer is fixed.
+
+On the light front end it goes on the effect, which is the thing that owns the
+engine there:
+
+```yaml
+light:
+  - platform: esp32_rmt_led_strip
+    # ...
+    effects:
+      - wled_fx:
+          id: strip_fx
+          name: Fire
+          effect: Fire 2012
+          controls: true
+```
+
+Colour 1 is the light's own colour while `use_light_color` is true, which is
+the default, so no second entity is made for it. On a display, colour 1 always
+gets a light even when the effect uses no colour slot, because there it also
+carries the master brightness and the on/off for the whole panel; it is called
+"Panel" in that case.
+
+Everything about what exists and what it is called comes from the effect's
+verbatim WLED metadata string, read out of the C++ registration tables at
+config time. There is no table of effect parameters on the Python side.
+
+#### Customising
+
+`controls:` also takes a mapping. Every key is optional.
+
+| Option | Notes |
+|---|---|
+| `name_prefix` | put in front of every name, so "Fall speed" becomes "Rain Fall speed" |
+| `icon`, `entity_category` | applied to every entity |
+| `web_server` | applied to every entity, which is how they share a sorting group; the entity's own schema validates it, so the fields are whatever the installed ESPHome supports |
+| `restore_value` | keep the value across a reboot instead of taking the effect's default again. Sliders and the palette store it; a checkmark becomes a switch whose `restore_mode` comes up on the effect's own default. Colour slots already restore, being lights, and naming it on one is an error |
+| `speed:`, `intensity:`, `custom1:` … `check3:`, `palette:`, `color1:` … `color3:` | the same four keys again plus `name`, for one control. `false` leaves that control out entirely |
+
+```yaml
+wled_fx:
+  id: fx
+  display_id: matrix
+  effect: PS Fire
+  controls:
+    name_prefix: Fire
+    speed:
+      restore_value: true
+      icon: mdi:speedometer
+    check2: false        # Cylinder, which a flat panel never wants
+    color1:
+      name: Panel
+```
+
+A control is addressed by its slot, `custom1` and `check2`, rather than by the
+name WLED gives it, because two controls of one effect can share a name: Matrix
+has both a slider and a colour slot called Trail. Naming a slot the effect does
+not use is an error that lists every slot it does, with WLED's name beside
+each, so the spelling is one failed build away rather than something to look
+up. The **entity** names never say Custom 1 or Check 1.
+
+#### What it will not do
+
+`controls:` is for one pinned effect, and the three ways of asking for
+something else are errors rather than something that half works:
+
+* **No `effect:`.** There is nothing to name the entities after.
+* **A generic `number`, `switch`, `select` or `light` platform pointing at the
+  same controller.** That is two entities over one control, one of them called
+  Custom 1.
+* **An `effects:` allow-list naming anything but the pinned effect.** The named
+  entities would be the wrong ones for whatever else got selected.
+
+A build that switches between effects keeps the generic entities and the
+`controls` text sensor, which is what that text sensor is for.
+
+#### What it costs
+
+Pinning also decides what gets compiled: with no `effects:` list of its own, a
+build whose every output is pinned carries that one effect and nothing else.
+Measured on `examples/m1-matrix-named.yaml` against the same configuration with
+the generic entity set and every effect a 64x64 panel offers, both ESP32-S3
+esp-idf builds, ESPHome 2026.11.1:
+
+| Build | Flash | RAM |
+|---|---:|---:|
+| Pinned to Matrix, named controls | 801,039 | 109,735 |
+| Pinned to Matrix, generic entities | 809,775 | 110,487 |
+| All 64 matrix effects, generic entities | 880,159 | 110,583 |
+
+So the six named entities are **8,736 bytes** of flash and **752 bytes** of
+RAM less than the seventeen generic ones they replace, and compiling Matrix
+alone instead of the 64 a panel offers is another **70,384 bytes**: **79,120
+bytes**, about 77 KB, between the two ends. The canvas is sized from the panel
+rather than from the effect list, so the 96 bytes of RAM between the last two
+rows is the registry tables and nothing else.
+
+A configuration that does not use `controls:` pays almost nothing for it: the
+entity platforms are only pulled into a build that asked for them. Measured on
+`examples/m1-hub75.yaml`, which uses none of this, the difference is **440
+bytes of flash and 24 bytes of RAM**, which is the optional `restore_value`
+storage on the three numbers and two selects that configuration does have.
+
+`docs/NAMED-CONTROLS-REVIEW.md` has the full entity list for each of the three
+examples and the exact error messages.
+
 ## Performance
 
 The frame gate targets WLED's own 23 ms, about 43 fps. Whether an effect
@@ -973,6 +1114,52 @@ accounting, including what a second core would and would not buy.
 On the host, `tools/wsl/wfx.ps1 bench` times every effect and
 `tools/wsl/wfx.ps1 golden` checks that none of them draws anything different.
 
+## Calling wled_fx from C++, and what a version bump may change
+
+A lambda or another component reaches wled_fx through
+`components/wled_fx/api.h`, namespace `esphome::wled_fx::api`. Every build that
+has a `wled_fx:` block can see it, because `wled_fx.h` includes it, so a
+lambda needs no `includes:`:
+
+```yaml
+wled_fx:
+  id: my_fx
+  display_id: matrix
+
+button:
+  - platform: template
+    name: "Team colours"
+    on_press:
+      - lambda: |-
+          namespace fx = esphome::wled_fx::api;
+          fx::set_color_slot(id(my_fx), 0, 0x0030FF);
+          fx::set_color_slot(id(my_fx), 1, 0xFFFFFF);
+          fx::set_palette(id(my_fx), "* Colors Only");
+```
+
+It covers effects by name and index, whether this output offers one, display
+names, palettes by name and ID, the per-effect controls (set, read, and
+unpin so the next effect's default comes back), the colour slots and which of
+them the running effect draws with, and the profiler. The comments in the
+header are its documentation.
+
+`CHANGELOG.md` states the version promise: a patch or minor release never
+breaks a call in `api.h`, never renames an effect and never renames or reorders
+a palette, so a configuration can pin a minor version and take its patches
+without reading the code. Anything else in the component, including the
+`Engine` and `EffectRegistry` classes some older lambdas reach, can change in
+any release. Effect indices are never stable; look them up by name.
+
+Every call takes the component as a pointer, which is what `id(my_fx)` gives
+when it is passed as an argument in a lambda.
+
+CI holds the promise two ways. `wled_fx_api_test` compiles and runs a copy of
+the Game Day Scoreboard firmware's calls written against `api.h`
+(`tools/sim/gameday_fixture.cpp`), and compares the registry's effect names and
+the palette names and order with lists read out of WLED 16.0.1's source by
+`tools/sim/expected_names.py`. And `examples/m1-hub75-api.yaml` makes the same
+calls from a real ESPHome lambda, in the compile matrix.
+
 ## Host simulator
 
 Renders every effect at 16x16, 64x64, 60x1, 64x32, 32x64 and 31x17, checks the
@@ -1021,6 +1208,13 @@ glyphs are upright at the metadata defaults, that a control set with sticky
 controls off does not follow you into the next effect, that `custom3` is five
 bits everywhere, and that every effect's control labels parse to something
 readable that fits in a Home Assistant state.
+
+And `wled_fx_alloc_test`. Every simulator run counts the heap allocations each
+frame makes and fails an effect that allocates after its first frame; this
+proves that count is real with a self-test whose answers are known in advance,
+and checks that an effect change allocates only when the new effect needs a
+bigger scratch block. [docs/MEMORY.md](docs/MEMORY.md) lists everything the
+component does allocate, where it lands and when.
 
 ## Contributing an effect
 

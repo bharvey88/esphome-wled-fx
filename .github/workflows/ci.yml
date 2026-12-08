@@ -78,6 +78,20 @@ jobs:
       - name: Effect and control behaviour tests
         run: tools/sim/build/wled_fx_effect_test
 
+      # Every simulator run above already fails an effect that allocates on any
+      # frame after its first. This proves that count is real, under ASan as
+      # well, with a self-test whose expected counts are known by construction,
+      # and covers the effect change: A to B allocates once only when B needs a
+      # bigger scratch block, and B back to A allocates nothing.
+      - name: Zero heap allocations per frame and on an effect change
+        run: tools/sim/build/wled_fx_alloc_test
+
+      # api.h and the version promise in CHANGELOG.md: a copy of the Game Day
+      # firmware's calls, compiled and run against the real controller, and the
+      # effect and palette names checked against lists read from WLED's source.
+      - name: Stated C++ API, its Game Day fixture, and the promised names
+        run: tools/sim/build/wled_fx_api_test
+
       # One hash per effect over every pixel of every frame of a fixed 40 frame
       # run with the host RNG seeded. This is what makes a performance change
       # safe to merge: anything that moves a pixel fails here. A commit that
@@ -96,6 +110,13 @@ jobs:
 
       - name: Effect and palette names the config validation sees match the registry
         run: python3 tools/check_effect_names.py
+
+      # The reading of the metadata string that `controls:` builds entities
+      # out of. No ESPHome needed: effect_index.py imports none.
+      - name: The per-effect control parsing
+        run: |
+          pip install pytest
+          python3 -m pytest tests/test_effect_controls.py -q
 
       - name: Upload contact sheets
         uses: actions/upload-artifact@v4
@@ -212,6 +233,25 @@ jobs:
           path: ${{ runner.temp }}/portcap
           retention-days: 5
 
+  # What `controls:` accepts and what it refuses, over the real `esphome
+  # config`. Separate from the compile matrix because it needs no toolchain and
+  # finishes in seconds.
+  config-tests:
+    name: Config validation tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install ESPHome
+        run: pip install esphome pytest
+
+      - name: Run them
+        run: python -m pytest tests -q
+
   compile:
     name: esphome compile ${{ matrix.config }}
     runs-on: ubuntu-latest
@@ -220,9 +260,13 @@ jobs:
       matrix:
         config:
           - strip-esp32.yaml
+          - m1-hub75-api.yaml
           - strip-esp32-arduino.yaml
           - m1-hub75.yaml
           - m1-hub75-audio.yaml
+          - m1-matrix-named.yaml
+          - m1-particle-named.yaml
+          - strip-fire-named.yaml
           - host.yaml
     steps:
       - uses: actions/checkout@v4

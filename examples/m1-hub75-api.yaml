@@ -1,0 +1,137 @@
+# m1-hub75.yaml with lambdas that call wled_fx through api.h, the stated C++
+# surface (README "Calling wled_fx from C++"). CI compiles it, so a change
+# that breaks a call the way ESPHome writes it in a lambda fails here: id(fx)
+# as an argument is a pointer. The on_boot lambda is the shape of what the
+# Game Day Scoreboard firmware does: look an effect up by name, read the
+# palettes, load the colour slots, ask which slot the effect draws its
+# background with, let go of a pinned palette, and read the profiler.
+
+esphome:
+  name: wled-fx-m1-api
+  on_boot:
+    - priority: -200
+      then:
+        - lambda: |-
+            namespace wfx = esphome::wled_fx::api;
+            const int i = wfx::effect_index("matrix");
+            if (i >= 0 && wfx::effect_offered(id(fx), (size_t) i)) {
+              char buf[64];
+              wfx::effect_display_name((size_t) i, buf, sizeof(buf));
+              ESP_LOGI("api", "%s", buf);
+            }
+            const int p = wfx::palette_index("* Colors Only");
+            ESP_LOGI("api", "%d %s", p, wfx::palette_name(p));
+            for (unsigned k = 0; k < 3; k++)
+              wfx::set_color_slot(id(fx), k, 0x0030FF + k);
+            const auto *e = wfx::current_effect(id(fx));
+            const bool bg = e != nullptr && wfx::effect_uses_color(*e, 1);
+            wfx::unpin_control(id(fx), wfx::Control::PALETTE);
+            wfx::set_effect_index(id(fx), wfx::current_effect_index(id(fx)));
+            wfx::reset_frame_clock(id(fx));
+            wfx::reset_profile(id(fx), millis());
+            ESP_LOGI("api", "%d %s %u %u", bg, wfx::current_effect_name(id(fx)).c_str(),
+                     (unsigned) wfx::profile(id(fx)).fps_x10(), (unsigned) wfx::profile(id(fx)).render_avg_us());
+
+esp32:
+  board: esp32-s3-devkitc-1
+  framework:
+    type: esp-idf
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+
+# If nothing ever connects to the API, its default reboot_timeout reboots the
+# board every 15 minutes. Add `reboot_timeout: 0s` here for a browser only setup.
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+
+display:
+  - platform: hub75
+    id: matrix
+    board: apollo-automation-m1-rev6
+    panel_width: 64
+    panel_height: 64
+    update_interval: never
+    auto_clear_enabled: false
+    double_buffer: true
+    # WLED's HUB75 builds compile the panel library with -D NO_CIE1931, so the
+    # only curve on a WLED panel is the gamma 2.2 that show() applies. This
+    # driver applies CIE1931 unless it is told not to, and two curves in a row
+    # is a much darker panel than a WLED device. wled_fx does the gamma, the
+    # driver stays out of the way.
+    gamma_correct: LINEAR
+    # The panel's own hardware brightness, which is the one to dim with: it
+    # shortens the drive time rather than scaling the frame, so it keeps the
+    # shadow detail that scaling an 8 bit frame throws away. This is the
+    # driver's own default and WLED's factory default of 127; a WLED device
+    # somebody has turned up will be brighter than this. 255 is full.
+    brightness: 128
+
+wled_fx:
+  id: fx
+  display_id: matrix
+  update_interval: 23ms
+  # WLED applies gamma 2.2 to the finished frame in show(), and so does this.
+  # It is the default; 1.0 turns the stage off for a display that already
+  # applies a curve of its own.
+  gamma_correct: 2.2
+  # A display is a 2D output, so this offers the 64 effects written for a
+  # matrix and hides the 159 that only run on a strip. Add
+  # `include_1d_effects: true` to offer those here too; they reach the panel
+  # through WLED's own 1D to 2D mapping, and this build grows by 59 KB.
+  effect: PS Fire
+  text: "WLED FX"
+
+select:
+  - platform: wled_fx
+    wled_fx_id: fx
+    type: effect
+    name: Effect
+  - platform: wled_fx
+    wled_fx_id: fx
+    type: palette
+    name: Palette
+
+number:
+  - platform: wled_fx
+    wled_fx_id: fx
+    type: speed
+    name: Speed
+  - platform: wled_fx
+    wled_fx_id: fx
+    type: intensity
+    name: Intensity
+  - platform: wled_fx
+    wled_fx_id: fx
+    type: custom1
+    name: Custom 1
+
+switch:
+  - platform: wled_fx
+    wled_fx_id: fx
+    type: check1
+    name: Check 1
+
+button:
+  - platform: template
+    name: Next effect
+    on_press:
+      - wled_fx.next_effect: fx
+

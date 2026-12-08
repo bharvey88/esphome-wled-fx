@@ -431,7 +431,7 @@ wled_fx:
   id: fx
   display_id: matrix
   update_interval: 23ms
-  effect: Fire 2012
+  effect: PS Fire
 
 select:
   - platform: wled_fx
@@ -441,6 +441,22 @@ select:
 ```
 
 Full configurations are in `examples/`.
+
+**With LVGL in the same firmware.** ESPHome's hub75 driver is compiled for
+LVGL's colour depth, which ESPHome pins at 16 bits, and its `draw_pixels_at()`
+then refuses a 24 bit frame with `Unsupported LV_COLOR_DEPTH: 16` on every
+frame. wled_fx sees LVGL in the configuration and hands that display RGB565
+instead, as native little-endian words with the call saying so; esp-hub75
+reads each word in the order the call declares, so this holds whatever
+`byte_order` LVGL itself is given. `output_format` makes the choice explicit.
+Two more things follow from LVGL being there. hub75's own validation requires
+`double_buffer: false` in an LVGL build, so every wled_fx frame goes straight
+into the buffer the panel is scanning and `update()` no longer flips: expect
+some tearing on fast effects. And both would draw into the same panel, so
+pause LVGL while an effect runs (`lvgl.pause`) and resume it afterwards
+(`lvgl.resume` redraws the screen by itself). RGB565 also costs the dark end
+of the picture; see [Gamma and what the panel emits](#gamma-and-what-the-panel-emits).
+Checked on a 128x64 HUB75 panel, ESPHome 2026.8.2.
 
 ## Configuration
 
@@ -471,6 +487,7 @@ on the light effect instead.
 | `optimize` | `speed`, `size` | `speed` | compile this component's own sources at -O2 rather than ESPHome's -Os. One setting for the whole build, so every entry has to agree. See [Performance](#performance) |
 | `canvas_memory` | `auto`, `internal`, `psram` | `auto` | where the canvas and the small per-frame buffers go. One setting for the whole build. See [Performance](#performance) |
 | `loop_interval` | time, `auto`, `never` | `auto` | the main loop interval to ask ESPHome for, so the frame deadline is not rounded up to the next tick. `auto` is a third of `update_interval`, floored at 4 ms, and never longer than what the firmware already has. See [Performance](#performance) |
+| `output_format` | `rgb888`, `rgb565` | `rgb888`; `rgb565` with LVGL and hub75 | the pixel format handed to the display. `rgb888` is WLED's own 24 bit output. A build with LVGL and a hub75 display gets `rgb565`, because ESPHome's hub75 driver refuses anything else there; see [Quick start, HUB75 matrix](#quick-start-hub75-matrix) |
 
 Every control key here, and on the light effect below, is **pinned**: naming
 `speed:` in YAML keeps that value when the effect changes, and leaving it out
@@ -538,6 +555,15 @@ a panel far darker than a WLED one. The four shipped matrix configurations set
 that does not gets a warning at validation naming both curves. The other way
 round, `gamma_correct: 1.0` on `wled_fx` with the driver left on CIE1931, is a
 reasonable look and is not WLED's.
+
+**A hub75 panel in an LVGL build** gets RGB565 (see the quick start), and the
+quantisation happens after this stage: red and blue keep five bits, green six.
+With gamma 2.2 that folds every canvas value below 53 (38 for green) into
+black, where the 24 bit path still sends 1 to 7 and the panel shows faint
+embers; slow fades and the particle fire lose their tails. For that build the
+other ordering is the better one: `gamma_correct: 1.0` on `wled_fx` and the
+driver's CIE1931 left on, so the 32 levels are spent on linear values and the
+curve runs on the widened 8 bit value inside the driver.
 
 **A light.** ESPHome owns the output stage of a light, its `gamma_correct`
 defaults to 2.8, and it corrects *after* its own brightness scaling where WLED
@@ -967,9 +993,40 @@ so rather than taking the last one.
 
 The flash cost, ESPHome 2026.8.2:
 
-FLASH_TABLE_PLACEHOLDER
+Image size in bytes, ESPHome 2026.8.2, `esphome compile` of each example:
 
-RAM is unchanged by the setting.
+| Configuration | v0.4.1 | v0.5.0 `optimize: size` | v0.5.0 `optimize: speed` | speed costs |
+|---|---|---|---|---|
+| `examples/m1-hub75.yaml` | 883,027 | 882,567 | 894,643 | **+12,076** |
+| `examples/m1-hub75-audio.yaml` | 937,107 | 936,707 | 948,567 | **+11,860** |
+| `examples/strip-esp32.yaml` | 888,287 | 888,267 | 911,475 | **+23,208** |
+| `examples/strip-esp32-arduino.yaml` | 975,659 | 975,451 | 998,587 | **+23,136** |
+| `hardware-test/m1-test.yaml` | 1,036,315 | 1,036,215 | 1,069,655 | **+33,440** |
+| `hardware-test/m1-test-audio.yaml` | 1,096,123 | 1,095,975 | 1,132,335 | **+36,360** |
+| `hardware-test/matrix-test.yaml` | 1,024,251 | 1,023,459 | 1,056,331 | **+32,872** |
+| `hardware-test/strip-test.yaml` | 977,919 | 977,783 | 1,004,163 | **+26,380** |
+
+`optimize: size` lands within a few hundred bytes of v0.4.1 on every one
+of them, and slightly under it, because the two 2D pixel accessors moved
+into a header and stopped being emitted as functions. So the column to read
+is the last one: speed costs 12 KB on a matrix build that compiles only the
+64 effects a matrix offers, and up to 36 KB on a build carrying all 223.
+
+Statically allocated RAM, bytes:
+
+| Configuration | v0.4.1 | v0.5.0 `optimize: size` | v0.5.0 `optimize: speed` |
+|---|---|---|---|
+| `examples/m1-hub75.yaml` | 126,411 | 126,691 | 126,691 |
+| `examples/m1-hub75-audio.yaml` | 135,331 | 135,603 | 135,603 |
+| `examples/strip-esp32.yaml` | 126,115 | 126,155 | 126,147 |
+| `examples/strip-esp32-arduino.yaml` | 126,883 | 126,907 | 126,899 |
+| `hardware-test/m1-test.yaml` | 129,959 | 130,303 | 130,303 |
+| `hardware-test/m1-test-audio.yaml` | 140,239 | 140,591 | 140,591 |
+| `hardware-test/matrix-test.yaml` | 129,619 | 129,707 | 129,707 |
+| `hardware-test/strip-test.yaml` | 129,619 | 129,643 | 129,635 |
+
+The setting does not move RAM. The few hundred bytes v0.5.0 adds are the
+new lookup table and the cached geometry, not the optimisation level.
 
 ### `canvas_memory:`
 

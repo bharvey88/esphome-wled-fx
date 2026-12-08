@@ -1,7 +1,9 @@
 # Named controls: the YAML shape, for review
 
-This is the `named-controls` branch asking for a decision on the schema before
-anything lands on `main`. Nothing here is merged, tagged or released.
+This started as the `named-controls` branch asking for a decision on the
+schema before anything landed on `main`. Decision, 2026-12-08: finish it and
+merge it with the answers below as written; the open questions at the end stay
+open for a later change, and none of them blocks the YAML shape here.
 
 The problem it answers: at runtime the component exposes eight generic
 entities, Speed, Intensity, Custom 1 to 3 and Check 1 to 3, plus a text sensor
@@ -15,8 +17,8 @@ So: when a configuration **pins one effect**, `controls: true` builds one
 entity per control that effect actually uses, with WLED's own names, and
 nothing called Custom 1 or Check 1.
 
-Read the three examples, the entity lists and the errors, then tell me which
-of the open questions at the end you want changed.
+The three examples, the entity lists and the errors follow, then what each open
+question was answered with.
 
 ## The YAML
 
@@ -407,7 +409,8 @@ moved the control. Off by default, one byte of storage, nothing per frame.
 
 ## Open questions
 
-These are the ones I would like an answer on before this merges.
+These shipped with the answer each one describes. Any of them can still change
+in a later release.
 
 1. **Addressing a control by slot.** `custom1:` and `check2:` are what you
    write to adjust or omit one, which is the same key the rest of the schema

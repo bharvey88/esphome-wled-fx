@@ -9,6 +9,8 @@
 
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
+#include "esphome/core/macros.h"
+#include "esphome/core/version.h"
 
 #include <esp_timer.h>
 
@@ -98,11 +100,24 @@ void WledFxAudioSource::setup() {
    * the ring buffer. write() drops the oldest bytes on overflow, which is the
    * right thing for an analysis that only cares about recent audio. */
   ring_buffer::RingBuffer *ring_buffer = this->ring_buffer_.get();
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 11, 0)
+  /* 2026.11.0 hands callbacks a view of the microphone's own buffer. A
+   * callback that still takes the old `const std::vector<uint8_t> &` is
+   * wrapped by ESPHome in a shim that copies every block into a new vector
+   * first, which is a heap allocation in internal RAM about sixty times a
+   * second for as long as the microphone runs. See docs/MEMORY.md. */
+  this->microphone_source_->add_data_callback([this, ring_buffer](const microphone::AudioCapture &capture) {
+    const size_t written = ring_buffer->write((void *) capture.data.data(), capture.data.size());
+    if (written < capture.data.size())
+      this->overflow_count_++;
+  });
+#else
   this->microphone_source_->add_data_callback([this, ring_buffer](const std::vector<uint8_t> &data) {
     const size_t written = ring_buffer->write((void *) data.data(), data.size());
     if (written < data.size())
       this->overflow_count_++;
   });
+#endif
 
   if (!this->task_.create(WledFxAudioSource::fft_task_entry, "wled_fx_fft", FFT_TASK_STACK_SIZE, (void *) this,
                           FFT_TASK_PRIORITY, this->task_in_psram_)) {

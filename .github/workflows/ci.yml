@@ -254,3 +254,78 @@ jobs:
 
       - name: Compile
         run: esphome compile examples/${{ matrix.config }}
+
+  # docs/effect-costs.json and docs/EFFECT-COSTS.md: what each effect costs in
+  # flash, read from the linker map and the object files of one ESP32-S3 build
+  # by tools/effect_costs.py. The same sources and the same ESPHome give the
+  # same bytes on any machine, so this fails when the committed table no longer
+  # matches the code. ESPHome is pinned to the version the table names, because
+  # a newer compiler moves every number without any change here; regenerating
+  # the table with a newer one moves the pin with it.
+  #
+  # The host bench times are not compared: a shared runner's microseconds
+  # change from run to run. They are uploaded with a regenerated table instead.
+  effect-costs:
+    name: Effect cost table
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        id: python
+        with:
+          python-version: "3.13"
+
+      - name: Install ESPHome at the version the table was measured with
+        run: |
+          version=$(python3 -c "import json; print(json.load(open('docs/effect-costs.json'))['flash_build']['esphome'])")
+          echo "docs/effect-costs.json was written with ESPHome $version"
+          pip install "esphome==$version" pyelftools
+
+      - name: Cache the build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/esphome
+            ~/.platformio
+            ~/.espressif
+            tools/effect_costs/.esphome
+          key: effect-costs-py${{ steps.python.outputs.python-version }}-${{ hashFiles('docs/effect-costs.json', 'tools/effect_costs/*.yaml') }}
+          restore-keys: effect-costs-py${{ steps.python.outputs.python-version }}-
+
+      - name: Compile all 223 effects for an ESP32-S3 matrix
+        run: esphome compile tools/effect_costs/matrix-s3.yaml
+
+      - name: Attribute the flash to each effect
+        run: |
+          python tools/effect_costs.py flash \
+            --build tools/effect_costs/.esphome/build/wfx-costs-s3 \
+            --out "$RUNNER_TEMP/flash.json"
+
+      - name: The committed table matches this build
+        run: python tools/effect_costs.py check --flash "$RUNNER_TEMP/flash.json"
+
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+
+      - name: Host microseconds a frame at 64x64 and 128x64
+        run: |
+          cmake -S tools/sim -B tools/sim/build -G Ninja
+          cmake --build tools/sim/build --target wled_fx_bench
+          python tools/effect_costs.py bench --binary tools/sim/build/wled_fx_bench \
+            --machine "GitHub ubuntu-latest runner" --out "$RUNNER_TEMP/bench.json"
+          mkdir -p "$RUNNER_TEMP/table"
+          cp docs/effect-costs.json "$RUNNER_TEMP/table/"
+          python tools/effect_costs.py write --flash "$RUNNER_TEMP/flash.json" --bench "$RUNNER_TEMP/bench.json" \
+            --json "$RUNNER_TEMP/table/effect-costs.json" --md "$RUNNER_TEMP/table/EFFECT-COSTS.md"
+
+      - name: Upload this run's numbers
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: effect-costs
+          path: |
+            ${{ runner.temp }}/flash.json
+            ${{ runner.temp }}/bench.json
+            ${{ runner.temp }}/table
+          retention-days: 14

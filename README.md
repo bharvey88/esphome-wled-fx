@@ -1262,6 +1262,13 @@ controls off does not follow you into the next effect, that `custom3` is five
 bits everywhere, and that every effect's control labels parse to something
 readable that fits in a Home Assistant state.
 
+And `wled_fx_alloc_test`. Every simulator run counts the heap allocations each
+frame makes and fails an effect that allocates after its first frame; this
+proves that count is real with a self-test whose answers are known in advance,
+and checks that an effect change allocates only when the new effect needs a
+bigger scratch block. [docs/MEMORY.md](docs/MEMORY.md) lists everything the
+component does allocate, where it lands and when.
+
 ## Contributing an effect
 
 Read `PORTING.md`. It has the exact transform table, the file conventions, how the

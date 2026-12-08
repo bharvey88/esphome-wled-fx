@@ -1069,6 +1069,29 @@ Nothing pauses LVGL, so `lvgl.pause` / `lvgl.resume` in `on_start` /
 `on_stop` are not needed and would stop the layer being seen at all.
 `examples/m1-hub75-lvgl-layer.yaml` is a full configuration.
 
+What it costs, measured on an ESP32-S3 with ESPHome 2026.11.1, a 128x64
+HUB75 panel and one LVGL page with a label (the example's configuration):
+
+| build | flash | static RAM |
+|---|---:|---:|
+| LVGL page, no wled_fx | 931,555 | 108,895 |
+| wled_fx through `display_id`, same page | 1,028,023 | 110,295 |
+| wled_fx as a layer on the page | 1,034,719 | 110,335 |
+
+So the layer costs 6,696 bytes of flash and 40 bytes of static RAM over the
+display front end, most of it LVGL's own canvas and image widgets, which a
+configuration without a layer leaves out. At run time a 128x64 layer holds
+the engine's 32 bit canvas (32 KB, `canvas_memory` decides where) and the
+LVGL canvas's RGB565 buffer (16 KB, from LVGL's allocator), and no frame
+buffer of its own.
+
+On the panel, the conversion into the LVGL canvas took about 0.9 ms a frame
+at 128x64, and LVGL redrew the panel once per frame. The effect's own render
+sets the rest: Plasma Ball renders in about 22.5 ms at 128x64, so it held 20.4
+frames a second against the 33 ms interval, and Crazy Bees held 30.3. On a
+page that is not showing, and while the layer is stopped, both counts fell to
+0 and the loop time from 50 ms to 12 to 17 ms.
+
 ## Performance
 
 The frame gate targets WLED's own 23 ms, about 43 fps. Whether an effect

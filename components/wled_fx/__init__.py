@@ -10,6 +10,36 @@ import logging
 from pathlib import Path
 import re
 
+from esphome.const import __version__ as ESPHOME_VERSION
+
+
+def _version_tuple(text):
+    """2026.3.0, 2026.3.0b1 and 2026.3.0-dev all read as (2026, 3, 0)."""
+    match = re.match(r"(\d+)\.(\d+)\.(\d+)", text)
+    return tuple(int(part) for part in match.groups()) if match else (0, 0, 0)
+
+
+# The oldest ESPHome each part builds on, found by compiling the examples on
+# each release; .github/workflows/esphome-versions.yml keeps them true and
+# README "ESPHome versions" says what moves them. Older releases are refused
+# here, before the imports and decorators below reach a keyword or a module
+# they do not have and fail with an error that does not say why.
+MIN_ESPHOME = (2026, 3, 0)
+MIN_ESPHOME_AUDIO = (2026, 5, 0)
+MIN_ESPHOME_LVGL = (2026, 5, 0)
+
+
+def _version_text(version):
+    return ".".join(str(part) for part in version)
+
+
+if _version_tuple(ESPHOME_VERSION) < MIN_ESPHOME:
+    raise ImportError(
+        f"wled_fx needs ESPHome {_version_text(MIN_ESPHOME)} or newer, and this "
+        f"is ESPHome {ESPHOME_VERSION}. Update ESPHome, or pin an older "
+        "wled_fx; README \"ESPHome versions\" has the window."
+    )
+
 from esphome import automation
 import esphome.codegen as cg
 # Aliased, every one of them: this package has subpackages called number,
@@ -73,6 +103,27 @@ from .effect_index import (
 
 _LOGGER = logging.getLogger(__name__)
 
+
+def _needs_esphome(minimum, what):
+    """A validator that refuses a block this ESPHome is too old to build.
+
+    It goes first in the block's schema, so an older release gets this rather
+    than a compile error about a header it does not have, or an ImportError
+    from the lvgl package.
+    """
+
+    def validator(value):
+        if _version_tuple(ESPHOME_VERSION) < minimum:
+            raise cv.Invalid(
+                f"{what} needs ESPHome {_version_text(minimum)} or newer, and "
+                f"this is ESPHome {ESPHOME_VERSION}. The display and light "
+                f"front ends build from {_version_text(MIN_ESPHOME)}."
+            )
+        return value
+
+    return validator
+
+
 CODEOWNERS = ["@bharvey88"]
 DOMAIN = "wled_fx"
 MULTI_CONF = True
@@ -111,6 +162,8 @@ CONF_OPTIMIZE = "optimize"
 CONF_CANVAS_MEMORY = "canvas_memory"
 CONF_LOOP_INTERVAL = "loop_interval"
 CONF_OUTPUT_FORMAT = "output_format"
+CONF_DITHER = "dither"
+CONF_MAX_POWER = "max_power"
 CONF_AUTOSTART = "autostart"
 CONF_ON_START = "on_start"
 CONF_ON_STOP = "on_stop"
@@ -133,6 +186,16 @@ CUSTOM_PALETTE_NAMES = ["Team", "Team 2", "Team 3", "Team 4"]
 CUSTOM_PALETTE_ID_BASE = 200
 # WLED reads at most 18 stops from a palette file.
 CUSTOM_PALETTE_MAX_COLORS = 18
+CONF_SKIP_LATE_FRAMES = "skip_late_frames"
+CONF_RENDER_LIMIT = "render_limit"
+CONF_RENDER_LIMIT_FRAMES = "render_limit_frames"
+CONF_DIVISOR = "divisor"
+CONF_DURATION = "duration"
+CONF_FADE_IN = "fade_in"
+CONF_FADE_OUT = "fade_out"
+CONF_UNTIL_DARK = "until_dark"
+CONF_ON_DONE = "on_done"
+CONF_TRANSITION = "transition"
 
 # update_interval: never is stored as uint32_t max.
 UPDATE_INTERVAL_NEVER = 4294967295
@@ -163,6 +226,16 @@ DEFAULT_OUTPUT_GAMMA = 2.2
 # raises it. `never` leaves ESPHome's own setting alone.
 LOOP_INTERVAL_AUTO_DIVISOR = 3
 LOOP_INTERVAL_FLOOR_MS = 4
+
+# --- frame pacing ------------------------------------------------------------
+#
+# The runaway guard is off unless a configuration sets `render_limit`. A device
+# frame at 128x64 is up to 53 ms for the effects Game Day carries (Distortion
+# Waves, docs/effect-costs.json), and the 1D effects a matrix can opt into are
+# slower still, so any limit that catches a runaway also swaps out effects that
+# are merely heavy on a big canvas. Five frames in a row by default, so one slow
+# first frame (a particle system being allocated) never trips it.
+RENDER_LIMIT_FRAMES_DEFAULT = 5
 
 # Where somebody who installed this with external_components can actually read
 # the effect and palette lists. A bare "see README.md" means nothing to them.
@@ -201,6 +274,11 @@ SetColorAction = wled_fx_ns.class_("SetColorAction", automation.Action)
 SetCustomPaletteAction = wled_fx_ns.class_("SetCustomPaletteAction", automation.Action)
 StartAction = wled_fx_ns.class_("StartAction", automation.Action)
 StopAction = wled_fx_ns.class_("StopAction", automation.Action)
+SetThrottleAction = wled_fx_ns.class_("SetThrottleAction", automation.Action)
+PlayOnceAction = wled_fx_ns.class_("PlayOnceAction", automation.Action)
+OneShotDoneTrigger = wled_fx_ns.class_(
+    "OneShotDoneTrigger", automation.Trigger.template()
+)
 StartTrigger = wled_fx_ns.class_("StartTrigger", automation.Trigger.template())
 StopTrigger = wled_fx_ns.class_("StopTrigger", automation.Trigger.template())
 ControlSlider = wled_fx_ns.enum("ControlSlider", is_class=True)
@@ -450,6 +528,9 @@ CONTROL_SCHEMA = {
     cv.Optional(CONF_CHECK2): cv.boolean,
     cv.Optional(CONF_CHECK3): cv.boolean,
     cv.Optional(CONF_TEXT): cv.string,
+    # A crossfade between effects, in milliseconds. 0, the default, cuts, and
+    # allocates nothing; above 0 a second canvas is allocated once at setup.
+    cv.Optional(CONF_TRANSITION): cv.positive_time_period_milliseconds,
 }
 
 # The same keys as plain strings, for the checks that look inside a validated
@@ -466,7 +547,59 @@ _CONTROL_KEYS = (
     CONF_CHECK2,
     CONF_CHECK3,
     CONF_TEXT,
+    CONF_TRANSITION,
 )
+
+# --- frame pacing ------------------------------------------------------------
+#
+# The same three keys on a display entry, an LVGL layer and the light effect.
+# No defaults, so a bare `wled_fx:` stub never carries one it would have to
+# reject, and so leaving them all out is exactly the old frame gate.
+PACING_SCHEMA = {
+    cv.Optional(CONF_SKIP_LATE_FRAMES): cv.boolean,
+    cv.Optional(CONF_RENDER_LIMIT): cv.Any(
+        cv.one_of("never", lower=True),
+        cv.All(
+            cv.positive_time_period_milliseconds,
+            cv.Range(
+                min=cv.TimePeriod(milliseconds=1), max=cv.TimePeriod(seconds=10)
+            ),
+        ),
+    ),
+    cv.Optional(CONF_RENDER_LIMIT_FRAMES): cv.int_range(min=1, max=100),
+}
+_PACING_KEYS = (CONF_SKIP_LATE_FRAMES, CONF_RENDER_LIMIT, CONF_RENDER_LIMIT_FRAMES)
+
+
+def _render_limit_ms(config) -> int:
+    """The runaway guard's limit in milliseconds, or 0 when it is off."""
+    value = config.get(CONF_RENDER_LIMIT, "never")
+    return 0 if value == "never" else int(value.total_milliseconds)
+
+
+def _validate_pacing(config):
+    if CONF_RENDER_LIMIT_FRAMES in config and _render_limit_ms(config) == 0:
+        raise cv.Invalid(
+            f"'{CONF_RENDER_LIMIT_FRAMES}' only counts frames over "
+            f"'{CONF_RENDER_LIMIT}', which is not set, so the runaway guard is "
+            f"off. Set '{CONF_RENDER_LIMIT}' (60ms is a starting point) or "
+            "remove this.",
+            path=[CONF_RENDER_LIMIT_FRAMES],
+        )
+    return config
+
+
+async def pacing_to_code(var, config):
+    if config.get(CONF_SKIP_LATE_FRAMES, False):
+        cg.add(var.set_skip_late_frames(True))
+    if (limit := _render_limit_ms(config)) > 0:
+        cg.add(
+            var.set_render_limit(
+                limit,
+                config.get(CONF_RENDER_LIMIT_FRAMES, RENDER_LIMIT_FRAMES_DEFAULT),
+            )
+        )
+
 
 # --- named controls ----------------------------------------------------------
 #
@@ -784,6 +917,7 @@ AGC_MODES = {"off": 0, "normal": 1, "vivid": 2, "lazy": 3}
 FFT_SCALING_MODES = {"none": 0, "log": 1, "linear": 2, "sqrt": 3}
 
 AUDIO_SCHEMA = cv.All(
+    _needs_esphome(MIN_ESPHOME_AUDIO, "The audio source"),
     cv.Schema(
         {
             cv.GenerateID(CONF_AUDIO_ID): cv.declare_id(WledFxAudioSource),
@@ -885,6 +1019,7 @@ def _validate_layer(config):
 
 
 LVGL_LAYER_SCHEMA = cv.All(
+    _needs_esphome(MIN_ESPHOME_LVGL, "The LVGL layer"),
     cv.Schema(
         {
             cv.Optional(CONF_CANVAS_ID): _lvgl_canvas_id,
@@ -999,6 +1134,14 @@ _ENTRY_SCHEMA = cv.Schema(
         # default depends on the rest of the configuration: see
         # _output_format_for().
         cv.Optional(CONF_OUTPUT_FORMAT): cv.enum(OUTPUT_FORMATS, lower=True),
+        # No default: it depends on the output format, which is only known in
+        # _final_validate(). See _dither_for().
+        cv.Optional(CONF_DITHER): cv.boolean,
+        # A cap on the frame's drive as a share of full white, which a frame
+        # over it is scaled down to the way WLED's automatic brightness limiter
+        # does. No default, for the same reason as loop_interval; leaving it out
+        # is no cap.
+        cv.Optional(CONF_MAX_POWER): cv.percentage,
         # No default, for the same reason as loop_interval; to_code() treats
         # leaving it out as true, which is how the component always behaved.
         cv.Optional(CONF_AUTOSTART): cv.boolean,
@@ -1008,6 +1151,7 @@ _ENTRY_SCHEMA = cv.Schema(
         cv.Optional(CONF_ON_STOP): automation.validate_automation(
             {cv.GenerateID(automation.CONF_TRIGGER_ID): cv.declare_id(StopTrigger)}
         ),
+        **PACING_SCHEMA,
         **CONTROL_SCHEMA,
     }
 ).extend(cv.COMPONENT_SCHEMA)
@@ -1034,6 +1178,7 @@ def _reject_esp8266(config):
 
 def _validate_entry(config):
     _reject_esp8266(config)
+    _validate_pacing(config)
     if CONF_LVGL in config:
         if CONF_DISPLAY_ID in config:
             raise cv.Invalid(
@@ -1074,9 +1219,12 @@ def _validate_entry(config):
         CONF_CONTROLS,
         CONF_LOOP_INTERVAL,
         CONF_OUTPUT_FORMAT,
+        CONF_DITHER,
+        CONF_MAX_POWER,
         CONF_AUTOSTART,
         CONF_ON_START,
         CONF_ON_STOP,
+        *_PACING_KEYS,
         # Not CONF_OPTIMIZE, CONF_CANVAS_MEMORY or CONF_CUSTOM_PALETTES: each is
         # one setting for the whole build, and a bare `wled_fx:` entry beside a
         # light effect is exactly where somebody would put them.
@@ -1381,9 +1529,11 @@ def _final_validate(config):
                 path=[index, CONF_DISPLAY_ID],
             )
         _warn_on_double_gamma(entry, display_config)
+        output_format = _output_format_for(index, entry, display_config, full_config)
         CORE.data.setdefault(_OUTPUT_FORMAT_KEY, {})[str(entry[CONF_ID])] = (
-            _output_format_for(index, entry, display_config, full_config)
+            output_format
         )
+        _dither_for(index, entry, output_format)
     return config
 
 
@@ -1449,6 +1599,27 @@ def _output_format_for(index, entry, display_config, full_config) -> str:
             path=[index, CONF_OUTPUT_FORMAT],
         )
     return str(wanted)
+
+
+def _dither_for(index, entry, output_format: str) -> bool:
+    """Whether this front end dithers its RGB565 output.
+
+    On by default wherever the output is RGB565 (an LVGL layer, or a hub75
+    display in an LVGL build), because truncating to five bits turns every
+    value under one step into black and slow fades lose their tails. Off, and
+    not allowed on, for RGB888, which drops no bits and has nothing to dither.
+    """
+    wanted = entry.get(CONF_DITHER)
+    if output_format != "rgb565":
+        if wanted:
+            raise cv.Invalid(
+                f"'{CONF_DITHER}' only applies to RGB565 output, and this display "
+                "gets RGB888, which keeps all eight bits of every channel. Remove "
+                f"'{CONF_DITHER}', or set '{CONF_OUTPUT_FORMAT}: rgb565'.",
+                path=[index, CONF_DITHER],
+            )
+        return False
+    return True if wanted is None else bool(wanted)
 
 
 def _warn_on_double_gamma(entry, display_config):
@@ -1618,6 +1789,10 @@ async def apply_controls(var, config):
     if CONF_TEXT in config:
         cg.add(var.set_text_value(config[CONF_TEXT]))
     engine = var.engine()
+    # Only above 0: the default writes nothing, so a build without it is the
+    # build it always was.
+    if (transition := config.get(CONF_TRANSITION)) is not None and transition.total_milliseconds > 0:
+        cg.add(engine.set_transition_ms(transition.total_milliseconds))
     if CONF_SPEED in config:
         cg.add(engine.set_speed(config[CONF_SPEED]))
     if CONF_INTENSITY in config:
@@ -1736,11 +1911,17 @@ async def to_code(config):
                 )
             )
         cg.add(var.set_gamma(entry.get(CONF_GAMMA_CORRECT, DEFAULT_OUTPUT_GAMMA)))
+        # An LVGL layer always writes RGB565.
+        output_format = "rgb565"
         if layer is None:
             output_format = CORE.data.get(_OUTPUT_FORMAT_KEY, {}).get(
                 str(entry[CONF_ID]), "rgb888"
             )
             cg.add(var.set_output_format(OUTPUT_FORMATS[output_format]))
+        if _dither_for(None, entry, output_format):
+            cg.add(var.set_dither(True))
+        if entry.get(CONF_MAX_POWER, 1.0) < 1.0:
+            cg.add(var.set_max_power(entry[CONF_MAX_POWER]))
         # A display is a matrix, so this front end is always a 2D output.
         cg.add(var.set_layout_2d(True))
         cg.add(
@@ -1752,6 +1933,7 @@ async def to_code(config):
         )
         cg.add(var.set_frame_interval(frame_interval))
         cg.add(var.set_loop_interval(_loop_interval_ms(entry, frame_interval)))
+        await pacing_to_code(var, entry)
         await apply_controls(var, entry)
         await controls_to_code(var, entry.get(CONF_CONTROLS) or {})
 
@@ -1787,6 +1969,7 @@ LIGHT_EFFECT_SCHEMA = cv.Schema(
             CONF_UPDATE_INTERVAL, default=FRAMETIME
         ): cv.positive_time_period_milliseconds,
         cv.Optional(CONF_CONTROLS): _controls_option,
+        **PACING_SCHEMA,
         **CONTROL_SCHEMA,
     }
 )
@@ -1806,6 +1989,7 @@ def _light_effect_is_2d(config) -> bool:
 def _validate_light_effect(config):
     """Rejects an effect the light's own geometry cannot run."""
     _reject_esp8266(config)
+    _validate_pacing(config)
     two_dimensional = _light_effect_is_2d(config)
     include_1d = config.get(CONF_INCLUDE_1D_EFFECTS, False)
     if include_1d and not two_dimensional:
@@ -1987,6 +2171,92 @@ async def set_custom_palette_action_to_code(config, action_id, template_arg, arg
     return var
 
 
+@automation.register_action(
+    "wled_fx.set_throttle",
+    SetThrottleAction,
+    _PARENT_SCHEMA.extend(
+        {cv.Required(CONF_DIVISOR): cv.templatable(cv.int_range(min=1, max=255))}
+    ),
+    synchronous=True,
+)
+async def set_throttle_action_to_code(config, action_id, template_arg, args):
+    var = cg.new_Pvariable(action_id, template_arg)
+    await cg.register_parented(var, config[CONF_ID])
+    cg.add(var.set_divisor(await cg.templatable(config[CONF_DIVISOR], args, cg.int_)))
+    return var
+
+
+# --- one-shot playback -------------------------------------------------------
+#
+# A few seconds of one effect, then back to what ran before. The rules are on
+# Engine::play_once() and WledFxController::play_once(); this is the YAML for
+# them. Every control is optional and left at the effect's own default when it
+# is not given, which is the point: a one-shot does not inherit the controls
+# pinned for the effect it interrupts.
+
+_TIME = cv.templatable(cv.positive_time_period_milliseconds)
+
+PLAY_ONCE_SCHEMA = _PARENT_SCHEMA.extend(
+    {
+        cv.Required(CONF_EFFECT): cv.templatable(_known_effect),
+        cv.Required(CONF_DURATION): _TIME,
+        cv.Optional(CONF_FADE_IN): _TIME,
+        cv.Optional(CONF_FADE_OUT): _TIME,
+        cv.Optional(CONF_UNTIL_DARK): cv.templatable(cv.boolean),
+        cv.Optional(CONF_PALETTE): cv.templatable(_known_palette),
+        **{
+            cv.Optional(key): cv.templatable(
+                cv.int_range(min=0, max=31 if key == CONF_CUSTOM3 else 255)
+            )
+            for key in SLIDERS
+        },
+        **{cv.Optional(key): cv.templatable(cv.boolean) for key in CHECKS},
+        cv.Optional(CONF_ON_DONE): automation.validate_automation(
+            {
+                cv.GenerateID(automation.CONF_TRIGGER_ID): cv.declare_id(
+                    OneShotDoneTrigger
+                )
+            }
+        ),
+    }
+)
+
+
+@automation.register_action(
+    "wled_fx.play_once", PlayOnceAction, PLAY_ONCE_SCHEMA, synchronous=True
+)
+async def play_once_action_to_code(config, action_id, template_arg, args):
+    var = cg.new_Pvariable(action_id, template_arg)
+    await cg.register_parented(var, config[CONF_ID])
+    # A literal name goes in as the literal, so the action builds no string.
+    if cg.is_template(config[CONF_EFFECT]):
+        cg.add(var.set_effect(await cg.templatable(config[CONF_EFFECT], args, cg.std_string)))
+    else:
+        cg.add(var.set_effect_name(config[CONF_EFFECT]))
+    if (palette := config.get(CONF_PALETTE)) is not None:
+        if cg.is_template(palette):
+            cg.add(var.set_palette(await cg.templatable(palette, args, cg.std_string)))
+        else:
+            cg.add(var.set_palette_name(palette))
+    cg.add(var.set_duration(await cg.templatable(config[CONF_DURATION], args, cg.uint32)))
+    for key, setter in ((CONF_FADE_IN, var.set_fade_in), (CONF_FADE_OUT, var.set_fade_out)):
+        if key in config:
+            cg.add(setter(await cg.templatable(config[key], args, cg.uint32)))
+    if CONF_UNTIL_DARK in config:
+        cg.add(var.set_until_dark(await cg.templatable(config[CONF_UNTIL_DARK], args, cg.bool_)))
+    for key in SLIDERS:
+        if key in config:
+            cg.add(getattr(var, f"set_{key}")(await cg.templatable(config[key], args, cg.int_)))
+    for key in CHECKS:
+        if key in config:
+            cg.add(getattr(var, f"set_{key}")(await cg.templatable(config[key], args, cg.bool_)))
+    for conf in config.get(CONF_ON_DONE, []):
+        trigger = cg.new_Pvariable(conf[automation.CONF_TRIGGER_ID])
+        cg.add(var.set_done_trigger(trigger))
+        await automation.build_automation(trigger, [], conf)
+    return var
+
+
 # A display front end only: a light effect is started and stopped by its light.
 _DISPLAY_PARENT_SCHEMA = automation.maybe_simple_id(
     {cv.GenerateID(): cv.use_id(WledFxDisplay)}
@@ -2023,6 +2293,7 @@ async def wled_fx_light_effect_to_code(config, effect_id):
     cg.add(var.set_layout_2d(_light_effect_is_2d(config)))
     cg.add(var.set_include_1d_effects(config[CONF_INCLUDE_1D_EFFECTS]))
     cg.add(var.set_frame_interval(config[CONF_UPDATE_INTERVAL]))
+    await pacing_to_code(var, config)
     await apply_controls(var, config)
     await controls_to_code(var, config.get(CONF_CONTROLS) or {})
     return var

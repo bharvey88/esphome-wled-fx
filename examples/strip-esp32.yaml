@@ -55,6 +55,8 @@ light:
           name: WLED FX
           effect: Pride 2015
           update_interval: 23ms
+          # Fades to the next effect over half a second instead of cutting.
+          transition: 500ms
       - wled_fx:
           name: WLED Fire
           effect: Fire 2012
@@ -65,3 +67,17 @@ select:
     wled_fx_id: strip_fx
     type: effect
     name: Strip effect
+
+# A one-shot on a light effect plays while that effect is the light's running
+# effect, and is refused otherwise: the light decides what runs.
+button:
+  - platform: template
+    name: Strip flash
+    on_press:
+      - wled_fx.play_once:
+          id: strip_fx
+          effect: Fireworks
+          duration: 3s
+          fade_out: 1s
+          on_done:
+            - logger.log: "Back to the strip's own effect"

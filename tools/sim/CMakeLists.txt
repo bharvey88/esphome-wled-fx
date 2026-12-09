@@ -56,6 +56,11 @@ string(APPEND GROUP_DECLS "extern const EffectGroup EFFECT_GROUP_ALLOC_PROBE;\n"
 string(APPEND GROUP_REFS ", &EFFECT_GROUP_ALLOC_PROBE")
 math(EXPR GROUP_COUNT "${GROUP_COUNT} + 1")
 configure_file(groups_generated.cpp.in ${CMAKE_CURRENT_BINARY_DIR}/groups_alloc_test.cpp @ONLY)
+# The pacing test's probe, whose frames take as long as the test says, the same way.
+set(GROUP_DECLS "${REAL_GROUP_DECLS}extern const EffectGroup EFFECT_GROUP_PACING_PROBE;\n")
+set(GROUP_REFS "${REAL_GROUP_REFS}, &EFFECT_GROUP_PACING_PROBE")
+math(EXPR GROUP_COUNT "${REAL_GROUP_COUNT} + 1")
+configure_file(groups_generated.cpp.in ${CMAKE_CURRENT_BINARY_DIR}/groups_pacing_test.cpp @ONLY)
 set(GROUP_DECLS "${REAL_GROUP_DECLS}")
 set(GROUP_REFS "${REAL_GROUP_REFS}")
 set(GROUP_COUNT ${REAL_GROUP_COUNT})
@@ -262,3 +267,86 @@ target_include_directories(wled_fx_render
     PRIVATE ${ENGINE_DIR})
 target_compile_options(wled_fx_render PRIVATE -Wall -Wextra -Wno-unused-parameter)
 set_target_properties(wled_fx_render PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+# Frame pacing on the display front end: skip_late_frames, the runaway guard,
+# the throttle and the skipped frame count, against a simulated clock that a
+# probe effect moves on by however long the test says its frame takes. See
+# tools/sim/pacing_test.cpp.
+add_executable(wled_fx_pacing_test
+    pacing_test.cpp
+    alloc_count.cpp
+    ${ENGINE_DIR}/wled_fx.cpp
+    ${CMAKE_CURRENT_BINARY_DIR}/groups_pacing_test.cpp
+    ${ENGINE_SOURCES}
+)
+target_compile_definitions(wled_fx_pacing_test PRIVATE WLED_FX_HOST_BUILD WLED_FX_ALL_EFFECTS USE_DISPLAY)
+target_include_directories(wled_fx_pacing_test PRIVATE ${ENGINE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/esphome_stub)
+target_compile_options(wled_fx_pacing_test PRIVATE -Wall -Wextra -Wno-unused-parameter)
+target_link_options(wled_fx_pacing_test PRIVATE ${ALLOC_COUNT_LINK_OPTIONS})
+
+if(WLED_FX_SANITIZE)
+    target_compile_options(wled_fx_pacing_test PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer -g)
+    target_link_options(wled_fx_pacing_test PRIVATE -fsanitize=address,undefined)
+endif()
+
+# One-shot playback (WledFxController::play_once()) on the display front end,
+# built like the lifecycle test above: frame 129 of a 3 s one-shot at 43 fps,
+# the state that comes back, a second call, the fades, until_dark against probe
+# effects of its own (in the probe slot of the allocation test's group table),
+# and no allocation across 50 one-shots.
+add_executable(wled_fx_one_shot_test
+    one_shot_test.cpp
+    alloc_count.cpp
+    ${ENGINE_DIR}/wled_fx.cpp
+    ${CMAKE_CURRENT_BINARY_DIR}/groups_alloc_test.cpp
+    ${ENGINE_SOURCES}
+)
+target_compile_definitions(wled_fx_one_shot_test PRIVATE WLED_FX_HOST_BUILD WLED_FX_ALL_EFFECTS USE_DISPLAY)
+target_include_directories(wled_fx_one_shot_test PRIVATE ${ENGINE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/esphome_stub)
+target_compile_options(wled_fx_one_shot_test PRIVATE -Wall -Wextra -Wno-unused-parameter)
+target_link_options(wled_fx_one_shot_test PRIVATE ${ALLOC_COUNT_LINK_OPTIONS})
+
+if(WLED_FX_SANITIZE)
+    target_compile_options(wled_fx_one_shot_test PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer -g)
+    target_link_options(wled_fx_one_shot_test PRIVATE -fsanitize=address,undefined)
+endif()
+
+# Crossfades between effects (Engine::set_transition_ms()) through the display
+# front end, built like the one-shot test: the midpoint frame against the two
+# effects rendered alone, the ramp, RGB565, a change during a crossfade, no
+# allocation per crossfade, and the second canvas's size at large geometries.
+add_executable(wled_fx_crossfade_test
+    crossfade_test.cpp
+    alloc_count.cpp
+    ${ENGINE_DIR}/wled_fx.cpp
+    ${CMAKE_CURRENT_BINARY_DIR}/groups_generated.cpp
+    ${ENGINE_SOURCES}
+)
+target_compile_definitions(wled_fx_crossfade_test PRIVATE WLED_FX_HOST_BUILD WLED_FX_ALL_EFFECTS USE_DISPLAY)
+target_include_directories(wled_fx_crossfade_test PRIVATE ${ENGINE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/esphome_stub)
+target_compile_options(wled_fx_crossfade_test PRIVATE -Wall -Wextra -Wno-unused-parameter)
+target_link_options(wled_fx_crossfade_test PRIVATE ${ALLOC_COUNT_LINK_OPTIONS})
+
+if(WLED_FX_SANITIZE)
+    target_compile_options(wled_fx_crossfade_test PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer -g)
+    target_link_options(wled_fx_crossfade_test PRIVATE -fsanitize=address,undefined)
+endif()
+
+# The output stage (wf_output.h and the display front end's write_frame_()):
+# the ordered dither into RGB565, checked against a converter and a Bayer
+# matrix written out again in the test. Built like the lifecycle test, with
+# USE_DISPLAY against the stubs in esphome_stub/.
+add_executable(wled_fx_output_test
+    output_test.cpp
+    ${ENGINE_DIR}/wled_fx.cpp
+    ${CMAKE_CURRENT_BINARY_DIR}/groups_generated.cpp
+    ${ENGINE_SOURCES}
+)
+target_compile_definitions(wled_fx_output_test PRIVATE WLED_FX_HOST_BUILD WLED_FX_ALL_EFFECTS USE_DISPLAY)
+target_include_directories(wled_fx_output_test PRIVATE ${ENGINE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/esphome_stub)
+target_compile_options(wled_fx_output_test PRIVATE -Wall -Wextra -Wno-unused-parameter)
+
+if(WLED_FX_SANITIZE)
+    target_compile_options(wled_fx_output_test PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer -g)
+    target_link_options(wled_fx_output_test PRIVATE -fsanitize=address,undefined)
+endif()

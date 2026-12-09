@@ -490,6 +490,9 @@ on the light effect instead.
 | `optimize` | `speed`, `size` | `speed` | compile this component's own sources at -O2 rather than ESPHome's -Os. One setting for the whole build, so every entry has to agree. See [Performance](#performance) |
 | `canvas_memory` | `auto`, `internal`, `psram` | `auto` | where the canvas and the small per-frame buffers go. One setting for the whole build. See [Performance](#performance) |
 | `loop_interval` | time, `auto`, `never` | `auto` | the main loop interval to ask ESPHome for while the effect runs, so the frame deadline is not rounded up to the next tick. `auto` is a third of `update_interval`, floored at 4 ms, and never longer than what the firmware already has. Stopping puts the old interval back. See [Performance](#performance) |
+| `skip_late_frames` | bool | `false` | when a frame takes longer than the frame interval, drop the deadlines it ran over instead of rendering the next frame on the very next tick. See [Frame pacing](#frame-pacing) |
+| `render_limit` | time, `never` | `never` | the runaway guard: an effect whose render takes longer than this for `render_limit_frames` frames in a row is logged once and replaced by the first effect the output offers. See [Frame pacing](#frame-pacing) |
+| `render_limit_frames` | 1 to 100 | `5` | how many frames in a row over `render_limit` trip the guard. Needs `render_limit` |
 | `autostart` | bool | `true` | start rendering at boot. `false` keeps the loop parked until `wled_fx.start` or `api::start()`. See [Starting and stopping](#starting-and-stopping) |
 | `on_start` / `on_stop` | automation | none | run when the effect starts or stops; with `autostart: true`, `on_start` runs once from setup |
 | `output_format` | `rgb888`, `rgb565` | `rgb888`; `rgb565` with LVGL and hub75 | the pixel format handed to the display. `rgb888` is WLED's own 24 bit output. A build with LVGL and a hub75 display gets `rgb565`, because ESPHome's hub75 driver refuses anything else there; see [Quick start, HUB75 matrix](#quick-start-hub75-matrix) |
@@ -529,6 +532,8 @@ effects:
       include_1d_effects: true  # only on a matrix, see below
       update_interval: 23ms
       controls: true        # named controls for this pinned effect
+      skip_late_frames: true    # see Frame pacing
+      render_limit: 60ms
       # plus every control key from the table above
 ```
 
@@ -810,6 +815,11 @@ sensor:
     wled_fx_id: fx
     type: render_time  # or output_time
     name: Effect render time
+  # Frame deadlines that passed without a frame, counted since boot.
+  - platform: wled_fx
+    wled_fx_id: fx
+    type: skipped_frames
+    name: Skipped frames
 ```
 
 Colour 1 is also the master, as it is in WLED: its brightness scales the whole
@@ -822,8 +832,8 @@ light's own colour.
 Actions: `wled_fx.set_effect`, `wled_fx.next_effect`, `wled_fx.set_palette`,
 `wled_fx.set_text`, `wled_fx.set_speed`, `wled_fx.set_intensity`,
 `wled_fx.set_custom1` to `set_custom3`, `wled_fx.set_check1` to `set_check3`,
-`wled_fx.set_color`, and on a display front end `wled_fx.start` and
-`wled_fx.stop`.
+`wled_fx.set_color`, `wled_fx.set_throttle` (see [Frame pacing](#frame-pacing)),
+and on a display front end `wled_fx.start` and `wled_fx.stop`.
 
 ```yaml
 - wled_fx.set_color:
@@ -1226,6 +1236,57 @@ rendered tick overruns 16 ms on its own, and that takes a canvas of thousands of
 pixels. A 60 LED strip, or a 16x16 matrix on the light path, renders in
 microseconds and the alternating pattern the frame gate was designed around
 works exactly as intended.
+
+### Frame pacing
+
+Three settings and one action decide what happens when frames do not fit the
+interval. Leaving all of them out is the frame gate as it was before they
+existed.
+
+`skip_late_frames: true` drops the deadlines a slow frame ran over. Without
+it, a frame that takes 30 ms on a 23 ms interval is followed by the next one on
+the very next loop tick, so a slow effect renders back to back and leaves the
+rest of the firmware only the gaps between ticks. With it, the next frame waits
+for the next deadline that has not passed yet: that effect renders every 46 ms
+instead of every 30, and the loop gets 16 ms of every 46 to itself. An effect
+that fits the interval is not affected at all.
+
+`render_limit: 60ms` turns on the runaway guard. An effect whose render alone
+(not the output to the panel) takes longer than that for `render_limit_frames`
+frames in a row, 5 unless set, is logged once with its name and time and
+replaced by the first effect the output offers:
+
+```
+[W][wled_fx]: '<effect>' took 80 ms to render, over the 60 ms limit for 5 frames in a row, switching to 'Fireworks'
+```
+
+The effect select follows the switch. If the slow effect is itself the first
+one offered, there is nothing to switch to: it is logged once and keeps running.
+The guard is off unless set because what is slow depends on the canvas: on a
+128x64 Game Day panel the slowest of its 52 effects, Distortion Waves, averages
+53 ms to render, close enough to 60 that a busy loop could tip it over, and at
+256x64 it would roughly double. Set the limit from the `render_time` sensor on
+your own panel, with room to spare.
+
+`wled_fx.set_throttle` renders one frame every `divisor` intervals until it is
+set back to 1, for when something else needs the CPU for a while, a firmware
+update check or a burst of network traffic:
+
+```yaml
+- wled_fx.set_throttle:
+    id: fx
+    divisor: 2    # half the frame rate; 1 puts it back
+```
+
+Most effects are timed by the clock and keep their speed while throttled, only
+drawing fewer frames; the few that move one step a frame slow down with it.
+Throttled frames are not counted as skipped.
+
+`api::skipped_frames()` and the `skipped_frames` sensor count every frame
+deadline that passed without a frame since boot: the ones `skip_late_frames`
+drops, and the ones the frame gate has always dropped when the loop stalled for
+more than a whole interval. `api::set_throttle()` and `api::throttle()` are the
+action's C++ side.
 
 ### Measuring it
 

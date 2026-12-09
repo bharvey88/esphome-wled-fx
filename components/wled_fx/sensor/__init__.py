@@ -6,6 +6,7 @@ from esphome.const import (
     CONF_TYPE,
     ENTITY_CATEGORY_DIAGNOSTIC,
     STATE_CLASS_MEASUREMENT,
+    STATE_CLASS_TOTAL_INCREASING,
 )
 
 # ESPHome has no microsecond constant, and Home Assistant's "duration" device
@@ -25,9 +26,12 @@ WledFxSensorType = wled_fx_ns.enum("WledFxSensorType", is_class=True)
 TYPES = {
     "render_time": WledFxSensorType.WLED_FX_SENSOR_TYPE_RENDER_TIME,
     "output_time": WledFxSensorType.WLED_FX_SENSOR_TYPE_OUTPUT_TIME,
+    "skipped_frames": WledFxSensorType.WLED_FX_SENSOR_TYPE_SKIPPED_FRAMES,
 }
 
-CONFIG_SCHEMA = (
+_PARENT = {cv.GenerateID(CONF_WLED_FX_ID): cv.use_id(WledFxController)}
+
+_TIME_SCHEMA = (
     sensor.sensor_schema(
         WledFxSensor,
         unit_of_measurement=UNIT_MICROSECOND,
@@ -35,13 +39,31 @@ CONFIG_SCHEMA = (
         state_class=STATE_CLASS_MEASUREMENT,
         entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
     )
-    .extend(
-        {
-            cv.GenerateID(CONF_WLED_FX_ID): cv.use_id(WledFxController),
-            cv.Required(CONF_TYPE): cv.one_of(*TYPES, lower=True),
-        }
-    )
+    .extend(_PARENT)
     .extend(cv.polling_component_schema("5s"))
+)
+
+# A count since boot, so Home Assistant can graph the rate of it.
+_COUNT_SCHEMA = (
+    sensor.sensor_schema(
+        WledFxSensor,
+        unit_of_measurement="frames",
+        accuracy_decimals=0,
+        state_class=STATE_CLASS_TOTAL_INCREASING,
+        entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+    )
+    .extend(_PARENT)
+    .extend(cv.polling_component_schema("5s"))
+)
+
+CONFIG_SCHEMA = cv.typed_schema(
+    {
+        "render_time": _TIME_SCHEMA,
+        "output_time": _TIME_SCHEMA,
+        "skipped_frames": _COUNT_SCHEMA,
+    },
+    key=CONF_TYPE,
+    lower=True,
 )
 
 

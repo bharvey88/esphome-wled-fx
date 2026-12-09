@@ -132,6 +132,18 @@ template<typename... Ts> class SetCheckAction : public Action<Ts...>, public Par
   ControlCheck check_;
 };
 
+/* Renders one frame every `divisor` intervals until set back to 1. See
+ * WledFxController::set_throttle(). The value is clamped to 1 to 255, so a
+ * lambda that works one out cannot wrap it. */
+template<typename... Ts> class SetThrottleAction : public Action<Ts...>, public Parented<WledFxController> {
+ public:
+  TEMPLATABLE_VALUE(int, divisor)
+  void play(const Ts &...x) override {
+    const int d = this->divisor_.value(x...);
+    this->parent_->set_throttle(static_cast<uint8_t>(d < 1 ? 1 : (d > 255 ? 255 : d)));
+  }
+};
+
 #ifdef USE_DISPLAY
 /* The display front end's lifecycle: see WledFxDisplay::start() and stop(). A
  * light effect is started and stopped by its light, so these take a display

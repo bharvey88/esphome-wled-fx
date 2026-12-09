@@ -182,6 +182,7 @@ void WledFxLvgl::dump_config() {
                 static_cast<unsigned>(platform_internal_free()),
                 static_cast<unsigned>(platform_internal_largest_block()), this->current_effect_name().c_str(),
                 this->current_palette_name().c_str());
+  this->dump_pacing_();
 }
 
 }  // namespace wled_fx

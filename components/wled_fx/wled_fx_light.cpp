@@ -96,7 +96,9 @@ void WledFxLightEffect::apply(light::AddressableLight &it, const Color &current_
     }
   }
   it.schedule_show();
-  this->profile_frame_(now, render_end - render_start, micros() - render_end);
+  const uint32_t frame_end = micros();
+  this->profile_frame_(now, render_end - render_start, frame_end - render_end);
+  this->pace_frame_(render_end - render_start, frame_end - render_start, millis());
 }
 
 }  // namespace wled_fx

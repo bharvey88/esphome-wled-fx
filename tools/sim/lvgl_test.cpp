@@ -379,6 +379,33 @@ void test_pacing_and_allocations() {
   check(allocs == 0, "no allocation in a second of frames (" + std::to_string(allocs) + ")");
 }
 
+/* set_throttle(2) on a layer. 33 ms interval, 16 ms ticks: the deadlines run
+ * 0, 33, 66, ... and each is served by the first tick at or after it, under
+ * 16 ms late, so none is skipped. 990 ms of ticks (0 to 976) serve deadlines 0
+ * to 957, 30 frames. Throttle 2 makes it 66 ms: deadlines 0 to 924, served by
+ * the tick at 928, 15 frames. */
+void test_throttle() {
+  printf("throttle 2 halves a layer's frames\n");
+  for (const uint8_t divisor : {1, 2}) {
+    reset_world();
+    World &w = keep<World>(64, 32);
+    Rig &r = keep<Rig>(33);
+    r.fx.set_page(&w.page);
+    r.fx.set_dimensions(64, 32);
+    r.fx.set_effect_by_name("Solid");
+    fx::set_throttle(&r.fx, divisor);
+    r.fx.setup();
+    lv_obj_t *c = r.canvas();
+    const uint32_t inval = c->invalidations;
+    r.idle(990);
+    const uint32_t frames = c->invalidations - inval;
+    const uint32_t want = divisor == 1 ? 30 : 15;
+    check(frames == want, "throttle " + std::to_string(divisor) + ": " + std::to_string(want) + " frames in 990 ms (" +
+                              std::to_string(frames) + ")");
+    check(fx::skipped_frames(&r.fx) == 0, "and none skipped");
+  }
+}
+
 void test_refusals() {
   printf("configurations that cannot work fail setup()\n");
   reset_world();
@@ -421,6 +448,7 @@ int main() {
   test_hidden_and_inactive();
   test_stop_and_output_off();
   test_pacing_and_allocations();
+  test_throttle();
   test_refusals();
   printf("%d failure(s)\n", failures);
   return failures;

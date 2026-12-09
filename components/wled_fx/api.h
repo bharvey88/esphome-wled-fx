@@ -44,7 +44,8 @@
 // 2: start(), stop() and running() on a display front end, reset_control()
 //    and effect_uses_background_slot().
 // 3: the LVGL layer: Layer, canvas(), set_opacity(), set_max_brightness()
-//    and apply_z_order().
+//    and apply_z_order(). Frame pacing: set_throttle(), throttle() and
+//    skipped_frames().
 #define WLED_FX_API_LEVEL 3
 
 namespace esphome {
@@ -245,6 +246,23 @@ inline void reset_frame_clock(Controller *c) { c->reset_frame_clock(); }
 // Republishes every wled_fx entity, for code that changed the engine some
 // other way. The setters above already do it.
 inline void notify_state_change(Controller *c) { c->notify_state_change(); }
+
+/* --- frame pacing (level 3) ---------------------------------------------------
+ *
+ * set_throttle() renders one frame every `divisor` intervals, for a host about
+ * to do something heavy on the main loop, such as a TLS fetch, that wants the
+ * loop time back meanwhile. 1 (or 0) is the configured rate again. An
+ * effect timed by the clock keeps its speed and draws fewer frames; one that
+ * steps once a frame slows down with it. Takes effect from the next frame;
+ * the `wled_fx.set_throttle` action is the YAML side.
+ *
+ * skipped_frames() is every frame deadline since boot that passed without a
+ * frame: the loop fell a whole interval behind, or, with `skip_late_frames:
+ * true`, a frame that took longer than the interval dropped the deadlines
+ * that passed while it ran. A throttled frame is not a skipped one. */
+inline void set_throttle(Controller *c, uint8_t divisor) { c->set_throttle(divisor); }
+inline uint8_t throttle(const Controller *c) { return c->throttle(); }
+inline uint32_t skipped_frames(const Controller *c) { return c->skipped_frames(); }
 
 /* --- resetting a control ------------------------------------------------------ */
 

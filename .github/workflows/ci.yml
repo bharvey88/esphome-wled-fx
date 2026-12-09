@@ -102,8 +102,8 @@ jobs:
       # The LVGL layer against an LVGL 9 stub: the RGB565 words it writes into
       # the canvas buffer (checked against values worked out by hand), the row
       # stride, the canvas it makes on a page, under and over as child indices,
-      # opacity, and no render, no invalidate and no allocation while hidden,
-      # stopped or switched off.
+      # opacity, no render, no invalidate and no allocation while hidden,
+      # stopped or switched off, and a one-shot on a stopped and a hidden layer.
       - name: LVGL layer, conversion, z-order and the hidden and stopped cases
         run: tools/sim/build/wled_fx_lvgl_test
 

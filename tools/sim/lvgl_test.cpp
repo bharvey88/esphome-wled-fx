@@ -414,6 +414,47 @@ void test_refusals() {
 
 }  // namespace
 
+void test_one_shot() {
+  printf("a one-shot on a stopped layer, and on a hidden one\n");
+  reset_world();
+  World &w = keep<World>(64, 32);
+  Rig &r = keep<Rig>(33);
+  r.fx.set_page(&w.page);
+  r.fx.set_dimensions(16, 16);
+  r.fx.set_effect_by_name("DNA");
+  r.fx.set_color_slot(0, ORANGE);
+  r.fx.set_autostart(false);
+  r.fx.setup();
+  r.idle(100);
+  lv_obj_t *c = r.canvas();
+  check(!fx::running(&r.fx) && c->image_opa == LV_OPA_TRANSP, "parked from boot: transparent");
+
+  static int done = 0;
+  fx::OneShot shot = fx::one_shot("Solid", 500);
+  check(fx::play_once(&r.fx, shot, [](void *) { done++; }), "play_once on the stopped layer is accepted");
+  check(fx::running(&r.fx), "and starts it");
+  r.tick();
+  check(c->image_opa == LV_OPA_COVER && r.all(ORANGE_565, 16, 16),
+        "its first frame shows Solid in orange (RGB565 0xFC08, worked out at the top), fully opaque");
+  r.idle(600);
+  check(done == 1, "on_done once after 500 ms");
+  check(!fx::running(&r.fx) && c->image_opa == LV_OPA_TRANSP, "the layer is stopped and transparent again");
+  check(fx::current_effect_name(&r.fx) == "DNA", "with DNA back");
+
+  // Hidden, it draws nothing, but the one-shot keeps time and still ends.
+  fx::start(&r.fx);
+  r.idle(100);
+  lv_obj_add_flag(c, LV_OBJ_FLAG_HIDDEN);
+  const uint32_t inval = c->invalidations;
+  fx::play_once(&r.fx, fx::one_shot("Solid", 500), [](void *) { done++; });
+  r.idle(600);
+  check(c->invalidations == inval, "hidden: nothing drawn during it");
+  check(done == 2 && !fx::one_shot_active(&r.fx), "and it still ended on time");
+  check(fx::running(&r.fx) && fx::current_effect_name(&r.fx) == "DNA",
+        "the layer keeps running, as it was before, on DNA");
+  lv_obj_remove_flag(c, LV_OBJ_FLAG_HIDDEN);
+}
+
 int main() {
   test_page_layer_under();
   test_frame_matches_engine();
@@ -422,6 +463,7 @@ int main() {
   test_stop_and_output_off();
   test_pacing_and_allocations();
   test_refusals();
+  test_one_shot();
   printf("%d failure(s)\n", failures);
   return failures;
 }

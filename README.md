@@ -80,6 +80,46 @@ changing that first line, with four ready to flash test firmwares in
 [examples/hardware-test](examples/hardware-test) and a tour mode that walks
 every effect.
 
+## ESPHome versions
+
+| What | Oldest ESPHome |
+|---|---|
+| The display front end, the light effect and the control entities | 2026.3.0 |
+| The LVGL layer (`lvgl:`) | 2026.5.0 |
+| The audio source (`audio:`) | 2026.5.0 |
+
+There is no upper limit: the current beta and ESPHome's dev branch are built on
+every pull request and every Monday, so a change upstream that breaks wled_fx
+shows up before it is in a release.
+
+Each floor was found by compiling the examples on older releases, not read off
+a changelog. 2026.3.0 is the first release whose actions take the
+`synchronous` argument every `wled_fx.*` action registers with. 2026.5.0 is
+the first with the `ring_buffer` component the audio source reads the
+microphone through, and the first whose `lvgl` package has what the layer
+needs at config time. On an older release, config validation stops with a
+message that names the release the part needs, for example
+`wled_fx needs ESPHome 2026.3.0 or newer, and this is ESPHome 2026.2.4.`
+
+What CI builds, in [esphome-versions.yml](.github/workflows/esphome-versions.yml)
+and the `compile` job in [ci.yml](.github/workflows/ci.yml):
+
+| ESPHome | Examples |
+|---|---|
+| 2026.3.0 | `m1-hub75.yaml`, `strip-esp32.yaml` |
+| 2026.5.0 | `m1-hub75-lvgl-layer.yaml`, `m1-hub75-audio.yaml` |
+| Latest release | every example (the `compile` job) |
+| Current beta, when one is newer than the release | `m1-hub75.yaml`, `m1-hub75-lvgl-layer.yaml`, `strip-esp32.yaml`, `m1-hub75-audio.yaml` |
+| dev | the same four |
+
+The floor builds matter beyond the floor itself: they are the only builds of
+the code paths for releases before 2026.11.0, which changed how
+`draw_pixels_at()` takes a frame and how a microphone hands over its samples.
+Releases between a floor and the latest one are not built. A change that
+raises a floor moves `MIN_ESPHOME`, `MIN_ESPHOME_LVGL` or `MIN_ESPHOME_AUDIO`
+in `components/wled_fx/__init__.py`, the pins in the workflow, this table and
+CHANGELOG.md together.
+
 ## Effects
 
 [docs/gallery](docs/gallery) is an animated preview of every effect below, with

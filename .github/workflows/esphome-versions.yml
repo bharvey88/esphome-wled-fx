@@ -15,8 +15,7 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    # Mondays 09:00 UTC. ESPHome betas usually come out in the second week of
-    # the month and the release in the third, so a beta is caught within days.
+    # Mondays 09:00 UTC.
     - cron: "0 9 * * 1"
   workflow_dispatch:
 
@@ -35,15 +34,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # PROBE, to be trimmed: the floor, found by compiling.
+          # The floors are MIN_ESPHOME, MIN_ESPHOME_LVGL and MIN_ESPHOME_AUDIO
+          # in components/wled_fx/__init__.py; move a pin here with them.
+          # The floor legs are also what builds the side of each
+          # ESPHOME_VERSION_CODE gate older than 2026.11.0 (the ColorOrder
+          # argument to draw_pixels_at, R, G, B frames, the microphone
+          # callback), which nothing else in CI compiles.
           - { leg: floor, esphome: "2026.3.0", config: m1-hub75.yaml }
           - { leg: floor, esphome: "2026.3.0", config: strip-esp32.yaml }
-          - { leg: floor, esphome: "2026.3.0", config: m1-hub75-audio.yaml }
-          - { leg: floor, esphome: "2026.4.0", config: m1-hub75.yaml }
-          - { leg: floor, esphome: "2026.4.0", config: strip-esp32.yaml }
-          - { leg: floor, esphome: "2026.4.0", config: m1-hub75-audio.yaml }
           - { leg: floor, esphome: "2026.5.0", config: m1-hub75-lvgl-layer.yaml }
-          - { leg: floor, esphome: "2026.6.0", config: m1-hub75-lvgl-layer.yaml }
+          - { leg: floor, esphome: "2026.5.0", config: m1-hub75-audio.yaml }
           - { leg: beta, esphome: "", config: m1-hub75.yaml }
           - { leg: beta, esphome: "", config: m1-hub75-lvgl-layer.yaml }
           - { leg: beta, esphome: "", config: strip-esp32.yaml }
@@ -146,3 +146,45 @@ jobs:
       - name: Compile
         if: steps.resolve.outputs.skip != 'true'
         run: esphome compile examples/${{ matrix.config }}
+
+  # The release just below each floor is refused by config validation with a
+  # message that names the version it needs, not left to fail at an import or
+  # in the compiler. Validation only, so no toolchain and about a minute.
+  # Move these pins with the floors.
+  below-floor:
+    name: Refused below the floor
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install the last release below each floor
+        run: |
+          python -m venv "$RUNNER_TEMP/below-core"
+          "$RUNNER_TEMP/below-core/bin/pip" install -q "esphome==2026.2.4"
+          python -m venv "$RUNNER_TEMP/below-lvgl"
+          "$RUNNER_TEMP/below-lvgl/bin/pip" install -q "esphome==2026.4.5"
+
+      - name: Each one fails validation and says which ESPHome it needs
+        run: |
+          cp examples/secrets.yaml.example examples/secrets.yaml
+          expect_refused() {
+            local venv="$RUNNER_TEMP/$1" config="examples/$2" wanted="$3" out
+            if out=$("$venv/bin/esphome" config "$config" 2>&1); then
+              echo "::error::$config passed validation on $("$venv/bin/esphome" version)"
+              return 1
+            fi
+            if ! grep -qF "$wanted" <<<"$out"; then
+              echo "$out" | tail -30
+              echo "::error::$config failed without saying: $wanted"
+              return 1
+            fi
+            echo "$2: $wanted"
+          }
+          expect_refused below-core strip-esp32.yaml "wled_fx needs ESPHome 2026.3.0 or newer"
+          expect_refused below-core m1-hub75.yaml "wled_fx needs ESPHome 2026.3.0 or newer"
+          expect_refused below-lvgl m1-hub75-lvgl-layer.yaml "The LVGL layer needs ESPHome 2026.5.0 or newer"
+          expect_refused below-lvgl m1-hub75-audio.yaml "The audio source needs ESPHome 2026.5.0 or newer"

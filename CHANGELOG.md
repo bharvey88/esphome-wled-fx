@@ -53,6 +53,21 @@ effect looks, which follows upstream WLED.
   canvas is hidden, off its page or stopped. `api.h` level 3: `api::Layer`,
   `canvas()`, `set_opacity()`, `apply_z_order()`, and `set_max_brightness()`,
   which a display front end takes too. `examples/m1-hub75-lvgl-layer.yaml`.
+- One-shot playback: `wled_fx.play_once` plays one effect for a set time, with
+  its own palette and controls, an optional fade in and fade out and
+  `until_dark` for a particle burst, then puts back the effect, palette,
+  controls and pins that were there before, and runs `on_done`. A stopped
+  display or layer is started for it and stopped after. The same in `api.h`
+  at level 3: `OneShot`, `one_shot()`, `set_one_shot_control()`,
+  `play_once()`, `one_shot_active()` and `end_one_shot()`. Nothing allocates
+  after the first one; the fades ride the brightness table, which is rebuilt
+  only when the level changes.
+- Crossfades: `transition:` on a `wled_fx` entry or light effect fades from
+  one effect to the next, both animating, instead of cutting. 0, the default,
+  is the behaviour before this and allocates nothing. Above 0 a second canvas
+  is allocated once at setup, in PSRAM first (32 KB at 128x64). In `api.h`:
+  `set_transition_ms()`, `transition_ms()`, `can_transition()` and
+  `in_transition()`.
 - RGB565 output is dithered: a 4x4 ordered dither on the way from 8 bits to
   five (six for green), so dark values light a share of the pixels instead of
   all going black. On by default wherever the output is RGB565, an LVGL layer

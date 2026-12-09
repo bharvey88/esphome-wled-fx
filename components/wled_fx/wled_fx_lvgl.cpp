@@ -101,9 +101,11 @@ bool WledFxLvgl::attach_output_() {
 bool WledFxLvgl::output_visible_() { return lv_obj_is_visible(this->canvas_); }
 
 uint32_t WledFxLvgl::convert_frame_(const uint8_t *lut) {
-  return canvas_to_rgb565(this->engine_.canvas().pixels(), this->width_, this->height_,
-                          reinterpret_cast<uint16_t *>(this->draw_buf_->data), this->stride_px_, lut,
-                          this->dither_);
+  // During a crossfade the outgoing effect's frame is blended in on the way.
+  const uint32_t *from = this->engine_.in_transition() ? this->engine_.transition_from().pixels() : nullptr;
+  return canvas_to_rgb565(this->engine_.canvas().pixels(), from, this->engine_.transition_mix(), this->width_,
+                          this->height_, reinterpret_cast<uint16_t *>(this->draw_buf_->data), this->stride_px_,
+                          lut, this->dither_);
 }
 
 void WledFxLvgl::write_frame_() {

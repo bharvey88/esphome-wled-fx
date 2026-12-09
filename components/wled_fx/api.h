@@ -45,7 +45,11 @@
 //    and effect_uses_background_slot().
 // 3: the LVGL layer: Layer, canvas(), set_opacity(), set_max_brightness()
 //    and apply_z_order(); set_dither() and dither(); power(),
-//    power_demand(), set_max_power() and max_power().
+//    power_demand(), set_max_power() and max_power(). One-shot playback:
+//    OneShot, one_shot(), set_one_shot_control(), play_once(),
+//    one_shot_active() and end_one_shot(). Crossfades:
+//    set_transition_ms(), transition_ms(), can_transition() and
+//    in_transition().
 #define WLED_FX_API_LEVEL 3
 
 namespace esphome {
@@ -265,6 +269,85 @@ inline bool effect_uses_background_slot(Controller *c) {
   const Effect *e = c->engine().effect();
   return e != nullptr && effect_uses_color(*e, 1);
 }
+
+/* --- one-shot playback --------------------------------------------------------- *
+ *
+ * One effect for a few seconds, then whatever ran before comes back: the
+ * same effect from its first frame, with every control, the palette and which
+ * of them were pinned exactly as they were. The `wled_fx.play_once`
+ * action is the YAML side.
+ *
+ *   namespace fx = esphome::wled_fx::api;
+ *   fx::OneShot shot = fx::one_shot("PS Fireworks", 3000);
+ *   shot.fade_in_ms = 200;
+ *   shot.fade_out_ms = 600;
+ *   fx::set_one_shot_control(shot, fx::Control::PALETTE, fx::palette_index("Party"));
+ *   fx::play_once(id(my_fx), shot);
+ *
+ * The one-shot starts on its effect's own defaults, not on the controls pinned
+ * for the effect it interrupts, then takes the controls set on it. Its clock
+ * starts on its first rendered frame. The fades scale the whole frame through
+ * the output's brightness table. `until_dark` ends it early once the frame has
+ * been lit and then gone dark, for a particle burst that has burnt out; it
+ * still ends at duration_ms if that never happens.
+ *
+ * A second play_once() while one plays replaces it, and the state from before
+ * the first is what comes back. An effect selected any other way while one
+ * plays ends it, and the selected effect stays. On a display front end or an
+ * LVGL layer that is stopped, play_once() starts it and the end stops it again;
+ * stopping it ends the one-shot. A light effect plays one only while it is the
+ * light's running effect.
+ *
+ * on_done(arg) runs once when the one-shot ends, by time, by going dark, by an
+ * effect change or by end_one_shot(), after the old state is back. Not for a
+ * one-shot that a second call replaced. Nothing here allocates. */
+
+using OneShot = OneShotRequest;
+using OneShotDone = WledFxController::OneShotDone;
+
+/* A request for `duration_ms` of the named effect, with no fades and nothing
+ * else set. An unknown name gives a request play_once() refuses. */
+inline OneShot one_shot(const char *effect, uint32_t duration_ms) {
+  OneShot shot;
+  const int index = EffectRegistry::index_of(effect);
+  shot.effect_index = index < 0 ? SIZE_MAX : static_cast<size_t>(index);
+  shot.duration_ms = duration_ms;
+  return shot;
+}
+
+// Sets one control on the request; the palette takes an ID, checks 0 or 1.
+inline void set_one_shot_control(OneShot &shot, Control control, uint8_t value) {
+  shot.set_control(static_cast<uint16_t>(control), value);
+}
+
+/* Starts it. False, and nothing changes, for an effect this output does not
+ * offer, or before setup, or on a light that is not running this effect. */
+inline bool play_once(Controller *c, const OneShot &shot, OneShotDone on_done = nullptr, void *arg = nullptr) {
+  return c->play_once(shot, on_done, arg);
+}
+inline bool one_shot_active(const Controller *c) { return c->one_shot_active(); }
+// Ends the one playing now; its on_done runs. Nothing when none plays.
+inline void end_one_shot(Controller *c) { c->end_one_shot(); }
+
+/* --- crossfades ----------------------------------------------------------------- *
+ *
+ * With a transition time above 0, an effect change fades from the old effect
+ * to the new one over that time, both animating, instead of cutting. The
+ * `transition:` option sets it in YAML. It needs a second canvas, which setup
+ * allocates once when the time is above 0 then (in PSRAM where there is
+ * some: 32 KB at 128x64, 64 KB at 128x128 or 256x64). A build that starts at
+ * 0 never has one, so set_transition_ms() later only changes how long a fade
+ * is on a build that started above 0; can_transition() says which this is.
+ * 0 at runtime cuts again and keeps the canvas.
+ *
+ * Only an effect change crossfades; a one-shot cuts in and out, with fades of
+ * its own. An effect change during a crossfade starts a new one from the
+ * effect that was fading in. */
+
+inline void set_transition_ms(Controller *c, uint32_t ms) { c->engine().set_transition_ms(ms); }
+inline uint32_t transition_ms(const Controller *c) { return const_cast<Controller *>(c)->engine().transition_ms(); }
+inline bool can_transition(const Controller *c) { return const_cast<Controller *>(c)->engine().can_transition(); }
+inline bool in_transition(const Controller *c) { return const_cast<Controller *>(c)->engine().in_transition(); }
 
 /* --- lifecycle ---------------------------------------------------------------- *
  *

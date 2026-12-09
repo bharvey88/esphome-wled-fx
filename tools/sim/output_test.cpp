@@ -1,5 +1,6 @@
 // Tests for the output stage (wf_output.h and WledFxDisplay::write_frame_()):
-// the ordered dither on the way into RGB565.
+// the ordered dither on the way into RGB565, and the frame's power estimate and
+// its cap.
 //
 // Expected values do not come from the code under test:
 //   - the gamma 2.2 values are worked out from WLED's formula,
@@ -9,7 +10,10 @@
 //     second converter written out in this file packs with it;
 //   - the share of lit pixels in a tile follows from counting the offsets by
 //     hand, and the tile sums from Hermite's identity,
-//     sum over d = 0..n-1 of floor((v + d) / n) = v.
+//     sum over d = 0..n-1 of floor((v + d) / n) = v;
+//   - power readings are channel sums over 765 a pixel, added up by hand in
+//     the comments, and the cap's brightness is WLED's formula,
+//     limit * 255 / sum + 1 (BusManager::applyABL()), worked through by hand.
 //
 // WledFxDisplay is built for real, from wled_fx.cpp with USE_DISPLAY, against
 // the stubs in esphome_stub/, as in lifecycle_test.cpp.
@@ -245,7 +249,7 @@ void test_word_for_word(int w, int h) {
   check(padding, "and the padding is untouched");
 }
 
-/* Keeps the last RGB565 frame. */
+/* Keeps the last frame: RGB565 words, or the RGB888 bytes. */
 class Panel : public esphome::display::Display {
  public:
   Panel(int w, int h) : width(w), height(h) {}
@@ -257,6 +261,8 @@ class Panel : public esphome::display::Display {
     this->words.assign(static_cast<size_t>(w) * h, 0);
     if (this->is_565)
       memcpy(this->words.data(), ptr, this->words.size() * 2);
+    else
+      this->bytes.assign(ptr, ptr + static_cast<size_t>(w) * h * 3);
     this->frames++;
   }
   void update() override {}
@@ -265,6 +271,7 @@ class Panel : public esphome::display::Display {
   int height;
   bool is_565{false};
   std::vector<uint16_t> words;
+  std::vector<uint8_t> bytes;
   int frames{0};
 };
 
@@ -395,6 +402,145 @@ void test_ps_fire_tail() {
   check(canvas_lit > want_plain, "and the canvas has a tail below the thresholds to keep");
 }
 
+bool near(float a, double b) { return a > b - 1e-6 && a < b + 1e-6; }
+std::string fmt(double v) {
+  char buf[32];
+  snprintf(buf, sizeof(buf), "%.5f", v);
+  return buf;
+}
+
+/* A frame built by hand, through the converter with an identity table. The
+ * channel sums, pixel by pixel:
+ *   0xFF0000 255, 0x00FF00 255, 0x0000FF 255, 0xFFFFFF 765,
+ *   0x808080 384, 0x000000 0, 0x010203 6, 0x7F0000 127
+ * 2047 in all, against 8 * 765 = 6120 for full white: 0.33448. */
+void test_power_hand_frame() {
+  printf("Power of a hand-built 4x2 frame\n");
+  const uint32_t in[8] = {0xFF0000, 0x00FF00, 0x0000FF, 0xFFFFFF, 0x808080, 0x000000, 0x010203, 0x7F0000};
+  uint8_t lut[256];
+  identity(lut);
+  uint16_t out[8];
+  const uint32_t plain = wf::canvas_to_rgb565(in, 4, 2, out, 4, lut, false);
+  const uint32_t dithered = wf::canvas_to_rgb565(in, 4, 2, out, 4, lut, true);
+  check(plain == 2047, "the channels add up to 2047 (read " + num(plain) + ")");
+  check(dithered == 2047, "the same with the dither on: it sums before the low bits go (read " + num(dithered) + ")");
+  check(wf::full_white_sum(4, 2) == 6120, "full white is 6120");
+  check(wf::full_white_sum(256, 64) == 12533760u, "and 12533760 at 256x64");
+}
+
+/* WLED's limiter brightness, limit * 255 / sum + 1, worked by hand. */
+void test_cap_brightness() {
+  printf("The cap's brightness, WLED's formula\n");
+  check(wf::power_cap_brightness(1000, 1000) == 255, "a frame at the limit is left alone");
+  check(wf::power_cap_brightness(0, 0) == 255, "and a black one under a zero limit");
+  // 500 * 255 / 1000 = 127.5, truncated 127, plus one.
+  check(wf::power_cap_brightness(1000, 500) == 128, "half the limit: 128");
+  // 100 * 255 / 1000 = 25.5 -> 25 + 1.
+  check(wf::power_cap_brightness(1000, 100) == 26, "a tenth: 26");
+  check(wf::power_cap_brightness(1000, 0) == 1, "a zero limit still leaves 1, as WLED's does");
+  // 12533760 * 255 overflows 32 bits; the product is taken in 64.
+  check(wf::power_cap_brightness(12533760u, 6266880u) == 128, "full white at 256x64 against half: 128, no overflow");
+}
+
+/* Through the display front end, gamma 1.0 so the table is the identity:
+ *   white: 765 a pixel, 1.0; black: 0.0;
+ *   0x804020: 128 + 64 + 32 = 224 a pixel, 224 / 765 = 0.29281;
+ *   the same with max_brightness 128: scale_channel(v, 128) = v * 129 >> 8 gives
+ *   64, 32 and 16, so 112 / 765 = 0.14641.
+ * Both output formats, since the RGB888 loop sums on its own. */
+void test_power_front_end(int w, int h, bool rgb565) {
+  printf("Power on a %dx%d display front end, %s\n", w, h, rgb565 ? "RGB565" : "RGB888");
+  now_ms = 200000;
+  Rig *r = make_rig(w, h);
+  if (!rgb565)
+    r->fx.set_output_format(OutputFormat::RGB888);
+  r->fx.set_effect_by_name("Solid");
+  r->fx.set_color_slot(0, 0xFFFFFF);
+  r->fx.setup();
+  check(near(fx::power(&r->fx), 0.0), "0.0 before the first frame");
+  r->frame();
+  check(near(fx::power(&r->fx), 1.0), "white reads 1.0 (read " + fmt(fx::power(&r->fx)) + ")");
+  check(near(fx::power_demand(&r->fx), 1.0), "and demand the same with no cap");
+  r->fx.set_color_slot(0, 0x000000);
+  r->frame();
+  check(near(fx::power(&r->fx), 0.0), "black reads 0.0 (read " + fmt(fx::power(&r->fx)) + ")");
+  r->fx.set_color_slot(0, 0x804020);
+  r->frame();
+  check(near(fx::power(&r->fx), 224.0 / 765.0), "0x804020 reads 224 / 765 (read " + fmt(fx::power(&r->fx)) + ")");
+  if (!rgb565) {
+    unsigned long sum = 0;
+    for (uint8_t b : r->panel.bytes)
+      sum += b;
+    check(sum == 224ul * w * h, "and the bytes the panel got add up to 224 a pixel");
+  }
+  r->fx.set_max_brightness(128);
+  r->frame();
+  check(near(fx::power(&r->fx), 112.0 / 765.0),
+        "with max_brightness 128 it reads 112 / 765 (read " + fmt(fx::power(&r->fx)) + ")");
+
+  // The sensor's mean: frames at 112 and then 224 a pixel average to 168 / 765.
+  r->fx.take_power_average();  // starts a new window
+  r->frame();
+  r->fx.set_max_brightness(255);
+  r->frame();
+  check(near(r->fx.take_power_average(), 168.0 / 765.0), "the mean over two frames, 112 and 224: 168 / 765");
+  check(near(r->fx.take_power_average(), 224.0 / 765.0), "no frame since: the last frame's reading");
+
+  r->fx.set_output_enabled(false);
+  r->frame();
+  check(near(fx::power(&r->fx), 0.0), "output off: 0.0");
+  r->fx.set_output_enabled(true);
+  r->frame();
+  check(near(fx::power(&r->fx), 224.0 / 765.0), "back on: 224 / 765 again");
+}
+
+/* max_power on white, gamma 1.0. At 128x64 full white is 765 * 8192 = 6266880.
+ *   0.5:  limit 3133440, brightness 3133440 * 255 / 6266880 + 1 = 127 + 1 = 128,
+ *         scale_channel(255, 128) = 255 * 129 >> 8 = 128: 384 / 765 = 0.50196.
+ *   0.25: limit 1566720, brightness 63 + 1 = 64, 255 * 65 >> 8 = 64: 0.25098.
+ * 128 and 64 are whole RGB565 steps, so every word is plain 128 or 64 grey
+ * with the dither on or off. A frame under the cap goes out untouched. */
+void test_power_cap(int w, int h) {
+  printf("max_power on a %dx%d display front end\n", w, h);
+  now_ms = 300000;
+  Rig *r = make_rig(w, h);
+  r->fx.set_effect_by_name("Solid");
+  r->fx.set_color_slot(0, 0xFFFFFF);
+  r->fx.setup();
+  check(near(fx::max_power(&r->fx), 1.0), "no cap by default");
+  fx::set_max_power(&r->fx, 0.5f);
+  r->frame();
+  bool half = true;
+  for (uint16_t v : r->panel.words)
+    half = half && v == ref_plain(128, 128, 128);
+  check(half, "half the power: every channel at 128, white halved");
+  check(near(fx::power(&r->fx), 384.0 / 765.0), "reads 384 / 765 (read " + fmt(fx::power(&r->fx)) + ")");
+  check(near(fx::power_demand(&r->fx), 1.0), "and demand still reads 1.0");
+
+  fx::set_dither(&r->fx, true);
+  fx::set_max_power(&r->fx, 0.25f);
+  r->frame();
+  bool quarter = true;
+  for (uint16_t v : r->panel.words)
+    quarter = quarter && v == ref_plain(64, 64, 64);
+  check(quarter, "a quarter, dither on: every channel at 64");
+  check(near(fx::power(&r->fx), 192.0 / 765.0), "reads 192 / 765 (read " + fmt(fx::power(&r->fx)) + ")");
+
+  // 0x404040 is 192 a pixel, 0.251, under a cap of 0.5.
+  fx::set_max_power(&r->fx, 0.5f);
+  r->fx.set_color_slot(0, 0x404040);
+  r->frame();
+  bool under = true;
+  for (uint16_t v : r->panel.words)
+    under = under && v == ref_plain(64, 64, 64);
+  check(under && near(fx::power(&r->fx), 192.0 / 765.0), "a frame under the cap goes out as it is");
+
+  fx::set_max_power(&r->fx, 7.0f);
+  check(near(fx::max_power(&r->fx), 1.0), "a cap over 1.0 is held at 1.0, no cap");
+  fx::set_max_power(&r->fx, -1.0f);
+  check(near(fx::max_power(&r->fx), 0.0), "and one under 0.0 at 0.0");
+}
+
 /* Not a test: microseconds to convert one frame, plain and dithered, best of
  * 200, on a PS Fire canvas. Host numbers, so only the ratio means much. */
 void bench(int w, int h) {
@@ -444,6 +590,14 @@ int main(int argc, char **argv) {
   test_display_front_end(128, 128);
   test_display_front_end(256, 64);
   test_ps_fire_tail();
+  test_power_hand_frame();
+  test_cap_brightness();
+  test_power_front_end(128, 64, true);
+  test_power_front_end(128, 64, false);
+  test_power_front_end(128, 128, true);
+  test_power_front_end(256, 64, false);
+  test_power_cap(128, 64);
+  test_power_cap(256, 64);
   printf("\n%d failure(s)\n", failures);
   return failures;
 }

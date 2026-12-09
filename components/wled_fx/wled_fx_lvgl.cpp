@@ -100,10 +100,14 @@ bool WledFxLvgl::attach_output_() {
 
 bool WledFxLvgl::output_visible_() { return lv_obj_is_visible(this->canvas_); }
 
+uint32_t WledFxLvgl::convert_frame_(const uint8_t *lut) {
+  return canvas_to_rgb565(this->engine_.canvas().pixels(), this->width_, this->height_,
+                          reinterpret_cast<uint16_t *>(this->draw_buf_->data), this->stride_px_, lut,
+                          this->dither_);
+}
+
 void WledFxLvgl::write_frame_() {
-  canvas_to_rgb565(this->engine_.canvas().pixels(), this->width_, this->height_,
-                   reinterpret_cast<uint16_t *>(this->draw_buf_->data), this->stride_px_, this->output_lut_,
-                   this->dither_);
+  this->convert_capped_();
   lv_obj_invalidate(this->canvas_);
   if (!this->showing_)
     this->show_(true);
@@ -130,6 +134,7 @@ void WledFxLvgl::on_stopped_() {
   /* A stopped effect would otherwise sit frozen over or under the page. start()
    * begins again from frame 0, and the layer shows once that frame is in. */
   this->show_(false);
+  this->clear_power_();
 }
 
 void WledFxLvgl::set_opacity(uint8_t opacity) {

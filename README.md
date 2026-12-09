@@ -494,6 +494,7 @@ on the light effect instead.
 | `on_start` / `on_stop` | automation | none | run when the effect starts or stops; with `autostart: true`, `on_start` runs once from setup |
 | `output_format` | `rgb888`, `rgb565` | `rgb888`; `rgb565` with LVGL and hub75 | the pixel format handed to the display. `rgb888` is WLED's own 24 bit output. A build with LVGL and a hub75 display gets `rgb565`, because ESPHome's hub75 driver refuses anything else there; see [Quick start, HUB75 matrix](#quick-start-hub75-matrix) |
 | `dither` | bool | `true` for RGB565 output (an LVGL layer, or `output_format: rgb565`); not allowed for RGB888 | a 4x4 ordered dither on the way into RGB565, so values under one five bit step light a share of the pixels instead of going black. See [Gamma and what the panel emits](#gamma-and-what-the-panel-emits) |
+| `max_power` | percentage | none (`100%`) | a cap on the frame's drive as a share of full white; a frame over it goes out scaled down, the way WLED's automatic brightness limiter does it. See [Power: the estimate and the cap](#power-the-estimate-and-the-cap) |
 
 Every control key here, and on the light effect below, is **pinned**: naming
 `speed:` in YAML keeps that value when the effect changes, and leaving it out
@@ -603,6 +604,42 @@ itself after this component has handed over the frame.
 The last row is Matrix's spawn pixel. The effect builds it as
 `gamma8inv(175)` so that the output stage turns it back into 175, which is the
 round trip this table is really about.
+
+### Power: the estimate and the cap
+
+A display front end and an LVGL layer add up every channel of a frame while
+they convert it, after gamma and both brightness caps, so the sum is what the
+panel is driven with. Against full white, three times 255 a pixel, that is the
+frame's drive from 0 to 1: `api::power()` for the last frame, and a sensor for
+the mean over its polling interval.
+
+```yaml
+wled_fx:
+  id: fx
+  display_id: matrix
+  max_power: 40%     # optional; leaving it out is no cap
+
+sensor:
+  - platform: wled_fx
+    wled_fx_id: fx
+    type: power      # percent of full white
+    name: Panel drive
+```
+
+A LED's current follows the share of time it is on, so this share times the
+panel's full white draw estimates the LEDs' current, which is how WLED's
+automatic brightness limiter estimates it from the same channel sum. What it
+does not see: the hub75 driver's own `brightness`, which scales every LED the
+same way, and what the board and the panel draw with every LED off. See the
+pull request that added it for a panel measured against a plug.
+
+`max_power` scales a frame over it down with the brightness WLED's limiter
+picks, `limit * 255 / sum + 1`, in the same frame rather than the next: the
+canvas is converted a second time through a table scaled by that brightness.
+A frame under the cap costs nothing extra. Like WLED's, the result can sit one
+step over the cap, for the `+ 1`. `api::power_demand()` reads the frame before
+the cap; `api::set_max_power()` moves the cap at runtime. A light effect has
+neither: its frame goes through the light, which has its own output stage.
 
 ### Audio reactive effects
 
@@ -817,7 +854,8 @@ text_sensor:
     name: Effect controls
 
 # Microseconds per frame, averaged over the time the current effect has been
-# running, with its first second left out.
+# running, with its first second left out. `type: power` on a display front end
+# or a layer is the frame's drive instead; see Power: the estimate and the cap.
 sensor:
   - platform: wled_fx
     wled_fx_id: fx

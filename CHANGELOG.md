@@ -60,6 +60,13 @@ effect looks, which follows upstream WLED.
   RGB888 output refuses it. `api.h` level 3 gains `set_dither()` and
   `dither()`. This is the one default in this release that changes what a
   panel shows.
+- A power estimate on a display front end and an LVGL layer: the frame's
+  channels summed as they are converted, as a share of full white.
+  `api::power()` and `api::power_demand()`, and a `type: power` sensor that
+  publishes the mean over its interval. An optional `max_power` caps it,
+  scaling a frame over the cap down the way WLED's automatic brightness
+  limiter does; no cap unless it is set. `api.h` level 3 gains `power()`,
+  `power_demand()`, `set_max_power()` and `max_power()`.
 
 ## 0.6.2 (2026-11-20)
 

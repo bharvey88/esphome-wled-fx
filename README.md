@@ -1269,7 +1269,17 @@ ESP32-S3, its host microseconds a frame at 64x64 and 128x64, and the fps a Game
 Day panel holds for the effects it carries, at 64x64 and 128x64. The same
 numbers are in [docs/effect-costs.json](docs/effect-costs.json) for tools.
 `tools/effect_costs.py` writes both, and CI fails when the flash column no
-longer matches the code.
+longer matches the code: an effect added or gone, or an effect's bytes, or the
+own, shared or metadata totals, moved by more than 32 B or 3 percent,
+whichever is larger. Smaller moves are the linker shifting sections when other
+code changes, and the gap between a Windows and a Linux build, so they are
+listed in the log and do not fail. The engine row is listed, not checked: a
+front end change moves it, and each PR measures that with its own compiles.
+To rebuild the table before pushing a change to an effect, compile
+`tools/effect_costs/matrix-s3.yaml` with the ESPHome version the JSON names,
+then run `python tools/effect_costs.py flash --build
+tools/effect_costs/.esphome/build/wfx-costs-s3 --out flash.json` and
+`python tools/effect_costs.py write --flash flash.json`.
 
 ## Calling wled_fx from C++, and what a version bump may change
 

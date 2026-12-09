@@ -1015,14 +1015,19 @@ void mode_2Dcrazybees(Segment &seg) {
 
   uint8_t n = std::min(MAX_BEES, (rows * cols) / 256 + 1);
 
+  /* One change from upstream (PORTING.md, deviation 38): random8(0, lim)
+   * takes an 8 bit limit, so a 256 pixel side wraps to 0 and every bee lands
+   * in column 0. There one plain random8() covers 0 to 255 and draws the same
+   * one number from the generator; below 256 this is upstream's call. */
   typedef struct Bee {
     uint8_t posX, posY, aimX, aimY, hue;
     int8_t deltaX, deltaY, signX, signY, error;
+    static uint8_t coord(Prng &prng, uint16_t lim) { return lim > 255 ? prng.random8() : prng.random8(0, lim); }
     void aimed(uint16_t w, uint16_t h) {
       // prng.setSeed(millis());
       Prng &prng = fx_prng();  // a local class cannot reach the enclosing scope's reference
-      aimX = prng.random8(0, w);
-      aimY = prng.random8(0, h);
+      aimX = coord(prng, w);
+      aimY = coord(prng, h);
       hue = prng.random8();
       deltaX = abs(aimX - posX);
       deltaY = abs(aimY - posY);
@@ -1039,8 +1044,8 @@ void mode_2Dcrazybees(Segment &seg) {
   if (seg.call == 0) {
     prng.set_seed(seg.now);
     for (size_t i = 0; i < n; i++) {
-      bee[i].posX = prng.random8(0, cols);
-      bee[i].posY = prng.random8(0, rows);
+      bee[i].posX = bee_t::coord(prng, cols);
+      bee[i].posY = bee_t::coord(prng, rows);
       bee[i].aimed(cols, rows);
     }
   }

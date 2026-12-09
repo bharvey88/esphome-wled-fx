@@ -53,6 +53,19 @@ effect looks, which follows upstream WLED.
   canvas is hidden, off its page or stopped. `api.h` level 3: `api::Layer`,
   `canvas()`, `set_opacity()`, `apply_z_order()`, and `set_max_brightness()`,
   which a display front end takes too. `examples/m1-hub75-lvgl-layer.yaml`.
+- 128x128 (four 64x64 panels) and 256x64 (two 128x64 panels side by side)
+  are supported sizes, with `examples/hub75-128x128.yaml` and
+  `examples/hub75-256x64.yaml` in the compile matrix and what every buffer
+  costs at those sizes in `docs/MEMORY.md`. No panel of either size has been
+  on the bench.
+- Fixed: Crazy Bees at 256 columns or rows put every bee in column 0, and
+  PS Galaxy's starfield could overflow 32 bits at full speed from 128
+  columns up (caught at 256x64). Nothing else changes at any size WLED
+  itself supports (PORTING.md, deviation 38).
+- CI: the large-geometry simulator job runs under ASan and UBSan, one job a
+  size, and adds 128x128; undefined behaviour now fails the run instead of
+  printing a report. `docs/EFFECT-COSTS.md` has host columns for 128x128 and
+  256x64.
 
 ## 0.6.2 (2026-11-20)
 

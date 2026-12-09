@@ -18,6 +18,9 @@ jobs:
     name: Host simulator
     runs-on: ubuntu-latest
     env:
+      # Undefined behaviour stops the run. Without this UBSan prints the report
+      # and carries on, and the job goes green with an overflow in its log.
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
       # Contact sheets are about 726 MB per run: 223 effects x 6 geometries x 2
       # control passes, and the 64 row geometries dominate. They are worth having
       # when somebody is going to look at them and worth nothing on every routine
@@ -52,8 +55,8 @@ jobs:
       # The small end of the geometries the defaults do not cover. Division by a
       # length that turned out to be zero only happens here, and these sizes cost
       # almost nothing to run because a frame is one to three pixels. The large
-      # end, 128x64, 256x64 and 1000x1, is in the job below, because those are
-      # too slow to put in front of the sanitizers.
+      # end, 128x64, 256x64, 128x128 and 1000x1, is in the job below, one job a
+      # size, so the four run side by side.
       - name: Run every effect at the smallest geometries
         run: |
           for size in 1x1 1x2 2x1 3x1; do
@@ -141,14 +144,25 @@ jobs:
           path: tools/sim/out/*.png
           retention-days: 5
 
-  # A 256x64 frame is 16384 pixels, sixteen times a 64x64 one, and the particle
-  # and blur effects scale with it. Under the sanitizers that is hours, so this
-  # runs the same binary without them, in parallel, and relies on the canvas
-  # guard bands rather than ASan to catch a write past the end. Between the two
-  # jobs every effect still sees every size.
+  # 128x64 and 256x64 are the panel sizes where an index held in 8 or 16 bits
+  # runs out of room, 128x128 is four 64x64 panels and WLED's own 16384 pixel
+  # limit, and 1000x1 is the same question for a long strip. 256 is past
+  # WLED's 255 pixel side, so there is no upstream behaviour to compare with
+  # and this is the only place that size runs.
+  #
+  # Under the sanitizers each size takes about two to three minutes of
+  # simulator time on a desktop (both control passes), so each size is its own
+  # job and they run side by side. A frame that walks off the canvas is caught
+  # by ASan here, not only by the guard bands.
   large-geometries:
-    name: Host simulator, large geometries
+    name: Host simulator, large geometries (${{ matrix.size }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        size: [128x64, 256x64, 128x128, 1000x1]
+    env:
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
     steps:
       - uses: actions/checkout@v4
 
@@ -156,18 +170,13 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ninja-build
 
       - name: Configure
-        run: cmake -S tools/sim -B tools/sim/build -G Ninja
+        run: cmake -S tools/sim -B tools/sim/build -G Ninja -DWLED_FX_SANITIZE=ON
 
       - name: Build
-        run: cmake --build tools/sim/build
+        run: cmake --build tools/sim/build --target wled_fx_sim
 
-      # 128x64 and 256x64 are the panel sizes where an index held in 8 or 16 bits
-      # runs out of room. 1000x1 is the same question for a long strip.
-      - name: Run every effect at 128x64, 256x64 and 1000x1
-        run: |
-          for size in 128x64 256x64 1000x1; do
-            tools/sim/build/wled_fx_sim --size "$size" --no-images --out /tmp/wled_fx_out
-          done
+      - name: Run every effect at ${{ matrix.size }}
+        run: tools/sim/build/wled_fx_sim --size "${{ matrix.size }}" --no-images --out /tmp/wled_fx_out
 
   # The one check that runs the real ESPHome display front end rather than the
   # engine on its own: codegen, the frame gate, draw_pixels_at() and the
@@ -313,6 +322,8 @@ jobs:
           - m1-matrix-named.yaml
           - m1-particle-named.yaml
           - strip-fire-named.yaml
+          - hub75-128x128.yaml
+          - hub75-256x64.yaml
           - host.yaml
     steps:
       - uses: actions/checkout@v4

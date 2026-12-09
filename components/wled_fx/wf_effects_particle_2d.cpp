@@ -1163,8 +1163,12 @@ void mode_particlegalaxy(Segment &seg) {
     if (seg.check2) {  // starfield mode
       speedfactor = 1 + (1 + (seg.speed >> 1)) * distance;  // speed increases towards edge
       // apply velocity
-      PartSys->particles[i].x += (-speedfactor * dx) / 400000 - (dy >> 6);
-      PartSys->particles[i].y += (-speedfactor * dy) / 400000 + (dx >> 6);
+      // Upstream multiplies in 32 bits, and at full speed a particle near a
+      // corner takes the product past INT32_MAX from 128 columns up
+      // (PORTING.md, deviation 38). 64 bits give the same quotient wherever
+      // 32 did not overflow.
+      PartSys->particles[i].x += (int32_t) ((-(int64_t) speedfactor * dx) / 400000) - (dy >> 6);
+      PartSys->particles[i].y += (int32_t) ((-(int64_t) speedfactor * dy) / 400000) + (dx >> 6);
     } else {
       speedfactor = 2 + (((50 + seg.speed) << 6) / distance);  // speed increases towards center
       // rotate clockwise

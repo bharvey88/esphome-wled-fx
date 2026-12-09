@@ -25,7 +25,7 @@ assumed:
   `operator new` (`tools/sim/alloc_count.cpp`), and fails an effect that
   allocates on any frame after frame 0. That covers all 223 effects at all six
   default geometries and both control passes, the four smallest geometries, the
-  five 1D to 2D mapping modes, and 128x64, 256x64 and 1000x1.
+  five 1D to 2D mapping modes, and 128x64, 256x64, 128x128 and 1000x1.
 - `tools/sim/alloc_test.cpp` proves the counter is real: each kind of
   allocation is made once and must be counted exactly once, and five probe
   effects run through `Engine::render()` under the same rule must be caught on
@@ -89,6 +89,61 @@ again. That is an effect change on a strip, not a per frame cost.
 Host figures for the scratch block come from a 64 bit build. A struct that
 holds a pointer or a `size_t` is smaller on the ESP32, so the device need is the
 same or a little less.
+
+## Panel size: what 128x128 and 256x64 cost
+
+Both are 16384 pixels, four 64x64 panels: a 2x2 square, or two 128x64 panels
+side by side. 16384 is WLED's own `MAX_LEDS` on an ESP32-S3, and 128x128 is
+the largest square WLED builds; 256x64 is wider than the 255 WLED's
+`setUpMatrix()` accepts. Every buffer below that scales with the panel scales
+with the pixel count, so the two sizes cost the same except where a buffer
+follows the longer side.
+
+| What | 64x64 | 128x64 | 128x128 | 256x64 | Where it lands |
+|---|---:|---:|---:|---:|---|
+| Canvas, (w x h + 16) x 4 B | 16,448 | 32,832 | 65,600 | 65,600 | `platform_alloc_fast()`, see below |
+| Display frame buffer, RGB888 (w x h x 3) | 12,288 | 24,576 | 49,152 | 49,152 | `platform_alloc_fast()`, after the canvas |
+| Display frame buffer, RGB565 (w x h x 2), when LVGL is in the build | 8,192 | 16,384 | 32,768 | 32,768 | same |
+| Row scratch, max(w, h) x 4 | 256 | 512 | 512 | 1,024 | `platform_alloc_fast()` |
+| Pinwheel table, 4 x (max(w, h) + 2) x 2 | 528 | 1,040 | 1,040 | 2,064 | `platform_alloc_fast()` |
+| Effect scratch, largest of the 64 matrix effects (host) | 26,012 PS Fire | 33,164 Soap | 65,932 Soap | 66,316 Soap | `platform_alloc()`, PSRAM first |
+| Effect scratch, largest 2D particle effect (host) | 26,012 PS Fire | 27,292 PS Fire | 27,292 PS Fire | 27,292 PS Fire | same |
+| Effect scratch, Dissolve and Fairytwinkle, 1D effects at 4 B a pixel once a matrix maps them (host, `include_1d_effects: true`) | 16,384 | 32,768 | 65,536 | 65,536 | same |
+| LVGL layer: the LVGL canvas's buffer, w x h x 2, instead of the frame buffer | 8,192 | 16,384 | 32,768 | 32,768 | LVGL's allocator, PSRAM first |
+| hub75 driver's DMA bit planes, one buffer (esp-hub75 0.3.5, not wled_fx's) | 32,768 | 65,536 | 131,072 | 131,072 | internal DMA RAM, always |
+
+The scratch figures come from the host simulator's largest block per effect,
+over the first pass of every effect at each size (the `data` column of
+`wled_fx_sim`). Particle effects stop growing above 2048 pixels because
+`MAXPARTICLES_2D` on an ESP32-S3 with PSRAM is 2048, so the particle count is
+already at its ceiling on a 64x64 panel. The effects that keep growing are the
+ones with a byte or a word for every pixel: Soap, and the 1D effects that hold
+a value per LED, which a matrix maps to w x h LEDs. `MAX_SEGMENT_DATA` is not
+a cap on a board with PSRAM, so Soap's 66 KB is allowed.
+
+The hub75 row is the driver's: rows / 2 scan lines x the chained width x 8 bit
+planes x 2 bytes, read from `gdma_dma.cpp` in esp-hub75 0.3.5, and always
+`MALLOC_CAP_DMA`, which is internal RAM. `double_buffer: true` asks for a
+second buffer the same size; if that allocation fails the driver logs
+"Continuing in single-buffer mode" and runs with one. At 128x128 or 256x64 the
+two together are 262,144 bytes, more internal RAM than an ESP32-S3 has free
+with wifi up, so both example configurations set `double_buffer: false`.
+`bit_depth` scales it: 6 bit planes instead of 8 is three quarters of it.
+
+Things that do not scale with the panel: the select arenas, the audio ring
+buffer and FFT task, and the static RAM of the build (the component objects
+are the same size at any panel size; the README's Matrix sizes section has the
+compiled figures).
+
+**`canvas_memory: auto` at this size.** The canvas is 65,600 bytes and is kept
+in internal RAM only if at least 48 KB of internal heap and a free block of
+16 KB would be left after it. With the hub75 driver's 131 KB already taken
+from internal RAM, that leaves too little on an ESP32-S3, so under the default
+the canvas and the frame buffer go to PSRAM; `dump_config` says where each one
+landed. `canvas_memory: internal` would take internal RAM for the canvas at
+the cost of what wifi and the API have left, and is not recommended at this
+size. A board without PSRAM cannot run either size: the canvas, the frame
+buffer and the driver's buffer alone are about 245 KB.
 
 ## From Home Assistant and actions
 

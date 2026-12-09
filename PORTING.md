@@ -1414,3 +1414,27 @@ specified.
     through: 403 ms a row at speed 0, 203 ms at 128 and a row every frame at
     255 on 32 rows, which is about what upstream gives a 30 pixel strip. 1D is
     unchanged.
+
+38. **Crazy Bees and PS Galaxy work on a 256 pixel side, which WLED never
+    builds.** WLED's `setUpMatrix()` refuses a matrix wider or taller than 255,
+    so a 256x64 canvas has no upstream behaviour to keep; these changes keep
+    upstream's wherever it has one and make the effect work past it.
+
+    Crazy Bees picks every position with `random8(0, lim)`, whose limit is
+    eight bits: 256 becomes 0 and every bee lands in column 0, so on a 256x64
+    canvas 2 of 256 columns ever light. At 256 the port draws one plain
+    `random8()` instead, which is the same single number from the generator
+    and covers 0 to 255, and below 256 it calls `random8(0, lim)` as upstream
+    does. Its deltas and error term stay upstream's `int8_t`. They wrap on a
+    flight longer than 127 pixels, which is upstream's behaviour from 129 to
+    255, and the bees still reach every column there and at 256 (checked on
+    the simulator over 3000 frames), so they are left alone.
+
+    PS Galaxy's starfield mode multiplies the speed factor by the offset from
+    the centre in 32 bits. The speed factor grows with the distance from the
+    centre, so the product grows with the square of the panel's size: at full
+    speed it can pass `INT32_MAX` near a corner from 128 columns up, which is
+    undefined behaviour upstream as well. The sanitized simulator caught it at
+    256x64. The port multiplies in 64 bits, which gives the same quotient
+    wherever 32 bits did not overflow, so the only frames that change are ones
+    where upstream's arithmetic had already gone wrong.

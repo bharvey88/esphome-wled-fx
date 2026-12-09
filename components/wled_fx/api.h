@@ -44,10 +44,12 @@
 // 2: start(), stop() and running() on a display front end, reset_control()
 //    and effect_uses_background_slot().
 // 3: the LVGL layer: Layer, canvas(), set_opacity(), set_max_brightness()
-//    and apply_z_order(). One-shot playback: OneShot, one_shot(),
-//    set_one_shot_control(), play_once(), one_shot_active() and
-//    end_one_shot(). Crossfades: set_transition_ms(), transition_ms(),
-//    can_transition() and in_transition().
+//    and apply_z_order(); set_dither() and dither(); power(),
+//    power_demand(), set_max_power() and max_power(). One-shot playback:
+//    OneShot, one_shot(), set_one_shot_control(), play_once(),
+//    one_shot_active() and end_one_shot(). Crossfades:
+//    set_transition_ms(), transition_ms(), can_transition() and
+//    in_transition().
 #define WLED_FX_API_LEVEL 3
 
 namespace esphome {
@@ -373,6 +375,26 @@ inline bool running(const Display *d) { return d->running(); }
  * a layer under text it is what keeps the text readable; on a display front
  * end it is a second, independent dimmer. Costs nothing per pixel. */
 inline void set_max_brightness(Display *d, uint8_t max_brightness) { d->set_max_brightness(max_brightness); }
+
+/* The ordered dither on an RGB565 output (the `dither` option): on, a value
+ * below one five bit step lights a share of the pixels in each 4x4 tile
+ * instead of going black. Takes effect from the next frame. An RGB888 output
+ * has nothing to dither and ignores it. */
+inline void set_dither(Display *d, bool dither) { d->set_dither(dither); }
+inline bool dither(const Display *d) { return d->dither(); }
+
+/* The last frame's drive as a share of full white, 0.0 to 1.0, worked out from
+ * the channels as they went out (after gamma and both brightness caps). Times
+ * the panel's full white draw it estimates the LEDs' current; the board's own
+ * idle draw is not in it. power_demand() is the same frame before max_power
+ * scaled it down. */
+inline float power(const Display *d) { return d->power(); }
+inline float power_demand(const Display *d) { return d->power_demand(); }
+
+/* A cap on power(), 0.0 to 1.0; 1.0 is none. A frame over it goes out scaled
+ * down, in the same frame, the way WLED's automatic brightness limiter does. */
+inline void set_max_power(Display *d, float max_power) { d->set_max_power(max_power); }
+inline float max_power(const Display *d) { return d->max_power(); }
 #endif
 
 /* --- the LVGL layer (level 3) ------------------------------------------------

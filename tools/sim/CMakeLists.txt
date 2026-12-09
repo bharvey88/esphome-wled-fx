@@ -268,3 +268,22 @@ if(WLED_FX_SANITIZE)
     target_compile_options(wled_fx_crossfade_test PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer -g)
     target_link_options(wled_fx_crossfade_test PRIVATE -fsanitize=address,undefined)
 endif()
+
+# The output stage (wf_output.h and the display front end's write_frame_()):
+# the ordered dither into RGB565, checked against a converter and a Bayer
+# matrix written out again in the test. Built like the lifecycle test, with
+# USE_DISPLAY against the stubs in esphome_stub/.
+add_executable(wled_fx_output_test
+    output_test.cpp
+    ${ENGINE_DIR}/wled_fx.cpp
+    ${CMAKE_CURRENT_BINARY_DIR}/groups_generated.cpp
+    ${ENGINE_SOURCES}
+)
+target_compile_definitions(wled_fx_output_test PRIVATE WLED_FX_HOST_BUILD WLED_FX_ALL_EFFECTS USE_DISPLAY)
+target_include_directories(wled_fx_output_test PRIVATE ${ENGINE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/esphome_stub)
+target_compile_options(wled_fx_output_test PRIVATE -Wall -Wextra -Wno-unused-parameter)
+
+if(WLED_FX_SANITIZE)
+    target_compile_options(wled_fx_output_test PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer -g)
+    target_link_options(wled_fx_output_test PRIVATE -fsanitize=address,undefined)
+endif()

@@ -83,6 +83,46 @@ changing that first line, with four ready to flash test firmwares in
 [examples/hardware-test](examples/hardware-test) and a tour mode that walks
 every effect.
 
+## ESPHome versions
+
+| What | Oldest ESPHome |
+|---|---|
+| The display front end, the light effect and the control entities | 2026.3.0 |
+| The LVGL layer (`lvgl:`) | 2026.5.0 |
+| The audio source (`audio:`) | 2026.5.0 |
+
+There is no upper limit: the current beta and ESPHome's dev branch are built on
+every pull request and every Monday, so a change upstream that breaks wled_fx
+shows up before it is in a release.
+
+Each floor was found by compiling the examples on older releases, not read off
+a changelog. 2026.3.0 is the first release whose actions take the
+`synchronous` argument every `wled_fx.*` action registers with. 2026.5.0 is
+the first with the `ring_buffer` component the audio source reads the
+microphone through, and the first whose `lvgl` package has what the layer
+needs at config time. On an older release, config validation stops with a
+message that names the release the part needs, for example
+`wled_fx needs ESPHome 2026.3.0 or newer, and this is ESPHome 2026.2.4.`
+
+What CI builds, in [esphome-versions.yml](.github/workflows/esphome-versions.yml)
+and the `compile` job in [ci.yml](.github/workflows/ci.yml):
+
+| ESPHome | Examples |
+|---|---|
+| 2026.3.0 | `m1-hub75.yaml`, `strip-esp32.yaml` |
+| 2026.5.0 | `m1-hub75-lvgl-layer.yaml`, `m1-hub75-audio.yaml` |
+| Latest release | every example (the `compile` job) |
+| Current beta, when one is newer than the release | `m1-hub75.yaml`, `m1-hub75-lvgl-layer.yaml`, `strip-esp32.yaml`, `m1-hub75-audio.yaml` |
+| dev | the same four |
+
+The floor builds matter beyond the floor itself: they are the only builds of
+the code paths for releases before 2026.11.0, which changed how
+`draw_pixels_at()` takes a frame and how a microphone hands over its samples.
+Releases between a floor and the latest one are not built. A change that
+raises a floor moves `MIN_ESPHOME`, `MIN_ESPHOME_LVGL` or `MIN_ESPHOME_AUDIO`
+in `components/wled_fx/__init__.py`, the pins in the workflow, this table and
+CHANGELOG.md together.
+
 ## Effects
 
 [docs/gallery](docs/gallery) is an animated preview of every effect below, with
@@ -496,6 +536,8 @@ on the light effect instead.
 | `autostart` | bool | `true` | start rendering at boot. `false` keeps the loop parked until `wled_fx.start` or `api::start()`. See [Starting and stopping](#starting-and-stopping) |
 | `on_start` / `on_stop` | automation | none | run when the effect starts or stops; with `autostart: true`, `on_start` runs once from setup |
 | `output_format` | `rgb888`, `rgb565` | `rgb888`; `rgb565` with LVGL and hub75 | the pixel format handed to the display. `rgb888` is WLED's own 24 bit output. A build with LVGL and a hub75 display gets `rgb565`, because ESPHome's hub75 driver refuses anything else there; see [Quick start, HUB75 matrix](#quick-start-hub75-matrix) |
+| `dither` | bool | `true` for RGB565 output (an LVGL layer, or `output_format: rgb565`); not allowed for RGB888 | a 4x4 ordered dither on the way into RGB565, so values under one five bit step light a share of the pixels instead of going black. See [Gamma and what the panel emits](#gamma-and-what-the-panel-emits) |
+| `max_power` | percentage | none (`100%`) | a cap on the frame's drive as a share of full white; a frame over it goes out scaled down, the way WLED's automatic brightness limiter does it. See [Power: the estimate and the cap](#power-the-estimate-and-the-cap) |
 
 Every control key here, and on the light effect below, is **pinned**: naming
 `speed:` in YAML keeps that value when the effect changes, and leaving it out
@@ -566,12 +608,24 @@ reasonable look and is not WLED's.
 
 **A hub75 panel in an LVGL build** gets RGB565 (see the quick start), and the
 quantisation happens after this stage: red and blue keep five bits, green six.
-With gamma 2.2 that folds every canvas value below 53 (38 for green) into
-black, where the 24 bit path still sends 1 to 7 and the panel shows faint
-embers; slow fades and the particle fire lose their tails. For that build the
-other ordering is the better one: `gamma_correct: 1.0` on `wled_fx` and the
-driver's CIE1931 left on, so the 32 levels are spent on linear values and the
-curve runs on the widened 8 bit value inside the driver.
+With gamma 2.2, plain truncation folds every canvas value below 52 (37 for
+green) into black, where the 24 bit path still sends 1 to 7 and the panel shows
+faint embers; slow fades and the particle fire lose their tails.
+
+So RGB565 output is dithered by default. Before the low bits are dropped, each
+pixel adds a threshold from a 4x4 Bayer matrix, fixed to its place on the
+panel, and a value between two steps lights that share of each 4x4 tile at the
+step above: a red of 3 out of a step of 8 lights 6 pixels in 16. The tile
+keeps the value's average, so a fade goes out as a thinning pattern instead
+of stepping to black, at the cost of a fixed fine grain in the dark parts.
+`dither: false` puts plain truncation back; `api::set_dither()` flips it at
+runtime. It costs a 16 byte table in flash and a little time on the
+conversion; see the pull request that added it for measured numbers.
+
+Without the dither, the other ordering is the better one for that build:
+`gamma_correct: 1.0` on `wled_fx` and the driver's CIE1931 left on, so the 32
+levels are spent on linear values and the curve runs on the widened 8 bit
+value inside the driver.
 
 **A light.** ESPHome owns the output stage of a light, its `gamma_correct`
 defaults to 2.8, and it corrects *after* its own brightness scaling where WLED
@@ -593,6 +647,42 @@ itself after this component has handed over the frame.
 The last row is Matrix's spawn pixel. The effect builds it as
 `gamma8inv(175)` so that the output stage turns it back into 175, which is the
 round trip this table is really about.
+
+### Power: the estimate and the cap
+
+A display front end and an LVGL layer add up every channel of a frame while
+they convert it, after gamma and both brightness caps, so the sum is what the
+panel is driven with. Against full white, three times 255 a pixel, that is the
+frame's drive from 0 to 1: `api::power()` for the last frame, and a sensor for
+the mean over its polling interval.
+
+```yaml
+wled_fx:
+  id: fx
+  display_id: matrix
+  max_power: 40%     # optional; leaving it out is no cap
+
+sensor:
+  - platform: wled_fx
+    wled_fx_id: fx
+    type: power      # percent of full white
+    name: Panel drive
+```
+
+A LED's current follows the share of time it is on, so this share times the
+panel's full white draw estimates the LEDs' current, which is how WLED's
+automatic brightness limiter estimates it from the same channel sum. What it
+does not see: the hub75 driver's own `brightness`, which scales every LED the
+same way, and what the board and the panel draw with every LED off. See the
+pull request that added it for a panel measured against a plug.
+
+`max_power` scales a frame over it down with the brightness WLED's limiter
+picks, `limit * 255 / sum + 1`, in the same frame rather than the next: the
+canvas is converted a second time through a table scaled by that brightness.
+A frame under the cap costs nothing extra. Like WLED's, the result can sit one
+step over the cap, for the `+ 1`. `api::power_demand()` reads the frame before
+the cap; `api::set_max_power()` moves the cap at runtime. A light effect has
+neither: its frame goes through the light, which has its own output stage.
 
 ### Audio reactive effects
 
@@ -807,7 +897,8 @@ text_sensor:
     name: Effect controls
 
 # Microseconds per frame, averaged over the time the current effect has been
-# running, with its first second left out.
+# running, with its first second left out. `type: power` on a display front end
+# or a layer is the frame's drive instead; see Power: the estimate and the cap.
 sensor:
   - platform: wled_fx
     wled_fx_id: fx

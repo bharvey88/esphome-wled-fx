@@ -10,6 +10,36 @@ import logging
 from pathlib import Path
 import re
 
+from esphome.const import __version__ as ESPHOME_VERSION
+
+
+def _version_tuple(text):
+    """2026.3.0, 2026.3.0b1 and 2026.3.0-dev all read as (2026, 3, 0)."""
+    match = re.match(r"(\d+)\.(\d+)\.(\d+)", text)
+    return tuple(int(part) for part in match.groups()) if match else (0, 0, 0)
+
+
+# The oldest ESPHome each part builds on, found by compiling the examples on
+# each release; .github/workflows/esphome-versions.yml keeps them true and
+# README "ESPHome versions" says what moves them. Older releases are refused
+# here, before the imports and decorators below reach a keyword or a module
+# they do not have and fail with an error that does not say why.
+MIN_ESPHOME = (2026, 3, 0)
+MIN_ESPHOME_AUDIO = (2026, 5, 0)
+MIN_ESPHOME_LVGL = (2026, 5, 0)
+
+
+def _version_text(version):
+    return ".".join(str(part) for part in version)
+
+
+if _version_tuple(ESPHOME_VERSION) < MIN_ESPHOME:
+    raise ImportError(
+        f"wled_fx needs ESPHome {_version_text(MIN_ESPHOME)} or newer, and this "
+        f"is ESPHome {ESPHOME_VERSION}. Update ESPHome, or pin an older "
+        "wled_fx; README \"ESPHome versions\" has the window."
+    )
+
 from esphome import automation
 import esphome.codegen as cg
 # Aliased, every one of them: this package has subpackages called number,
@@ -73,6 +103,27 @@ from .effect_index import (
 
 _LOGGER = logging.getLogger(__name__)
 
+
+def _needs_esphome(minimum, what):
+    """A validator that refuses a block this ESPHome is too old to build.
+
+    It goes first in the block's schema, so an older release gets this rather
+    than a compile error about a header it does not have, or an ImportError
+    from the lvgl package.
+    """
+
+    def validator(value):
+        if _version_tuple(ESPHOME_VERSION) < minimum:
+            raise cv.Invalid(
+                f"{what} needs ESPHome {_version_text(minimum)} or newer, and "
+                f"this is ESPHome {ESPHOME_VERSION}. The display and light "
+                f"front ends build from {_version_text(MIN_ESPHOME)}."
+            )
+        return value
+
+    return validator
+
+
 CODEOWNERS = ["@bharvey88"]
 DOMAIN = "wled_fx"
 MULTI_CONF = True
@@ -111,6 +162,8 @@ CONF_OPTIMIZE = "optimize"
 CONF_CANVAS_MEMORY = "canvas_memory"
 CONF_LOOP_INTERVAL = "loop_interval"
 CONF_OUTPUT_FORMAT = "output_format"
+CONF_DITHER = "dither"
+CONF_MAX_POWER = "max_power"
 CONF_AUTOSTART = "autostart"
 CONF_ON_START = "on_start"
 CONF_ON_STOP = "on_stop"
@@ -782,6 +835,7 @@ AGC_MODES = {"off": 0, "normal": 1, "vivid": 2, "lazy": 3}
 FFT_SCALING_MODES = {"none": 0, "log": 1, "linear": 2, "sqrt": 3}
 
 AUDIO_SCHEMA = cv.All(
+    _needs_esphome(MIN_ESPHOME_AUDIO, "The audio source"),
     cv.Schema(
         {
             cv.GenerateID(CONF_AUDIO_ID): cv.declare_id(WledFxAudioSource),
@@ -883,6 +937,7 @@ def _validate_layer(config):
 
 
 LVGL_LAYER_SCHEMA = cv.All(
+    _needs_esphome(MIN_ESPHOME_LVGL, "The LVGL layer"),
     cv.Schema(
         {
             cv.Optional(CONF_CANVAS_ID): _lvgl_canvas_id,
@@ -958,6 +1013,14 @@ _ENTRY_SCHEMA = cv.Schema(
         # default depends on the rest of the configuration: see
         # _output_format_for().
         cv.Optional(CONF_OUTPUT_FORMAT): cv.enum(OUTPUT_FORMATS, lower=True),
+        # No default: it depends on the output format, which is only known in
+        # _final_validate(). See _dither_for().
+        cv.Optional(CONF_DITHER): cv.boolean,
+        # A cap on the frame's drive as a share of full white, which a frame
+        # over it is scaled down to the way WLED's automatic brightness limiter
+        # does. No default, for the same reason as loop_interval; leaving it out
+        # is no cap.
+        cv.Optional(CONF_MAX_POWER): cv.percentage,
         # No default, for the same reason as loop_interval; to_code() treats
         # leaving it out as true, which is how the component always behaved.
         cv.Optional(CONF_AUTOSTART): cv.boolean,
@@ -1033,6 +1096,8 @@ def _validate_entry(config):
         CONF_CONTROLS,
         CONF_LOOP_INTERVAL,
         CONF_OUTPUT_FORMAT,
+        CONF_DITHER,
+        CONF_MAX_POWER,
         CONF_AUTOSTART,
         CONF_ON_START,
         CONF_ON_STOP,
@@ -1334,9 +1399,11 @@ def _final_validate(config):
                 path=[index, CONF_DISPLAY_ID],
             )
         _warn_on_double_gamma(entry, display_config)
+        output_format = _output_format_for(index, entry, display_config, full_config)
         CORE.data.setdefault(_OUTPUT_FORMAT_KEY, {})[str(entry[CONF_ID])] = (
-            _output_format_for(index, entry, display_config, full_config)
+            output_format
         )
+        _dither_for(index, entry, output_format)
     return config
 
 
@@ -1402,6 +1469,27 @@ def _output_format_for(index, entry, display_config, full_config) -> str:
             path=[index, CONF_OUTPUT_FORMAT],
         )
     return str(wanted)
+
+
+def _dither_for(index, entry, output_format: str) -> bool:
+    """Whether this front end dithers its RGB565 output.
+
+    On by default wherever the output is RGB565 (an LVGL layer, or a hub75
+    display in an LVGL build), because truncating to five bits turns every
+    value under one step into black and slow fades lose their tails. Off, and
+    not allowed on, for RGB888, which drops no bits and has nothing to dither.
+    """
+    wanted = entry.get(CONF_DITHER)
+    if output_format != "rgb565":
+        if wanted:
+            raise cv.Invalid(
+                f"'{CONF_DITHER}' only applies to RGB565 output, and this display "
+                "gets RGB888, which keeps all eight bits of every channel. Remove "
+                f"'{CONF_DITHER}', or set '{CONF_OUTPUT_FORMAT}: rgb565'.",
+                path=[index, CONF_DITHER],
+            )
+        return False
+    return True if wanted is None else bool(wanted)
 
 
 def _warn_on_double_gamma(entry, display_config):
@@ -1667,11 +1755,17 @@ async def to_code(config):
                 )
             )
         cg.add(var.set_gamma(entry.get(CONF_GAMMA_CORRECT, DEFAULT_OUTPUT_GAMMA)))
+        # An LVGL layer always writes RGB565.
+        output_format = "rgb565"
         if layer is None:
             output_format = CORE.data.get(_OUTPUT_FORMAT_KEY, {}).get(
                 str(entry[CONF_ID]), "rgb888"
             )
             cg.add(var.set_output_format(OUTPUT_FORMATS[output_format]))
+        if _dither_for(None, entry, output_format):
+            cg.add(var.set_dither(True))
+        if entry.get(CONF_MAX_POWER, 1.0) < 1.0:
+            cg.add(var.set_max_power(entry[CONF_MAX_POWER]))
         # A display is a matrix, so this front end is always a 2D output.
         cg.add(var.set_layout_2d(True))
         cg.add(

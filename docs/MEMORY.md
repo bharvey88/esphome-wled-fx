@@ -145,6 +145,12 @@ the cost of what wifi and the API have left, and is not recommended at this
 size. A board without PSRAM cannot run either size: the canvas, the frame
 buffer and the driver's buffer alone are about 245 KB.
 
+**`render_scale` and `mirror`.** Both shrink the canvas and the effect
+scratch, not the frame buffer or the driver's buffer, which stay the output's
+size. At `render_scale: 2` a 128x128 output renders a 64x64 canvas: 16,448
+bytes instead of 65,600, and Soap's scratch is 16,588 bytes instead of 65,932.
+`mirror: x` or `y` halves the canvas again on that axis.
+
 ## From Home Assistant and actions
 
 | What | Size | Where | Repeats |

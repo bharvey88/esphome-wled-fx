@@ -9,6 +9,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 
 namespace esphome {
 namespace wled_fx {
@@ -55,6 +56,79 @@ inline void canvas_to_rgb565(const uint32_t *in, int width, int height, uint16_t
     for (int x = 0; x < width; x++)
       row[x] = to_rgb565(*in++, lut);
   }
+}
+
+/* --- render scale and mirror ----------------------------------------------
+ *
+ * With `render_scale: s` the engine renders a canvas s times smaller each way
+ * and every canvas pixel becomes an s x s block on the output, which is WLED's
+ * segment grouping applied at the output instead of inside every effect. With
+ * `mirror:` the engine renders half the width, half the height or both, and
+ * the other half of the output is that half reflected, the way WLED's segment
+ * mirror reflects rather than repeats.
+ *
+ * Scale first, then mirror: the output divides into a grid of s x s blocks,
+ * `logical` blocks across, and the canvas covers the first half of that grid
+ * when it is mirrored. An output side that does not divide by s gets a last
+ * block cut short; a grid with an odd number of blocks puts its middle block on
+ * the canvas and mirrors the rest around it. */
+
+// Blocks across (or down) an output `out` pixels long at scale `scale`.
+inline int scaled_length(int out, int scale) { return (out + scale - 1) / scale; }
+
+// The canvas side that covers `out` output pixels at this scale and mirror.
+inline int render_length(int out, int scale, bool mirror) {
+  const int logical = scaled_length(out, scale);
+  return mirror ? (logical + 1) / 2 : logical;
+}
+
+/* The canvas column (or row) block `l` of `logical` reads. Past the end of a
+ * mirrored canvas it walks back from the far edge: with 64 blocks and a 32
+ * pixel canvas, block 32 reads 31 and block 63 reads 0. */
+inline int mirrored_source(int l, int logical, int canvas, bool mirror) {
+  return (mirror && l >= canvas) ? logical - 1 - l : l;
+}
+
+/* The canvas, `canvas_w` x `canvas_h`, onto an `out_w` x `out_h` output of
+ * `BPP` bytes a pixel, `out_stride` bytes from one row to the next. `pack`
+ * converts one canvas pixel and writes its BPP bytes. Each canvas pixel is
+ * converted once per block row and copied across the block, and the first
+ * output row of a block is copied to the rest of it, so the per-pixel cost
+ * stays one conversion per canvas pixel per block row, not one per output
+ * pixel. Bytes past `out_w` in a padded row are left alone. */
+template<size_t BPP, typename Pack>
+inline void canvas_to_scaled(const uint32_t *in, int canvas_w, int canvas_h, int scale, bool mirror_x, bool mirror_y,
+                             uint8_t *out, int out_w, int out_h, size_t out_stride, Pack pack) {
+  const int logical_w = scaled_length(out_w, scale);
+  const int logical_h = scaled_length(out_h, scale);
+  const size_t row_bytes = static_cast<size_t>(out_w) * BPP;
+  for (int ly = 0; ly < logical_h; ly++) {
+    const int y0 = ly * scale;
+    const uint32_t *src = in + static_cast<size_t>(mirrored_source(ly, logical_h, canvas_h, mirror_y)) * canvas_w;
+    uint8_t *row = out + static_cast<size_t>(y0) * out_stride;
+    int x = 0;
+    for (int lx = 0; lx < logical_w; lx++) {
+      uint8_t px[BPP];
+      pack(src[mirrored_source(lx, logical_w, canvas_w, mirror_x)], px);
+      for (int k = 0; k < scale && x < out_w; k++, x++) {
+        for (size_t b = 0; b < BPP; b++)
+          row[static_cast<size_t>(x) * BPP + b] = px[b];
+      }
+    }
+    for (int k = 1; k < scale && y0 + k < out_h; k++)
+      memcpy(out + static_cast<size_t>(y0 + k) * out_stride, row, row_bytes);
+  }
+}
+
+// The RGB565 form, native uint16_t words as canvas_to_rgb565() writes them.
+inline void canvas_to_rgb565_scaled(const uint32_t *in, int canvas_w, int canvas_h, int scale, bool mirror_x,
+                                    bool mirror_y, uint16_t *out, int out_w, int out_h, size_t out_stride,
+                                    const uint8_t lut[256]) {
+  canvas_to_scaled<2>(in, canvas_w, canvas_h, scale, mirror_x, mirror_y, reinterpret_cast<uint8_t *>(out), out_w,
+                      out_h, out_stride * sizeof(uint16_t), [lut](uint32_t c, uint8_t *dst) {
+                        const uint16_t v = to_rgb565(c, lut);
+                        memcpy(dst, &v, sizeof(v));
+                      });
 }
 
 }  // namespace wled_fx

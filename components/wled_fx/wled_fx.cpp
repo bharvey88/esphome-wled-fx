@@ -242,8 +242,12 @@ void WledFxDisplay::setup() {
 
   build_output_gamma_lut(this->gamma_, this->gamma_lut_);
 
-  if (!this->engine_.init(static_cast<uint16_t>(this->width_), static_cast<uint16_t>(this->height_))) {
-    ESP_LOGE(TAG, "Canvas allocation failed for %dx%d", this->width_, this->height_);
+  /* The canvas is the output's size divided by render_scale, and halved again
+   * on a mirrored axis; the effect scratch scales with it, because every effect
+   * sizes its data from the segment it is given. */
+  if (!this->engine_.init(static_cast<uint16_t>(this->render_width_()),
+                          static_cast<uint16_t>(this->render_height_()))) {
+    ESP_LOGE(TAG, "Canvas allocation failed for %dx%d", this->render_width_(), this->render_height_());
     this->mark_failed();
     return;
   }
@@ -383,16 +387,28 @@ void WledFxDisplay::loop() {
   this->profile_frame_(now, render_end - render_start, micros() - render_end);
 }
 
+int WledFxDisplay::render_width_() const { return render_length(this->width_, this->scale_, this->mirror_x_); }
+int WledFxDisplay::render_height_() const { return render_length(this->height_, this->scale_, this->mirror_y_); }
+
+void WledFxDisplay::write_rgb565_(uint16_t *out, size_t stride) {
+  const Canvas &canvas = this->engine_.canvas();
+  if (this->unscaled_()) {
+    canvas_to_rgb565(canvas.pixels(), this->width_, this->height_, out, stride, this->output_lut_);
+  } else {
+    canvas_to_rgb565_scaled(canvas.pixels(), canvas.width(), canvas.height(), this->scale_, this->mirror_x_,
+                            this->mirror_y_, out, this->width_, this->height_, stride, this->output_lut_);
+  }
+}
+
 void WledFxDisplay::write_frame_() {
   const Canvas &canvas = this->engine_.canvas();
-  const size_t pixels = canvas.size();
   const uint32_t *in = canvas.pixels();
   const uint8_t *const lut = this->output_lut_;
   if (this->output_format_ == OutputFormat::RGB565) {
     // Native uint16_t words, so the bytes land little-endian on every ESP32.
-    canvas_to_rgb565(in, this->width_, this->height_, reinterpret_cast<uint16_t *>(this->frame_),
-                     static_cast<size_t>(this->width_), lut);
-  } else {
+    this->write_rgb565_(reinterpret_cast<uint16_t *>(this->frame_), static_cast<size_t>(this->width_));
+  } else if (this->unscaled_()) {
+    const size_t pixels = canvas.size();
     uint8_t *out = this->frame_;
     for (size_t i = 0; i < pixels; i++) {
       const uint32_t c = in[i];
@@ -407,6 +423,20 @@ void WledFxDisplay::write_frame_() {
       *out++ = lut[c & 0xFF];
 #endif
     }
+  } else {
+    canvas_to_scaled<3>(in, canvas.width(), canvas.height(), this->scale_, this->mirror_x_, this->mirror_y_,
+                        this->frame_, this->width_, this->height_, static_cast<size_t>(this->width_) * 3,
+                        [lut](uint32_t c, uint8_t *dst) {
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 11, 0)
+                          dst[0] = lut[c & 0xFF];
+                          dst[1] = lut[(c >> 8) & 0xFF];
+                          dst[2] = lut[(c >> 16) & 0xFF];
+#else
+                          dst[0] = lut[(c >> 16) & 0xFF];
+                          dst[1] = lut[(c >> 8) & 0xFF];
+                          dst[2] = lut[c & 0xFF];
+#endif
+                        });
   }
 
   this->push_frame_();
@@ -470,7 +500,8 @@ void WledFxDisplay::push_frame_() {
 void WledFxDisplay::dump_config() {
   ESP_LOGCONFIG(TAG,
                 "WLED FX display:\n"
-                "  Canvas: %dx%d\n"
+                "  Output: %dx%d\n"
+                "  Canvas: %dx%d (render scale %u, mirror %s)\n"
                 "  Frame interval: %" PRIu32 " ms\n"
                 "  Output gamma: %.2f\n"
                 "  Output format: %s\n"
@@ -483,7 +514,8 @@ void WledFxDisplay::dump_config() {
                 "  Effects compiled in: %u\n"
                 "  Effect: %s\n"
                 "  Palette: %s",
-                this->width_, this->height_, this->frame_interval(), this->gamma_,
+                this->width_, this->height_, this->render_width_(), this->render_height_(),
+                static_cast<unsigned>(this->scale_), this->mirror_name_(), this->frame_interval(), this->gamma_,
                 this->output_format_ == OutputFormat::RGB565 ? "RGB565" : "RGB888", this->loop_interval_,
                 this->autostart_ ? "yes" : "no",
 #ifdef WLED_FX_OPTIMIZE_SPEED

@@ -66,6 +66,13 @@ effect looks, which follows upstream WLED.
   size, and adds 128x128; undefined behaviour now fails the run instead of
   printing a report. `docs/EFFECT-COSTS.md` has host columns for 128x128 and
   256x64.
+- `render_scale: 2` (or 4) on a display or an LVGL layer renders the effect
+  at half (or a quarter) of the output's size each way and draws each canvas
+  pixel as a 2x2 (or 4x4) block, which is WLED's segment grouping applied at
+  the output. `mirror: x`, `y` or `both` renders half the output on that axis
+  and reflects it into the other half, as WLED's segment mirror does. The
+  canvas and the effect scratch shrink with the render size. Both default to
+  the output's own size, written exactly as before.
 
 ## 0.6.2 (2026-11-20)
 

@@ -204,6 +204,24 @@ if(WLED_FX_SANITIZE)
     target_link_options(wled_fx_lifecycle_test PRIVATE -fsanitize=address,undefined)
 endif()
 
+# render_scale and mirror on the display front end: the smaller canvas, the
+# blocks and reflections it is enlarged into, and the edge cases against
+# tables worked out by hand. Built like the lifecycle test above.
+add_executable(wled_fx_render_scale_test
+    render_scale_test.cpp
+    ${ENGINE_DIR}/wled_fx.cpp
+    ${CMAKE_CURRENT_BINARY_DIR}/groups_generated.cpp
+    ${ENGINE_SOURCES}
+)
+target_compile_definitions(wled_fx_render_scale_test PRIVATE WLED_FX_HOST_BUILD WLED_FX_ALL_EFFECTS USE_DISPLAY)
+target_include_directories(wled_fx_render_scale_test PRIVATE ${ENGINE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/esphome_stub)
+target_compile_options(wled_fx_render_scale_test PRIVATE -Wall -Wextra -Wno-unused-parameter)
+
+if(WLED_FX_SANITIZE)
+    target_compile_options(wled_fx_render_scale_test PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer -g)
+    target_link_options(wled_fx_render_scale_test PRIVATE -fsanitize=address,undefined)
+endif()
+
 # The LVGL layer (wled_fx_lvgl.cpp): the RGB565 it writes into a canvas's draw
 # buffer, the canvas it makes on a page, z-order, opacity, and that a hidden,
 # stopped or switched off layer renders and allocates nothing. Built with

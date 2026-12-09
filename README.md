@@ -490,6 +490,8 @@ on the light effect instead.
 | `optimize` | `speed`, `size` | `speed` | compile this component's own sources at -O2 rather than ESPHome's -Os. One setting for the whole build, so every entry has to agree. See [Performance](#performance) |
 | `canvas_memory` | `auto`, `internal`, `psram` | `auto` | where the canvas and the small per-frame buffers go. One setting for the whole build. See [Performance](#performance) |
 | `loop_interval` | time, `auto`, `never` | `auto` | the main loop interval to ask ESPHome for while the effect runs, so the frame deadline is not rounded up to the next tick. `auto` is a third of `update_interval`, floored at 4 ms, and never longer than what the firmware already has. Stopping puts the old interval back. See [Performance](#performance) |
+| `render_scale` | `1`, `2`, `4` | `1` | render at the output's size divided by this, each way, and draw each canvas pixel as a block that size. See [`render_scale:` and `mirror:`](#render_scale-and-mirror) |
+| `mirror` | `none`, `x`, `y`, `both` | `none` | render half the output on that axis and reflect it into the other half. Same section |
 | `autostart` | bool | `true` | start rendering at boot. `false` keeps the loop parked until `wled_fx.start` or `api::start()`. See [Starting and stopping](#starting-and-stopping) |
 | `on_start` / `on_stop` | automation | none | run when the effect starts or stops; with `autostart: true`, `on_start` runs once from setup |
 | `output_format` | `rgb888`, `rgb565` | `rgb888`; `rgb565` with LVGL and hub75 | the pixel format handed to the display. `rgb888` is WLED's own 24 bit output. A build with LVGL and a hub75 display gets `rgb565`, because ESPHome's hub75 driver refuses anything else there; see [Quick start, HUB75 matrix](#quick-start-hub75-matrix) |
@@ -1226,6 +1228,46 @@ rendered tick overruns 16 ms on its own, and that takes a canvas of thousands of
 pixels. A 60 LED strip, or a 16x16 matrix on the light path, renders in
 microseconds and the alternating pattern the frame gate was designed around
 works exactly as intended.
+
+### `render_scale:` and `mirror:`
+
+A big panel costs an effect its frame rate: most effects take four to five
+times as long at 128x64 as at 64x32. `render_scale` trades resolution for
+that time. At `render_scale: 2` a 128x64 display renders a 64x32 canvas and
+each canvas pixel is drawn as a 2x2 block; `4` renders 32x16 and draws 4x4
+blocks. This is WLED's segment grouping, done once at the output instead of
+inside every effect. The canvas and every effect's scratch memory shrink with
+the render size, because an effect sizes everything from the segment it is
+given: Soap's scratch goes from 33,164 bytes at 128x64 to 8,396 at 64x32.
+
+`mirror: x` renders the left half and reflects it into the right half,
+`mirror: y` the top half into the bottom, and `both` a quarter into all four.
+It is a reflection, as WLED's segment mirror is, not a copy: the right edge
+shows the left edge's column. With an odd number of columns the middle one is
+drawn once.
+
+The two combine: `render_scale: 2` and `mirror: x` on 128x128 renders 32x64.
+
+```yaml
+wled_fx:
+  - display_id: matrix
+    render_scale: 2
+```
+
+| Effect at 128x64, host us a frame | Scale 1 (128x64) | Scale 2 (64x32) | Scale 4 (32x16) |
+|---|---:|---:|---:|
+| Soap | 409.6 | 98.4 | 23.6 |
+| Plasma Ball | 343.8 | 90.8 | 23.9 |
+| Sun Radiation | 347.9 | 77.8 | 20.4 |
+
+Writing the frame also gets cheaper, because each canvas pixel goes through
+the output table once and is then copied: 15.4 us at scale 1, 5.2 at scale 2
+and 2.9 at scale 4 for a 128x64 RGB565 frame on the host. Both tables are the
+same host as [What each effect costs](#what-each-effect-costs); a panel's
+numbers are in the pull request that added this.
+
+Both are display front end and LVGL layer options. The light front end has no
+equivalent: a strip or a small matrix renders in microseconds.
 
 ### Measuring it
 

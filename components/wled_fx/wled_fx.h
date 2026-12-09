@@ -207,6 +207,18 @@ class WledFxDisplay : public Component, public WledFxController {
   }
   void set_gamma(float gamma) { this->gamma_ = gamma; }
   void set_output_format(OutputFormat format) { this->output_format_ = format; }
+  /* Render smaller and enlarge on the way out: the engine's canvas is the
+   * output divided by `scale` each way, and each canvas pixel fills a
+   * scale x scale block. Mirroring halves the canvas again on that axis and
+   * reflects it into the other half. 1 and no mirror, the defaults, are the
+   * output's own size, written exactly as before. Set before setup(); the
+   * canvas is sized once. See canvas_to_scaled() in wf_output.h. */
+  void set_render_scale(uint8_t scale) { this->scale_ = scale > 0 ? scale : 1; }
+  void set_mirror(bool mirror_x, bool mirror_y) {
+    this->mirror_x_ = mirror_x;
+    this->mirror_y_ = mirror_y;
+  }
+  uint8_t render_scale() const { return this->scale_; }
   /* A cap on the finished frame, applied after the master brightness and
    * folded into the same table, so it costs nothing per pixel. 255 is no cap.
    * The LVGL layer's `max_brightness` comes through here: an effect under a
@@ -332,6 +344,23 @@ class WledFxDisplay : public Component, public WledFxController {
   void lower_loop_interval_();
   void restore_loop_interval_();
 
+  // Whether the canvas is the output's own size, the path every frame took
+  // before render scale existed.
+  bool unscaled_() const { return this->scale_ == 1 && !this->mirror_x_ && !this->mirror_y_; }
+  // The canvas the engine renders, from the output size, the scale and the mirror.
+  int render_width_() const;
+  int render_height_() const;
+  // The mirror setting as the YAML spells it, for dump_config().
+  const char *mirror_name_() const {
+    if (this->mirror_x_)
+      return this->mirror_y_ ? "both" : "x";
+    return this->mirror_y_ ? "y" : "none";
+  }
+  /* The canvas into RGB565 words, `stride` words a row, enlarged and mirrored
+   * when either is on. The display front end and the LVGL layer both write
+   * their frame through this. */
+  void write_rgb565_(uint16_t *out, size_t stride);
+
   // Bytes in one frame: three a pixel for RGB888, two for RGB565.
   size_t frame_bytes_() const {
     return static_cast<size_t>(this->width_) * this->height_ * (this->output_format_ == OutputFormat::RGB565 ? 2 : 3);
@@ -342,6 +371,9 @@ class WledFxDisplay : public Component, public WledFxController {
   uint8_t *frame_{nullptr};
   int width_{0};
   int height_{0};
+  uint8_t scale_{1};
+  bool mirror_x_{false};
+  bool mirror_y_{false};
   OutputFormat output_format_{OutputFormat::RGB888};
   /* WLED's show() stage, on by default there and on by default here. See the
    * `gamma_correct` option in README.md: a display that applies a curve of its

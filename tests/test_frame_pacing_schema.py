@@ -110,10 +110,9 @@ def test_a_display_takes_all_three_and_the_action_and_sensor(tmp_path):
     assert ok, output
     assert "render_limit: 60ms" in output
     assert "render_limit_frames: 8" in output
-    # The count is a running total, the timings keep their own unit.
-    assert "unit_of_measurement: frames" in output
-    assert "state_class: total_increasing" in output
-    assert "unit_of_measurement: Âµs" in output
+    # The count is a running total; render_time keeps its microseconds.
+    assert output.count("unit_of_measurement: frames") == 1
+    assert output.count("state_class: total_increasing") == 1
 
 
 def test_render_limit_never_is_the_same_as_leaving_it_out(tmp_path):

@@ -2,6 +2,7 @@
 #include "wf_optimize.h"
 
 #include "wled_fx_light.h"
+#include "wf_output.h"
 
 #ifdef USE_LIGHT
 
@@ -82,13 +83,19 @@ void WledFxLightEffect::apply(light::AddressableLight &it, const Color &current_
   const uint32_t render_end = micros();
 
   const Canvas &canvas = this->engine_.canvas();
+  // During a crossfade the outgoing effect's pixel is blended in first.
+  const uint32_t *from = this->engine_.in_transition() ? this->engine_.transition_from().pixels() : nullptr;
+  const uint16_t mix = this->engine_.transition_mix();
   const int32_t size = it.size();
   // The master brightness, and a one-shot's fade on top of it.
   const uint8_t brightness = this->frame_brightness_();
   for (int y = 0; y < this->height_; y++) {
     const bool flip = this->serpentine_ && (y & 1);
     for (int x = 0; x < this->width_; x++) {
-      uint32_t c = canvas.get(static_cast<size_t>(x) + static_cast<size_t>(y) * this->width_);
+      const size_t at = static_cast<size_t>(x) + static_cast<size_t>(y) * this->width_;
+      uint32_t c = canvas.get(at);
+      if (from != nullptr)
+        c = crossfade_pixel(from[at], c, mix);
       const int column = flip ? (this->width_ - 1 - x) : x;
       const int32_t index = y * this->width_ + column;
       if (index >= size)

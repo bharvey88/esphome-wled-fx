@@ -247,3 +247,24 @@ if(WLED_FX_SANITIZE)
     target_compile_options(wled_fx_one_shot_test PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer -g)
     target_link_options(wled_fx_one_shot_test PRIVATE -fsanitize=address,undefined)
 endif()
+
+# Crossfades between effects (Engine::set_transition_ms()) through the display
+# front end, built like the one-shot test: the midpoint frame against the two
+# effects rendered alone, the ramp, RGB565, a change during a crossfade, no
+# allocation per crossfade, and the second canvas's size at large geometries.
+add_executable(wled_fx_crossfade_test
+    crossfade_test.cpp
+    alloc_count.cpp
+    ${ENGINE_DIR}/wled_fx.cpp
+    ${CMAKE_CURRENT_BINARY_DIR}/groups_generated.cpp
+    ${ENGINE_SOURCES}
+)
+target_compile_definitions(wled_fx_crossfade_test PRIVATE WLED_FX_HOST_BUILD WLED_FX_ALL_EFFECTS USE_DISPLAY)
+target_include_directories(wled_fx_crossfade_test PRIVATE ${ENGINE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/esphome_stub)
+target_compile_options(wled_fx_crossfade_test PRIVATE -Wall -Wextra -Wno-unused-parameter)
+target_link_options(wled_fx_crossfade_test PRIVATE ${ALLOC_COUNT_LINK_OPTIONS})
+
+if(WLED_FX_SANITIZE)
+    target_compile_options(wled_fx_crossfade_test PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer -g)
+    target_link_options(wled_fx_crossfade_test PRIVATE -fsanitize=address,undefined)
+endif()

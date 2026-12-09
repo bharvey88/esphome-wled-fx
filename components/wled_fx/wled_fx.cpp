@@ -443,30 +443,47 @@ void WledFxDisplay::loop() {
   this->profile_frame_(now, render_end - render_start, micros() - render_end);
 }
 
+namespace {
+
+/* The canvas into 24 bit pixels through the table. Blend is a crossfade:
+ * each pixel mixed with the outgoing effect's first. A template, so the
+ * ordinary frame's loop is the one it always was. */
+template<bool Blend>
+void canvas_to_888(const uint32_t *in, const uint32_t *from, uint16_t mix, size_t pixels, uint8_t *out,
+                   const uint8_t *lut) {
+  for (size_t i = 0; i < pixels; i++) {
+    const uint32_t c = Blend ? crossfade_pixel(from[i], in[i], mix) : in[i];
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 11, 0)
+    // 2026.11.0 reads 24 bit pixels as B, G, R in memory; see push_frame_().
+    *out++ = lut[c & 0xFF];
+    *out++ = lut[(c >> 8) & 0xFF];
+    *out++ = lut[(c >> 16) & 0xFF];
+#else
+    *out++ = lut[(c >> 16) & 0xFF];
+    *out++ = lut[(c >> 8) & 0xFF];
+    *out++ = lut[c & 0xFF];
+#endif
+  }
+}
+
+}  // namespace
+
 void WledFxDisplay::write_frame_() {
   const Canvas &canvas = this->engine_.canvas();
   const size_t pixels = canvas.size();
   const uint32_t *in = canvas.pixels();
   const uint8_t *const lut = this->output_lut_;
+  // During a crossfade the outgoing effect's frame is blended in on the way.
+  const uint32_t *from = this->engine_.in_transition() ? this->engine_.transition_from().pixels() : nullptr;
+  const uint16_t mix = this->engine_.transition_mix();
   if (this->output_format_ == OutputFormat::RGB565) {
     // Native uint16_t words, so the bytes land little-endian on every ESP32.
-    canvas_to_rgb565(in, this->width_, this->height_, reinterpret_cast<uint16_t *>(this->frame_),
+    canvas_to_rgb565(in, from, mix, this->width_, this->height_, reinterpret_cast<uint16_t *>(this->frame_),
                      static_cast<size_t>(this->width_), lut);
+  } else if (from != nullptr) {
+    canvas_to_888<true>(in, from, mix, pixels, this->frame_, lut);
   } else {
-    uint8_t *out = this->frame_;
-    for (size_t i = 0; i < pixels; i++) {
-      const uint32_t c = in[i];
-#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 11, 0)
-      // 2026.11.0 reads 24 bit pixels as B, G, R in memory; see push_frame_().
-      *out++ = lut[c & 0xFF];
-      *out++ = lut[(c >> 8) & 0xFF];
-      *out++ = lut[(c >> 16) & 0xFF];
-#else
-      *out++ = lut[(c >> 16) & 0xFF];
-      *out++ = lut[(c >> 8) & 0xFF];
-      *out++ = lut[c & 0xFF];
-#endif
-    }
+    canvas_to_888<false>(in, nullptr, 0, pixels, this->frame_, lut);
   }
 
   this->push_frame_();

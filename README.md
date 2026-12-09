@@ -33,6 +33,7 @@ records why.
   Custom 1
 * One-shot playback: an effect for a few seconds, with fades, then back to
   exactly what was running
+* Crossfades between effects, both animating, at the cost of a second canvas
 * Per-effect frame timings, so the effects that are slow on a given board can
   be found without reflashing
 * A host simulator that renders every effect to a PNG contact sheet
@@ -1064,6 +1065,40 @@ From C++, `api.h` has the same: `one_shot()`, `set_one_shot_control()`,
 `play_once()` with an optional done callback, `one_shot_active()` and
 `end_one_shot()`. `examples/m1-hub75-api.yaml` uses both.
 
+### Crossfading between effects
+
+`transition` fades from one effect to the next instead of cutting. Both keep
+animating while it runs: the old one fades out as the new one fades in.
+
+```yaml
+wled_fx:
+  - id: fx
+    display_id: matrix
+    effect: DNA
+    transition: 1s    # default 0s: an effect change cuts, as before
+```
+
+The light effect takes the same key under `wled_fx:` in `effects:`.
+
+- At 0, the default, nothing changes: no second canvas, no extra work.
+- Above 0, setup allocates a second canvas once and keeps it, in PSRAM where
+  the board has some. That is 4 bytes a pixel: 32 KB at 128x64, 64 KB at
+  128x128 or 256x64. The outgoing effect also keeps a scratch block of its own,
+  which grows once to the largest effect it has run (33 KB for Soap at 128x64)
+  and is reused after that. Nothing is allocated per crossfade.
+- During a crossfade both effects render every frame, so a frame takes the
+  two effects' render times plus the blend. A pair of heavy effects runs
+  slower for the length of the fade.
+- The blend is linear in the effect's own colours, before brightness and
+  gamma, in 256 steps. The midpoint is the two frames averaged.
+- An effect change during a crossfade starts a new one from the effect that
+  was fading in. A one-shot cuts in and out with its own fades, and ends any
+  crossfade that was running.
+- From C++: `set_transition_ms()`, `transition_ms()`, `can_transition()` and
+  `in_transition()` in `api.h`. A build configured at 0 has no second canvas,
+  so setting a time later still cuts; `can_transition()` says which kind of
+  build this is.
+
 ### An effect as an LVGL layer
 
 A firmware whose display belongs to LVGL can put an effect behind (or in
@@ -1349,7 +1384,7 @@ names, palettes by name and ID, the per-effect controls (set, read, unpin so
 the next effect's default comes back, and reset to the running effect's
 default now), the colour slots and which of them the running effect draws
 with, whether it draws a background with colour 2, the profiler, one-shot
-playback, and on a display front end start, stop and running. The comments in the header are its
+playback, crossfades, and on a display front end start, stop and running. The comments in the header are its
 documentation. `WLED_FX_API_LEVEL` says which calls a build has.
 
 `CHANGELOG.md` states the version promise: a patch or minor release never

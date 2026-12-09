@@ -62,6 +62,12 @@ effect looks, which follows upstream WLED.
   `play_once()`, `one_shot_active()` and `end_one_shot()`. Nothing allocates
   after the first one; the fades ride the brightness table, which is rebuilt
   only when the level changes.
+- Crossfades: `transition:` on a `wled_fx` entry or light effect fades from
+  one effect to the next, both animating, instead of cutting. 0, the default,
+  is the behaviour before this and allocates nothing. Above 0 a second canvas
+  is allocated once at setup, in PSRAM first (32 KB at 128x64). In `api.h`:
+  `set_transition_ms()`, `transition_ms()`, `can_transition()` and
+  `in_transition()`.
 
 ## 0.6.2 (2026-11-20)
 

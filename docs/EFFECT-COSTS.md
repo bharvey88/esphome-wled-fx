@@ -26,12 +26,12 @@ Regenerate with the commands in the header of that script.
 
 | Part | Bytes |
 |---|---:|
-| Owned by one effect (functions, literals, private helpers and tables) | 101,410 |
+| Owned by one effect (functions, literals, private helpers and tables) | 101,542 |
 | Shared between two or more effects | 30,208 |
 | Metadata strings and registry entries | 13,411 |
 | Engine: reached from the front ends, used whatever effects are built | 13,422 |
 | Other: reached from neither, such as the group tables | 428 |
-| Total in the wled_fx objects | 158,879 |
+| Total in the wled_fx objects | 159,011 |
 
 ## Every effect
 
@@ -57,10 +57,10 @@ Sorted by flash, largest first.
 | PS Fireworks | 2D | 1,187 | 1,615 | 16.8 | 16.0 | 25.5 | 26.1 | 43.4 | 43.4 |
 | Fireworks audio | 1D+2D audio | 1,133 | 1,234 | 34.2 | 67.1 | 150.2 | 225.9 |  |  |
 | PS Hourglass | 1D | 1,125 | 1,442 | 317.6 | 429.7 | 904.6 | 1,018.7 |  |  |
+| Crazy Bees | 2D | 1,092 | 1,135 | 6.1 | 12.8 | 28.0 | 27.9 | 43.4 | 43.4 |
 | Popcorn audio | 1D audio | 1,060 | 1,106 | 10.4 | 21.3 | 36.3 | 59.9 |  |  |
 | Fireworks Starburst | 1D | 1,052 | 1,074 | 14.7 | 18.6 | 32.3 | 32.4 |  |  |
 | Distortion Waves | 2D | 1,049 | 1,095 | 309.8 | 646.4 | 1,588.6 | 2,133.6 | 13.4 | 20.4 |
-| Crazy Bees | 2D | 1,036 | 1,079 | 6.1 | 12.8 | 28.0 | 27.9 | 43.4 | 43.4 |
 | PS Fireworks 1D | 1D | 1,025 | 1,418 | 20.0 | 25.7 | 52.4 | 55.7 |  |  |
 | Julia | 2D | 978 | 1,001 | 87.1 | 168.2 | 520.0 | 551.6 | 32.2 | 43.4 |
 | PS Chase | 1D | 967 | 1,258 | 24.9 | 32.9 | 63.5 | 68.3 |  |  |
@@ -71,6 +71,7 @@ Sorted by flash, largest first.
 | Aurora | 1D | 833 | 861 | 157.7 | 297.0 | 1,125.4 | 1,103.7 |  |  |
 | Tetrix | 1D | 826 | 873 | 29.3 | 99.5 | 146.1 | 315.8 |  |  |
 | PS Impact | 2D | 822 | 1,247 | 175.6 | 214.7 | 180.8 | 195.5 | 37.0 | 42.4 |
+| PS Galaxy | 2D | 819 | 1,196 | 15.0 | 18.6 | 32.7 | 29.7 | 43.4 | 43.4 |
 | Drip | 1D | 817 | 833 | 11.1 | 28.8 | 40.7 | 82.4 |  |  |
 | PS Blobs | 2D audio | 813 | 1,196 | 17.4 | 27.9 | 52.9 | 47.1 |  |  |
 | PS Sonic Stream | 1D audio | 809 | 1,163 | 52.9 | 106.9 | 211.2 | 199.0 |  |  |
@@ -81,7 +82,6 @@ Sorted by flash, largest first.
 | Halloween Eyes | 1D+2D | 765 | 786 | 5.5 | 10.5 | 22.2 | 22.7 | 43.4 | 43.4 |
 | Bouncing Balls | 1D | 762 | 782 | 17.7 | 34.4 | 104.5 | 86.1 |  |  |
 | PS 1D Balance | 1D | 749 | 1,135 | 127.3 | 163.3 | 298.2 | 377.1 |  |  |
-| PS Galaxy | 2D | 743 | 1,120 | 15.0 | 18.6 | 32.7 | 29.7 | 43.4 | 43.4 |
 | PS Attractor | 2D | 742 | 1,296 | 13.0 | 15.5 | 28.2 | 28.0 | 43.4 | 43.4 |
 | PS Box | 2D | 738 | 1,354 | 49.4 | 51.1 | 70.4 | 64.2 | 40.6 | 43.4 |
 | Paintbrush | 2D audio | 728 | 1,122 | 9.6 | 18.3 | 92.9 | 48.3 |  |  |

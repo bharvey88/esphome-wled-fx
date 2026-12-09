@@ -130,14 +130,57 @@ class WledFxController {
    * at the same rate from the same code. */
   void set_frame_interval(uint32_t interval_ms) {
     this->frame_interval_ = interval_ms;
-    // The engine needs it too: "* Random Cycle" sizes its palette blend from
-    // the frame period. WLED reads the same number out of the strip.
-    this->engine_.set_frame_time(static_cast<uint16_t>(interval_ms > 0xFFFF ? 0xFFFF : interval_ms));
+    this->sync_engine_frame_time_();
   }
   uint32_t frame_interval() const { return this->frame_interval_; }
 
   // Restarts the clock so the next call to due_() renders immediately.
   void reset_frame_clock() { this->have_deadline_ = false; }
+
+  /* --- frame pacing ------------------------------------------------------------
+   *
+   * Three things, each off until something asks for it, so a configuration
+   * that names none of them renders exactly the frames it always did.
+   *
+   * Throttle. The frame interval is multiplied by `divisor` until it is set
+   * back to 1, for a host that is about to do something heavy on the main loop
+   * (a TLS fetch) and wants the loop time back. The engine's own frame time
+   * follows, so the effects that size a step from it (the "* Random Cycle"
+   * palette blend) keep their wall clock speed. 0 counts as 1.
+   *
+   * Late frames. With skip_late_frames on, a frame whose render and output
+   * together took longer than the interval drops every deadline that passed
+   * while it ran, at least one, so the next frame waits for a deadline still in
+   * the future instead of starting on the very next tick. The main loop gets
+   * that gap back. Off, a slow frame is followed straight away by the next one,
+   * which is how the frame gate has always behaved.
+   *
+   * Runaway guard. An effect whose render() alone (not the output) takes longer
+   * than render_limit on `frames` frames in a row is logged once, with its name
+   * and time, and replaced by the first effect this output offers. One slow
+   * frame, such as an effect allocating its particle system, never trips it.
+   * During a crossfade both effects render, so the count waits for the
+   * crossfade to end, and a trip cuts rather than fades. 0 ms is off. It cannot stop a single frame that never returns: that is the
+   * task watchdog's job.
+   *
+   * skipped_frames() counts every frame deadline that passed without a frame
+   * rendered for it since boot: the ones a late frame drops, and the ones the
+   * frame gate has always dropped when the loop fell more than a whole interval
+   * behind. A throttled interval is not counted as skipping. */
+  void set_throttle(uint8_t divisor);
+  uint8_t throttle() const { return this->throttle_; }
+  void set_skip_late_frames(bool skip) { this->skip_late_frames_ = skip; }
+  bool skip_late_frames() const { return this->skip_late_frames_; }
+  void set_render_limit(uint32_t limit_ms, uint8_t frames) {
+    this->render_limit_us_ = limit_ms * 1000u;
+    this->render_limit_frames_ = frames > 0 ? frames : 1;
+    this->render_over_count_ = 0;
+  }
+  uint32_t render_limit_ms() const { return this->render_limit_us_ / 1000u; }
+  uint8_t render_limit_frames() const { return this->render_limit_frames_; }
+  uint32_t skipped_frames() const { return this->skipped_frames_; }
+  // Effects the runaway guard has replaced since boot.
+  uint32_t runaway_trips() const { return this->runaway_trips_; }
 
   /* Changing the effect refills every control the user did not pin from the new
    * effect's own metadata defaults, so a `select`, `number` or `switch` entity
@@ -208,6 +251,25 @@ class WledFxController {
    * effect has been running for a second. */
   void profile_frame_(uint32_t now, uint32_t render_us, uint32_t output_us);
 
+  /* Called once per rendered frame, after profile_frame_(), with the render
+   * time, the render plus output time and millis() at the end of the frame.
+   * Applies skip_late_frames and the
+   * runaway guard; see "frame pacing" above. */
+  void pace_frame_(uint32_t render_us, uint32_t frame_us, uint32_t now);
+
+  // The pacing settings as dump_config lines.
+  void dump_pacing_() const;
+
+  // The frame interval with the throttle applied.
+  uint32_t paced_interval_() const { return this->frame_interval_ * this->throttle_; }
+
+  // The engine needs the period too: "* Random Cycle" sizes its palette blend
+  // from it. WLED reads the same number out of the strip.
+  void sync_engine_frame_time_() {
+    const uint32_t ms = this->paced_interval_();
+    this->engine_.set_frame_time(static_cast<uint16_t>(ms > 0xFFFF ? 0xFFFF : ms));
+  }
+
   // One channel at `brightness`. 255 is a no-op and is skipped by the callers.
   static uint8_t scale_output_(uint8_t value, uint8_t brightness) {
     return static_cast<uint8_t>((static_cast<uint16_t>(value) * (brightness + 1)) >> 8);
@@ -230,6 +292,16 @@ class WledFxController {
   uint32_t profile_effect_start_{0};
   size_t profile_effect_index_{SIZE_MAX};
   bool profile_counting_{false};
+
+  uint32_t skipped_frames_{0};
+  uint32_t runaway_trips_{0};
+  uint32_t render_limit_us_{0};  // 0 is off
+  // The effect the over-limit run below belongs to; a change starts it over.
+  size_t render_over_index_{SIZE_MAX};
+  uint8_t render_limit_frames_{5};
+  uint8_t render_over_count_{0};
+  uint8_t throttle_{1};
+  bool skip_late_frames_{false};
 };
 
 #ifdef USE_DISPLAY

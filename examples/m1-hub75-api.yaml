@@ -11,6 +11,9 @@
 # lambda starts it through api.h, the two buttons start and stop it, and on_start / on_stop are where a build with LVGL puts
 # `lvgl.pause` and `lvgl.resume` (this one has no LVGL, so they log).
 #
+# And frame pacing: late frames skipped rather than rendered back to back, the
+# runaway guard at 60 ms, a button pair that halves the frame rate and puts it
+# back, and the skipped frame count as a sensor and from api.h.
 # The last two buttons play a one-shot, a few seconds of one effect and then
 # back to the one before: the wled_fx.play_once action, and the same from a
 # lambda through api::play_once(). A one-shot on a stopped effect starts it
@@ -39,6 +42,9 @@ esphome:
               wfx::start(id(fx));
             ESP_LOGI("api", "%d %s %u %u", bg, wfx::current_effect_name(id(fx)).c_str(),
                      (unsigned) wfx::profile(id(fx)).fps_x10(), (unsigned) wfx::profile(id(fx)).render_avg_us());
+            wfx::set_throttle(id(fx), 1);
+            ESP_LOGI("api", "throttle %u, %u skipped", (unsigned) wfx::throttle(id(fx)),
+                     (unsigned) wfx::skipped_frames(id(fx)));
 
 esp32:
   board: esp32-s3-devkitc-1
@@ -116,6 +122,9 @@ wled_fx:
     - logger.log: "Effect started"
   on_stop:
     - logger.log: "Effect stopped"
+  skip_late_frames: true
+  render_limit: 60ms
+  render_limit_frames: 5
 
 select:
   - platform: wled_fx
@@ -141,6 +150,12 @@ number:
     type: custom1
     name: Custom 1
 
+sensor:
+  - platform: wled_fx
+    wled_fx_id: fx
+    type: skipped_frames
+    name: Skipped frames
+
 switch:
   - platform: wled_fx
     wled_fx_id: fx
@@ -161,6 +176,18 @@ button:
     on_press:
       - wled_fx.stop:
           id: fx
+  - platform: template
+    name: Half frame rate
+    on_press:
+      - wled_fx.set_throttle:
+          id: fx
+          divisor: 2
+  - platform: template
+    name: Full frame rate
+    on_press:
+      - wled_fx.set_throttle:
+          id: fx
+          divisor: !lambda "return 1;"
   - platform: template
     name: Celebrate
     on_press:

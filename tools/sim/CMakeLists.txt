@@ -56,6 +56,11 @@ string(APPEND GROUP_DECLS "extern const EffectGroup EFFECT_GROUP_ALLOC_PROBE;\n"
 string(APPEND GROUP_REFS ", &EFFECT_GROUP_ALLOC_PROBE")
 math(EXPR GROUP_COUNT "${GROUP_COUNT} + 1")
 configure_file(groups_generated.cpp.in ${CMAKE_CURRENT_BINARY_DIR}/groups_alloc_test.cpp @ONLY)
+# The pacing test's probe, whose frames take as long as the test says, the same way.
+set(GROUP_DECLS "${REAL_GROUP_DECLS}extern const EffectGroup EFFECT_GROUP_PACING_PROBE;\n")
+set(GROUP_REFS "${REAL_GROUP_REFS}, &EFFECT_GROUP_PACING_PROBE")
+math(EXPR GROUP_COUNT "${REAL_GROUP_COUNT} + 1")
+configure_file(groups_generated.cpp.in ${CMAKE_CURRENT_BINARY_DIR}/groups_pacing_test.cpp @ONLY)
 set(GROUP_DECLS "${REAL_GROUP_DECLS}")
 set(GROUP_REFS "${REAL_GROUP_REFS}")
 set(GROUP_COUNT ${REAL_GROUP_COUNT})
@@ -224,6 +229,27 @@ target_link_options(wled_fx_lvgl_test PRIVATE ${ALLOC_COUNT_LINK_OPTIONS})
 if(WLED_FX_SANITIZE)
     target_compile_options(wled_fx_lvgl_test PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer -g)
     target_link_options(wled_fx_lvgl_test PRIVATE -fsanitize=address,undefined)
+endif()
+
+# Frame pacing on the display front end: skip_late_frames, the runaway guard,
+# the throttle and the skipped frame count, against a simulated clock that a
+# probe effect moves on by however long the test says its frame takes. See
+# tools/sim/pacing_test.cpp.
+add_executable(wled_fx_pacing_test
+    pacing_test.cpp
+    alloc_count.cpp
+    ${ENGINE_DIR}/wled_fx.cpp
+    ${CMAKE_CURRENT_BINARY_DIR}/groups_pacing_test.cpp
+    ${ENGINE_SOURCES}
+)
+target_compile_definitions(wled_fx_pacing_test PRIVATE WLED_FX_HOST_BUILD WLED_FX_ALL_EFFECTS USE_DISPLAY)
+target_include_directories(wled_fx_pacing_test PRIVATE ${ENGINE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/esphome_stub)
+target_compile_options(wled_fx_pacing_test PRIVATE -Wall -Wextra -Wno-unused-parameter)
+target_link_options(wled_fx_pacing_test PRIVATE ${ALLOC_COUNT_LINK_OPTIONS})
+
+if(WLED_FX_SANITIZE)
+    target_compile_options(wled_fx_pacing_test PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer -g)
+    target_link_options(wled_fx_pacing_test PRIVATE -fsanitize=address,undefined)
 endif()
 
 # One-shot playback (WledFxController::play_once()) on the display front end,

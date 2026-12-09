@@ -53,6 +53,15 @@ effect looks, which follows upstream WLED.
   canvas is hidden, off its page or stopped. `api.h` level 3: `api::Layer`,
   `canvas()`, `set_opacity()`, `apply_z_order()`, and `set_max_brightness()`,
   which a display front end takes too. `examples/m1-hub75-lvgl-layer.yaml`.
+- Frame pacing, on the display front end, the light effect and the LVGL layer.
+  `skip_late_frames: true` drops the deadlines a slow frame ran over instead
+  of rendering the next frame straight after it. `render_limit` turns on a
+  runaway guard: an effect over the limit for `render_limit_frames` frames in
+  a row (5) is logged once and replaced by the first effect offered.
+  `wled_fx.set_throttle` renders one frame in `divisor` until set back to 1.
+  A `skipped_frames` sensor type counts deadlines that passed without a frame.
+  All of it is off unless set. `api.h` level 3 adds `set_throttle()`,
+  `throttle()` and `skipped_frames()`.
 - One-shot playback: `wled_fx.play_once` plays one effect for a set time, with
   its own palette and controls, an optional fade in and fade out and
   `until_dark` for a particle burst, then puts back the effect, palette,

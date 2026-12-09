@@ -175,6 +175,10 @@ CONF_Y = "y"
 CONF_BLEND = "blend"
 CONF_OPACITY = "opacity"
 CONF_MAX_BRIGHTNESS = "max_brightness"
+CONF_SKIP_LATE_FRAMES = "skip_late_frames"
+CONF_RENDER_LIMIT = "render_limit"
+CONF_RENDER_LIMIT_FRAMES = "render_limit_frames"
+CONF_DIVISOR = "divisor"
 CONF_DURATION = "duration"
 CONF_FADE_IN = "fade_in"
 CONF_FADE_OUT = "fade_out"
@@ -212,6 +216,16 @@ DEFAULT_OUTPUT_GAMMA = 2.2
 LOOP_INTERVAL_AUTO_DIVISOR = 3
 LOOP_INTERVAL_FLOOR_MS = 4
 
+# --- frame pacing ------------------------------------------------------------
+#
+# The runaway guard is off unless a configuration sets `render_limit`. A device
+# frame at 128x64 is up to 53 ms for the effects Game Day carries (Distortion
+# Waves, docs/effect-costs.json), and the 1D effects a matrix can opt into are
+# slower still, so any limit that catches a runaway also swaps out effects that
+# are merely heavy on a big canvas. Five frames in a row by default, so one slow
+# first frame (a particle system being allocated) never trips it.
+RENDER_LIMIT_FRAMES_DEFAULT = 5
+
 # Where somebody who installed this with external_components can actually read
 # the effect and palette lists. A bare "see README.md" means nothing to them.
 EFFECT_LIST_URL = "https://github.com/bharvey88/esphome-wled-fx#effects"
@@ -248,6 +262,7 @@ SetCheckAction = wled_fx_ns.class_("SetCheckAction", automation.Action)
 SetColorAction = wled_fx_ns.class_("SetColorAction", automation.Action)
 StartAction = wled_fx_ns.class_("StartAction", automation.Action)
 StopAction = wled_fx_ns.class_("StopAction", automation.Action)
+SetThrottleAction = wled_fx_ns.class_("SetThrottleAction", automation.Action)
 PlayOnceAction = wled_fx_ns.class_("PlayOnceAction", automation.Action)
 OneShotDoneTrigger = wled_fx_ns.class_(
     "OneShotDoneTrigger", automation.Trigger.template()
@@ -518,6 +533,57 @@ _CONTROL_KEYS = (
     CONF_TEXT,
     CONF_TRANSITION,
 )
+
+# --- frame pacing ------------------------------------------------------------
+#
+# The same three keys on a display entry, an LVGL layer and the light effect.
+# No defaults, so a bare `wled_fx:` stub never carries one it would have to
+# reject, and so leaving them all out is exactly the old frame gate.
+PACING_SCHEMA = {
+    cv.Optional(CONF_SKIP_LATE_FRAMES): cv.boolean,
+    cv.Optional(CONF_RENDER_LIMIT): cv.Any(
+        cv.one_of("never", lower=True),
+        cv.All(
+            cv.positive_time_period_milliseconds,
+            cv.Range(
+                min=cv.TimePeriod(milliseconds=1), max=cv.TimePeriod(seconds=10)
+            ),
+        ),
+    ),
+    cv.Optional(CONF_RENDER_LIMIT_FRAMES): cv.int_range(min=1, max=100),
+}
+_PACING_KEYS = (CONF_SKIP_LATE_FRAMES, CONF_RENDER_LIMIT, CONF_RENDER_LIMIT_FRAMES)
+
+
+def _render_limit_ms(config) -> int:
+    """The runaway guard's limit in milliseconds, or 0 when it is off."""
+    value = config.get(CONF_RENDER_LIMIT, "never")
+    return 0 if value == "never" else int(value.total_milliseconds)
+
+
+def _validate_pacing(config):
+    if CONF_RENDER_LIMIT_FRAMES in config and _render_limit_ms(config) == 0:
+        raise cv.Invalid(
+            f"'{CONF_RENDER_LIMIT_FRAMES}' only counts frames over "
+            f"'{CONF_RENDER_LIMIT}', which is not set, so the runaway guard is "
+            f"off. Set '{CONF_RENDER_LIMIT}' (60ms is a starting point) or "
+            "remove this.",
+            path=[CONF_RENDER_LIMIT_FRAMES],
+        )
+    return config
+
+
+async def pacing_to_code(var, config):
+    if config.get(CONF_SKIP_LATE_FRAMES, False):
+        cg.add(var.set_skip_late_frames(True))
+    if (limit := _render_limit_ms(config)) > 0:
+        cg.add(
+            var.set_render_limit(
+                limit,
+                config.get(CONF_RENDER_LIMIT_FRAMES, RENDER_LIMIT_FRAMES_DEFAULT),
+            )
+        )
+
 
 # --- named controls ----------------------------------------------------------
 #
@@ -1030,6 +1096,7 @@ _ENTRY_SCHEMA = cv.Schema(
         cv.Optional(CONF_ON_STOP): automation.validate_automation(
             {cv.GenerateID(automation.CONF_TRIGGER_ID): cv.declare_id(StopTrigger)}
         ),
+        **PACING_SCHEMA,
         **CONTROL_SCHEMA,
     }
 ).extend(cv.COMPONENT_SCHEMA)
@@ -1056,6 +1123,7 @@ def _reject_esp8266(config):
 
 def _validate_entry(config):
     _reject_esp8266(config)
+    _validate_pacing(config)
     if CONF_LVGL in config:
         if CONF_DISPLAY_ID in config:
             raise cv.Invalid(
@@ -1101,6 +1169,7 @@ def _validate_entry(config):
         CONF_AUTOSTART,
         CONF_ON_START,
         CONF_ON_STOP,
+        *_PACING_KEYS,
         # Neither CONF_OPTIMIZE nor CONF_CANVAS_MEMORY: both are one setting for
         # the whole build, and a bare `wled_fx:` entry beside a light effect is
         # exactly where somebody would put them.
@@ -1777,6 +1846,7 @@ async def to_code(config):
         )
         cg.add(var.set_frame_interval(frame_interval))
         cg.add(var.set_loop_interval(_loop_interval_ms(entry, frame_interval)))
+        await pacing_to_code(var, entry)
         await apply_controls(var, entry)
         await controls_to_code(var, entry.get(CONF_CONTROLS) or {})
 
@@ -1812,6 +1882,7 @@ LIGHT_EFFECT_SCHEMA = cv.Schema(
             CONF_UPDATE_INTERVAL, default=FRAMETIME
         ): cv.positive_time_period_milliseconds,
         cv.Optional(CONF_CONTROLS): _controls_option,
+        **PACING_SCHEMA,
         **CONTROL_SCHEMA,
     }
 )
@@ -1831,6 +1902,7 @@ def _light_effect_is_2d(config) -> bool:
 def _validate_light_effect(config):
     """Rejects an effect the light's own geometry cannot run."""
     _reject_esp8266(config)
+    _validate_pacing(config)
     two_dimensional = _light_effect_is_2d(config)
     include_1d = config.get(CONF_INCLUDE_1D_EFFECTS, False)
     if include_1d and not two_dimensional:
@@ -1981,6 +2053,21 @@ async def set_color_action_to_code(config, action_id, template_arg, args):
     return var
 
 
+@automation.register_action(
+    "wled_fx.set_throttle",
+    SetThrottleAction,
+    _PARENT_SCHEMA.extend(
+        {cv.Required(CONF_DIVISOR): cv.templatable(cv.int_range(min=1, max=255))}
+    ),
+    synchronous=True,
+)
+async def set_throttle_action_to_code(config, action_id, template_arg, args):
+    var = cg.new_Pvariable(action_id, template_arg)
+    await cg.register_parented(var, config[CONF_ID])
+    cg.add(var.set_divisor(await cg.templatable(config[CONF_DIVISOR], args, cg.int_)))
+    return var
+
+
 # --- one-shot playback -------------------------------------------------------
 #
 # A few seconds of one effect, then back to what ran before. The rules are on
@@ -2088,6 +2175,7 @@ async def wled_fx_light_effect_to_code(config, effect_id):
     cg.add(var.set_layout_2d(_light_effect_is_2d(config)))
     cg.add(var.set_include_1d_effects(config[CONF_INCLUDE_1D_EFFECTS]))
     cg.add(var.set_frame_interval(config[CONF_UPDATE_INTERVAL]))
+    await pacing_to_code(var, config)
     await apply_controls(var, config)
     await controls_to_code(var, config.get(CONF_CONTROLS) or {})
     return var

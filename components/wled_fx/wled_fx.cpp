@@ -153,20 +153,96 @@ std::string WledFxController::current_palette_name() const {
 }
 
 bool WledFxController::frame_due_(uint32_t now) {
+  const uint32_t interval = this->paced_interval_();
   if (!this->have_deadline_) {
     this->have_deadline_ = true;
-    this->next_frame_ = now + this->frame_interval_;
+    this->next_frame_ = now + interval;
     return true;  // first frame after a start, draw something straight away
   }
   // Signed comparison, so this stays right across the millis() wrap.
   if (static_cast<int32_t>(now - this->next_frame_) < 0)
     return false;
-  this->next_frame_ += this->frame_interval_;
+  this->next_frame_ += interval;
   // More than a whole period behind: the loop stalled, so start again from here
-  // rather than render a burst of frames to catch up.
-  if (static_cast<int32_t>(now - this->next_frame_) >= 0)
-    this->next_frame_ = now + this->frame_interval_;
+  // rather than render a burst of frames to catch up. Every deadline from
+  // next_frame_ up to now goes without a frame, and is counted.
+  if (static_cast<int32_t>(now - this->next_frame_) >= 0) {
+    this->skipped_frames_ += 1 + (now - this->next_frame_) / interval;
+    this->next_frame_ = now + interval;
+  }
   return true;
+}
+
+void WledFxController::dump_pacing_() const {
+  ESP_LOGCONFIG(TAG,
+                "  Skip late frames: %s\n"
+                "  Render limit: %" PRIu32 " ms for %u frames in a row (0 is off)",
+                this->skip_late_frames_ ? "yes" : "no", this->render_limit_us_ / 1000u,
+                static_cast<unsigned>(this->render_limit_frames_));
+}
+
+void WledFxController::set_throttle(uint8_t divisor) {
+  this->throttle_ = divisor > 0 ? divisor : 1;
+  this->sync_engine_frame_time_();
+}
+
+void WledFxController::pace_frame_(uint32_t render_us, uint32_t frame_us, uint32_t now) {
+  const uint32_t interval = this->paced_interval_();
+  if (this->skip_late_frames_ && frame_us > interval * 1000u) {
+    /* frame_due_() already moved next_frame_ one interval on from the deadline
+     * this frame was for, and the frame ran longer than that, so that deadline
+     * and any after it that have also passed are dropped here rather than
+     * rendered back to back on the next ticks. */
+    if (static_cast<int32_t>(now - this->next_frame_) >= 0) {
+      const uint32_t dropped = 1 + (now - this->next_frame_) / interval;
+      this->next_frame_ += dropped * interval;
+      this->skipped_frames_ += dropped;
+    }
+  }
+
+  if (this->render_limit_us_ == 0)
+    return;
+  const size_t index = this->engine_.effect_index();
+  if (index != this->render_over_index_) {
+    this->render_over_index_ = index;
+    this->render_over_count_ = 0;
+  }
+  /* A crossfade renders the outgoing effect as well, so its frames say nothing
+   * about the incoming one alone. The run neither grows nor restarts until the
+   * crossfade is over. */
+  if (this->engine_.in_transition())
+    return;
+  if (render_us <= this->render_limit_us_) {
+    this->render_over_count_ = 0;
+    return;
+  }
+  if (this->render_over_count_ == UINT8_MAX)
+    return;  // already reported, and there was nothing to fall back to
+  if (++this->render_over_count_ < this->render_limit_frames_)
+    return;
+
+  char slow[64];
+  effect_name(*EffectRegistry::at(index), slow, sizeof(slow));
+  const size_t first = this->first_offered_effect();
+  if (first == SIZE_MAX || first == index) {
+    ESP_LOGW(TAG,
+             "'%s' took %" PRIu32 " ms to render, over the %" PRIu32 " ms limit for %u frames in a row, and it is "
+             "the first effect this output offers, so it keeps running",
+             slow, render_us / 1000u, this->render_limit_us_ / 1000u, this->render_limit_frames_);
+    this->render_over_count_ = UINT8_MAX;  // quiet until the effect changes
+    return;
+  }
+  char fallback[64];
+  effect_name(*EffectRegistry::at(first), fallback, sizeof(fallback));
+  ESP_LOGW(TAG, "'%s' took %" PRIu32 " ms to render, over the %" PRIu32 " ms limit for %u frames in a row, "
+                "switching to '%s'",
+           slow, render_us / 1000u, this->render_limit_us_ / 1000u, this->render_limit_frames_, fallback);
+  this->runaway_trips_++;
+  this->render_over_count_ = 0;
+  this->engine_.set_effect_index(first);
+  // A cut, not a crossfade: fading out would keep rendering the slow effect.
+  this->engine_.end_transition();
+  this->notify_state_change();
 }
 
 void WledFxController::set_text_value(const std::string &text) {
@@ -443,7 +519,9 @@ void WledFxDisplay::loop() {
     this->rebuild_output_lut_();
 
   this->write_frame_();
-  this->profile_frame_(now, render_end - render_start, micros() - render_end);
+  const uint32_t frame_end = micros();
+  this->profile_frame_(now, render_end - render_start, frame_end - render_end);
+  this->pace_frame_(render_end - render_start, frame_end - render_start, millis());
 }
 
 namespace {
@@ -623,6 +701,7 @@ void WledFxDisplay::dump_config() {
                 static_cast<unsigned>(platform_internal_largest_block()), segment_data_profile(), FAIR_DATA_PER_SEG,
                 static_cast<unsigned>(EffectRegistry::count()), this->current_effect_name().c_str(),
                 this->current_palette_name().c_str());
+  this->dump_pacing_();
 }
 
 #endif  // USE_DISPLAY

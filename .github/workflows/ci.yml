@@ -107,6 +107,13 @@ jobs:
       - name: LVGL layer, conversion, z-order and the hidden and stopped cases
         run: tools/sim/build/wled_fx_lvgl_test
 
+      # Frame pacing against a simulated clock and a probe effect whose frames
+      # take as long as the test says: the frame times and skip counts of the
+      # old gate and of skip_late_frames worked out by hand, the runaway guard
+      # tripping on exactly the fifth 80 ms frame, throttle 2 halving the frames,
+      # at 64x64, 128x128 and 256x64, and no allocation while any of it runs.
+      - name: Frame pacing, skipped frames, the runaway guard and the throttle
+        run: tools/sim/build/wled_fx_pacing_test
       # One-shot playback through the display front end: on_done once at frame
       # 129 of a 3 s one-shot at 43 fps, the effect, controls and pins that come
       # back (checked against a fresh engine's frame), a second call while one

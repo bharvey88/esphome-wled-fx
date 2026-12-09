@@ -6,6 +6,7 @@ from esphome.const import (
     CONF_TYPE,
     ENTITY_CATEGORY_DIAGNOSTIC,
     STATE_CLASS_MEASUREMENT,
+    STATE_CLASS_TOTAL_INCREASING,
     UNIT_PERCENT,
 )
 
@@ -29,8 +30,11 @@ WledFxPowerSensor = wled_fx_ns.class_(
 TYPES = {
     "render_time": WledFxSensorType.WLED_FX_SENSOR_TYPE_RENDER_TIME,
     "output_time": WledFxSensorType.WLED_FX_SENSOR_TYPE_OUTPUT_TIME,
+    "skipped_frames": WledFxSensorType.WLED_FX_SENSOR_TYPE_SKIPPED_FRAMES,
 }
 TYPE_POWER = "power"
+
+_PARENT = {cv.GenerateID(CONF_WLED_FX_ID): cv.use_id(WledFxController)}
 
 _TIME_SCHEMA = (
     sensor.sensor_schema(
@@ -40,7 +44,20 @@ _TIME_SCHEMA = (
         state_class=STATE_CLASS_MEASUREMENT,
         entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
     )
-    .extend({cv.GenerateID(CONF_WLED_FX_ID): cv.use_id(WledFxController)})
+    .extend(_PARENT)
+    .extend(cv.polling_component_schema("5s"))
+)
+
+# A count since boot, so Home Assistant can graph the rate of it.
+_COUNT_SCHEMA = (
+    sensor.sensor_schema(
+        WledFxSensor,
+        unit_of_measurement="frames",
+        accuracy_decimals=0,
+        state_class=STATE_CLASS_TOTAL_INCREASING,
+        entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+    )
+    .extend(_PARENT)
     .extend(cv.polling_component_schema("5s"))
 )
 
@@ -62,7 +79,8 @@ _POWER_SCHEMA = (
 
 CONFIG_SCHEMA = cv.typed_schema(
     {
-        **{name: _TIME_SCHEMA for name in TYPES},
+        **{name: _TIME_SCHEMA for name in TYPES if name != "skipped_frames"},
+        "skipped_frames": _COUNT_SCHEMA,
         TYPE_POWER: _POWER_SCHEMA,
     },
     lower=True,

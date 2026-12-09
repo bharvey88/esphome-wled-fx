@@ -107,6 +107,14 @@ jobs:
       - name: LVGL layer, conversion, z-order and the hidden and stopped cases
         run: tools/sim/build/wled_fx_lvgl_test
 
+      # One-shot playback through the display front end: on_done once at frame
+      # 129 of a 3 s one-shot at 43 fps, the effect, controls and pins that come
+      # back (checked against a fresh engine's frame), a second call while one
+      # plays, the fade ramps, until_dark against probe effects, a stopped
+      # display started and stopped again, and nothing allocated across 50 runs.
+      - name: One-shot playback, its end, what comes back and no allocation
+        run: tools/sim/build/wled_fx_one_shot_test
+
       # One hash per effect over every pixel of every frame of a fixed 40 frame
       # run with the host RNG seeded. This is what makes a performance change
       # safe to merge: anything that moves a pixel fails here. A commit that

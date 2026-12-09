@@ -54,6 +54,8 @@ void WledFxLightEffect::start() {
 void WledFxLightEffect::stop() {
   light::AddressableLightEffect::stop();
   this->ready_ = false;
+  // A one-shot ends with the effect showing it: the saved state comes back now.
+  this->end_one_shot();
   /* Puts the effect back to frame zero, so turning the light on starts the
    * animation rather than resuming it mid stride, which is what WLED does on a
    * segment change. The canvas and the effect's scratch block are both kept:
@@ -68,6 +70,8 @@ void WledFxLightEffect::apply(light::AddressableLight &it, const Color &current_
   const uint32_t now = App.get_loop_component_start_time();
   if (!this->frame_due_(now))
     return;
+  this->engine_.update_one_shot(now);
+  this->service_one_shot_();
 
   if (this->use_light_color_) {
     this->engine_.set_primary_color(RGBW32(current_color.r, current_color.g, current_color.b, current_color.w));
@@ -79,7 +83,8 @@ void WledFxLightEffect::apply(light::AddressableLight &it, const Color &current_
 
   const Canvas &canvas = this->engine_.canvas();
   const int32_t size = it.size();
-  const uint8_t brightness = this->output_brightness();
+  // The master brightness, and a one-shot's fade on top of it.
+  const uint8_t brightness = this->frame_brightness_();
   for (int y = 0; y < this->height_; y++) {
     const bool flip = this->serpentine_ && (y & 1);
     for (int x = 0; x < this->width_; x++) {
@@ -89,8 +94,8 @@ void WledFxLightEffect::apply(light::AddressableLight &it, const Color &current_
       if (index >= size)
         continue;
       if (brightness != 255) {
-        c = RGBW32(this->scale_output_((c >> 16) & 0xFF), this->scale_output_((c >> 8) & 0xFF),
-                   this->scale_output_(c & 0xFF), this->scale_output_((c >> 24) & 0xFF));
+        c = RGBW32(scale_output_((c >> 16) & 0xFF, brightness), scale_output_((c >> 8) & 0xFF, brightness),
+                   scale_output_(c & 0xFF, brightness), scale_output_((c >> 24) & 0xFF, brightness));
       }
       it[index].set_rgbw((c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF, (c >> 24) & 0xFF);
     }

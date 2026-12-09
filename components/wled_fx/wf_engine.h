@@ -27,6 +27,50 @@ enum ControlOverride : uint16_t {
   OVERRIDE_PALETTE = 1 << 8,
 };
 
+/* A few seconds of one effect, after which whatever ran before comes back:
+ * Engine::play_once() takes one of these. Plain data, copied in, so starting
+ * one allocates nothing.
+ *
+ * The effect starts on its own metadata defaults, not on the controls the
+ * user pinned for the effect it interrupts, and then takes the values set
+ * below. `controls` says which of them were set: OVERRIDE_* bits, the palette
+ * included. A palette left unset is the effect's own `pal=`, or the palette
+ * already running when the effect names none, as on any effect change. */
+struct OneShotRequest {
+  size_t effect_index{SIZE_MAX};
+  // How long it plays, from its first rendered frame. Required; 0 ends it at once.
+  uint32_t duration_ms{0};
+  // Linear fades of the whole frame, through the output's brightness table.
+  uint32_t fade_in_ms{0};
+  uint32_t fade_out_ms{0};
+  /* End early once the frame has been lit and then goes dark for
+   * ONE_SHOT_DARK_FRAMES frames in a row: a particle burst that has burnt
+   * out. Still ends at duration_ms if it never does. */
+  bool until_dark{false};
+  uint16_t controls{0};
+  uint8_t speed{0};
+  uint8_t intensity{0};
+  uint8_t custom1{0};
+  uint8_t custom2{0};
+  uint8_t custom3{0};
+  bool check1{false};
+  bool check2{false};
+  bool check3{false};
+  uint8_t palette{0};
+
+  // Sets one control (an OVERRIDE_* flag) and marks it given. Checks take 0 or 1.
+  void set_control(uint16_t flag, uint8_t value);
+};
+
+/* Frames in a row with nothing lit that end an `until_dark` one-shot. One dark
+ * frame is not enough: a rocket in PS Fireworks is a single pixel and a burst
+ * can go dark for a frame between one spark fading and the next being drawn. */
+inline constexpr uint8_t ONE_SHOT_DARK_FRAMES = 3;
+/* A pixel counts as dark when no channel is above this. Particle effects fade
+ * by scaling, which leaves the odd 1 or 2 behind for a long time; at gamma 2.2
+ * anything up to 8 is drawn as 0 on an 8 bit panel anyway. */
+inline constexpr uint8_t ONE_SHOT_DARK_LEVEL = 8;
+
 class Engine {
  public:
   // Allocates the canvas. Call once from setup(). Returns false on failure.
@@ -96,7 +140,54 @@ class Engine {
   // Runs one frame at timestamp now (milliseconds).
   void render(uint32_t now);
 
+  /* --- one-shot playback ------------------------------------------------------
+   *
+   * play_once() saves the running effect, its controls and which of them are
+   * pinned, and switches to the request's effect. The clock starts on the
+   * first frame rendered after it, so frame 0 of the one-shot is the first one
+   * anybody sees. When duration_ms has passed (or the frame has gone dark, for
+   * until_dark) the saved effect is selected again, from its frame 0, with
+   * every control and pin exactly as it was, and one_shot_ended() turns true
+   * once.
+   *
+   * A second play_once() while one plays replaces it: the new one starts from
+   * its own frame 0 and the state saved before the first is the one that comes
+   * back. An effect chosen through set_effect() or set_effect_index() while one
+   * plays ends it there: the saved controls and pins come back first, and then
+   * the chosen effect is selected over them, as if the one-shot had never
+   * run. A control set while one plays applies to the one-shot and is gone
+   * when the saved state comes back.
+   *
+   * Returns false, and changes nothing, for an index past the registry. */
+  bool play_once(const OneShotRequest &request);
+  bool one_shot_active() const { return this->one_shot_active_; }
+  // Ends a playing one-shot now and puts the saved state back. Nothing when none plays.
+  void end_one_shot();
+  /* Advances the one-shot to `now`: ends it when its time is up or its frame
+   * has gone dark, and works out the fade level. render() calls it; a front
+   * end also calls it on frames it does not render (output off, layer hidden)
+   * so a one-shot still ends on time. Calling it twice at one `now` is the
+   * same as once. */
+  void update_one_shot(uint32_t now);
+  /* The fade, 0 to 255, for the frame update_one_shot() last worked out: 255
+   * with no one-shot playing. The front ends fold it into the master
+   * brightness, so the output table is rebuilt only on frames where it moves. */
+  uint8_t one_shot_level() const { return this->one_shot_level_; }
+  // True once after a one-shot ended, whatever ended it; reading it clears it.
+  bool take_one_shot_ended() {
+    const bool ended = this->one_shot_ended_;
+    this->one_shot_ended_ = false;
+    return ended;
+  }
+
  protected:
+  // Selects the effect without touching a one-shot.
+  void select_effect_(size_t index);
+  // Puts the controls, pins and the effect saved by play_once() back.
+  void restore_saved_();
+  // After a one-shot frame is drawn: is any pixel lit?
+  void note_one_shot_frame_();
+
   void apply_effect_defaults_();
   // Records or clears the override for one control, according to sticky_.
   void note_override_(uint16_t flag) {
@@ -114,6 +205,31 @@ class Engine {
   uint16_t overrides_{0};
   uint16_t frame_time_{23};
   bool sticky_{true};
+
+  // What play_once() replaced, put back when the one-shot ends.
+  struct SavedState {
+    size_t effect_index{0};
+    uint16_t overrides{0};
+    uint8_t speed{0};
+    uint8_t intensity{0};
+    uint8_t custom1{0};
+    uint8_t custom2{0};
+    uint8_t custom3{0};
+    bool check1{false};
+    bool check2{false};
+    bool check3{false};
+    uint8_t palette{0};
+    uint8_t sound_sim{0};
+  };
+  OneShotRequest one_shot_{};
+  SavedState saved_{};
+  uint32_t one_shot_start_{0};
+  bool one_shot_active_{false};
+  bool one_shot_started_{false};  // its first frame has been rendered
+  bool one_shot_ended_{false};
+  bool one_shot_lit_{false};      // a pixel has been lit since it started
+  uint8_t one_shot_dark_frames_{0};
+  uint8_t one_shot_level_{255};
 };
 
 }  // namespace wled_fx

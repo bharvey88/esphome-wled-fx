@@ -31,6 +31,8 @@ records why.
 * Named controls for a configuration that pins one effect: one entity per
   control that effect uses, called what WLED calls it, and nothing called
   Custom 1
+* One-shot playback: an effect for a few seconds, with fades, then back to
+  exactly what was running
 * Per-effect frame timings, so the effects that are slow on a given board can
   be found without reflashing
 * A host simulator that renders every effect to a PNG contact sheet
@@ -1011,6 +1013,57 @@ actions. `8ms` keeps exactly what the hand steps did; `auto` would ask for 7 ms
 at the default 23 ms frame. Don't mix the two: `running()` only knows about
 `start()` and `stop()`.
 
+### Playing an effect once
+
+`wled_fx.play_once` plays one effect for a set time, for a score or a doorbell,
+then puts back what was running: the same effect from its first frame, with
+its palette, every control and which of them were pinned exactly as before.
+
+```yaml
+button:
+  - platform: template
+    name: Celebrate
+    on_press:
+      - wled_fx.play_once:
+          id: fx
+          effect: PS Fireworks
+          duration: 6s
+          fade_in: 200ms      # optional, default none
+          fade_out: 500ms     # optional, default none
+          until_dark: true    # optional: end once the last spark is out
+          palette: Party      # optional, like every control below
+          intensity: 180      # speed, custom1 to custom3, check1 to check3 too
+          on_done:
+            - logger.log: "Celebration over"
+```
+
+- The one-shot starts on its own effect's defaults, not on the controls
+  pinned for the effect it interrupts, then takes the ones given here. Every
+  option can be a lambda.
+- Its clock starts on its first rendered frame. The fades scale the whole
+  frame through the brightness table, so they cost nothing between level
+  changes.
+- `until_dark` ends it once the frame has been lit and then stayed dark (no
+  channel above 8) for 3 frames in a row. It still ends at `duration` if that
+  never happens. PS Fireworks at its defaults on a 32x32 output burns out a
+  few frames before 3 s.
+- A second `play_once` while one plays replaces it, and what comes back is the
+  state from before the first. The first one's `on_done` does not run. A
+  second score restarts the celebration rather than being dropped.
+- Picking an effect any other way while one plays (a select, an action, a
+  lambda) ends it and keeps the new effect. A control changed while one plays
+  is dropped when the old state comes back.
+- On a display or LVGL layer that is stopped, `play_once` starts it and the
+  end stops it again, so `on_start` and `on_stop` run around it. `wled_fx.stop`
+  ends a one-shot.
+- On a light effect it plays only while that effect is the light's running
+  effect; otherwise it is refused with a warning in the log.
+- `on_done` runs once however it ends, after the old state is back.
+
+From C++, `api.h` has the same: `one_shot()`, `set_one_shot_control()`,
+`play_once()` with an optional done callback, `one_shot_active()` and
+`end_one_shot()`. `examples/m1-hub75-api.yaml` uses both.
+
 ### An effect as an LVGL layer
 
 A firmware whose display belongs to LVGL can put an effect behind (or in
@@ -1285,8 +1338,8 @@ It covers effects by name and index, whether this output offers one, display
 names, palettes by name and ID, the per-effect controls (set, read, unpin so
 the next effect's default comes back, and reset to the running effect's
 default now), the colour slots and which of them the running effect draws
-with, whether it draws a background with colour 2, the profiler, and on a
-display front end start, stop and running. The comments in the header are its
+with, whether it draws a background with colour 2, the profiler, one-shot
+playback, and on a display front end start, stop and running. The comments in the header are its
 documentation. `WLED_FX_API_LEVEL` says which calls a build has.
 
 `CHANGELOG.md` states the version promise: a patch or minor release never

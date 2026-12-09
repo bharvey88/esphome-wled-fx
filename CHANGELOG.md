@@ -53,6 +53,15 @@ effect looks, which follows upstream WLED.
   canvas is hidden, off its page or stopped. `api.h` level 3: `api::Layer`,
   `canvas()`, `set_opacity()`, `apply_z_order()`, and `set_max_brightness()`,
   which a display front end takes too. `examples/m1-hub75-lvgl-layer.yaml`.
+- One-shot playback: `wled_fx.play_once` plays one effect for a set time, with
+  its own palette and controls, an optional fade in and fade out and
+  `until_dark` for a particle burst, then puts back the effect, palette,
+  controls and pins that were there before, and runs `on_done`. A stopped
+  display or layer is started for it and stopped after. The same in `api.h`
+  at level 3: `OneShot`, `one_shot()`, `set_one_shot_control()`,
+  `play_once()`, `one_shot_active()` and `end_one_shot()`. Nothing allocates
+  after the first one; the fades ride the brightness table, which is rebuilt
+  only when the level changes.
 
 ## 0.6.2 (2026-11-20)
 

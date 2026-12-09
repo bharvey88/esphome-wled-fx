@@ -122,6 +122,11 @@ CONF_Y = "y"
 CONF_BLEND = "blend"
 CONF_OPACITY = "opacity"
 CONF_MAX_BRIGHTNESS = "max_brightness"
+CONF_DURATION = "duration"
+CONF_FADE_IN = "fade_in"
+CONF_FADE_OUT = "fade_out"
+CONF_UNTIL_DARK = "until_dark"
+CONF_ON_DONE = "on_done"
 
 # update_interval: never is stored as uint32_t max.
 UPDATE_INTERVAL_NEVER = 4294967295
@@ -189,6 +194,10 @@ SetCheckAction = wled_fx_ns.class_("SetCheckAction", automation.Action)
 SetColorAction = wled_fx_ns.class_("SetColorAction", automation.Action)
 StartAction = wled_fx_ns.class_("StartAction", automation.Action)
 StopAction = wled_fx_ns.class_("StopAction", automation.Action)
+PlayOnceAction = wled_fx_ns.class_("PlayOnceAction", automation.Action)
+OneShotDoneTrigger = wled_fx_ns.class_(
+    "OneShotDoneTrigger", automation.Trigger.template()
+)
 StartTrigger = wled_fx_ns.class_("StartTrigger", automation.Trigger.template())
 StopTrigger = wled_fx_ns.class_("StopTrigger", automation.Trigger.template())
 ControlSlider = wled_fx_ns.enum("ControlSlider", is_class=True)
@@ -1866,6 +1875,77 @@ async def set_color_action_to_code(config, action_id, template_arg, args):
         (CONF_BLUE, var.set_blue),
     ):
         cg.add(setter(await cg.templatable(config[key], args, cg.int_)))
+    return var
+
+
+# --- one-shot playback -------------------------------------------------------
+#
+# A few seconds of one effect, then back to what ran before. The rules are on
+# Engine::play_once() and WledFxController::play_once(); this is the YAML for
+# them. Every control is optional and left at the effect's own default when it
+# is not given, which is the point: a one-shot does not inherit the controls
+# pinned for the effect it interrupts.
+
+_TIME = cv.templatable(cv.positive_time_period_milliseconds)
+
+PLAY_ONCE_SCHEMA = _PARENT_SCHEMA.extend(
+    {
+        cv.Required(CONF_EFFECT): cv.templatable(_known_effect),
+        cv.Required(CONF_DURATION): _TIME,
+        cv.Optional(CONF_FADE_IN): _TIME,
+        cv.Optional(CONF_FADE_OUT): _TIME,
+        cv.Optional(CONF_UNTIL_DARK): cv.templatable(cv.boolean),
+        cv.Optional(CONF_PALETTE): cv.templatable(_known_palette),
+        **{
+            cv.Optional(key): cv.templatable(
+                cv.int_range(min=0, max=31 if key == CONF_CUSTOM3 else 255)
+            )
+            for key in SLIDERS
+        },
+        **{cv.Optional(key): cv.templatable(cv.boolean) for key in CHECKS},
+        cv.Optional(CONF_ON_DONE): automation.validate_automation(
+            {
+                cv.GenerateID(automation.CONF_TRIGGER_ID): cv.declare_id(
+                    OneShotDoneTrigger
+                )
+            }
+        ),
+    }
+)
+
+
+@automation.register_action(
+    "wled_fx.play_once", PlayOnceAction, PLAY_ONCE_SCHEMA, synchronous=True
+)
+async def play_once_action_to_code(config, action_id, template_arg, args):
+    var = cg.new_Pvariable(action_id, template_arg)
+    await cg.register_parented(var, config[CONF_ID])
+    # A literal name goes in as the literal, so the action builds no string.
+    if cg.is_template(config[CONF_EFFECT]):
+        cg.add(var.set_effect(await cg.templatable(config[CONF_EFFECT], args, cg.std_string)))
+    else:
+        cg.add(var.set_effect_name(config[CONF_EFFECT]))
+    if (palette := config.get(CONF_PALETTE)) is not None:
+        if cg.is_template(palette):
+            cg.add(var.set_palette(await cg.templatable(palette, args, cg.std_string)))
+        else:
+            cg.add(var.set_palette_name(palette))
+    cg.add(var.set_duration(await cg.templatable(config[CONF_DURATION], args, cg.uint32)))
+    for key, setter in ((CONF_FADE_IN, var.set_fade_in), (CONF_FADE_OUT, var.set_fade_out)):
+        if key in config:
+            cg.add(setter(await cg.templatable(config[key], args, cg.uint32)))
+    if CONF_UNTIL_DARK in config:
+        cg.add(var.set_until_dark(await cg.templatable(config[CONF_UNTIL_DARK], args, cg.bool_)))
+    for key in SLIDERS:
+        if key in config:
+            cg.add(getattr(var, f"set_{key}")(await cg.templatable(config[key], args, cg.int_)))
+    for key in CHECKS:
+        if key in config:
+            cg.add(getattr(var, f"set_{key}")(await cg.templatable(config[key], args, cg.bool_)))
+    for conf in config.get(CONF_ON_DONE, []):
+        trigger = cg.new_Pvariable(conf[automation.CONF_TRIGGER_ID])
+        cg.add(var.set_done_trigger(trigger))
+        await automation.build_automation(trigger, [], conf)
     return var
 
 

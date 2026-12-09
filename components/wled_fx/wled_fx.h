@@ -20,6 +20,8 @@ namespace wled_fx {
  * against either one. */
 class WledFxController {
  public:
+  virtual ~WledFxController() = default;
+
   Engine &engine() { return this->engine_; }
 
   /* --- the shape of this output ----------------------------------------------
@@ -150,7 +152,53 @@ class WledFxController {
       callback();
   }
 
+  /* --- one-shot playback ------------------------------------------------------
+   *
+   * A few seconds of one effect, then back to what ran before: Engine::
+   * play_once() has the rules (what is saved, what a second call does, what an
+   * effect change in the middle does). This adds what a front end has to do
+   * around it:
+   *
+   * - The fade rides the master brightness: the frame goes out at
+   *   frame_brightness_(), so on a display the output table is rebuilt only on
+   *   the frames where the level moves.
+   * - `on_done(arg)` runs once when the one-shot ends, whatever ended it, after
+   *   the saved effect is back and the entities have republished. A one-shot
+   *   that a second play_once() replaced never ends, so its on_done never runs.
+   *   A plain function and a pointer, so starting one allocates nothing.
+   * - A display front end or LVGL layer that is stopped is started for it, and
+   *   stopped again when it ends. Stopping it ends the one-shot. A light effect
+   *   has to be the light's running effect: it is started and stopped by its
+   *   light, not here.
+   *
+   * False, and nothing changes, when this output does not offer the effect,
+   * or the front end cannot play it now (before setup, a light whose effect is
+   * not running). */
+  using OneShotDone = void (*)(void *arg);
+  bool play_once(const OneShotRequest &request, OneShotDone on_done = nullptr, void *arg = nullptr);
+  bool one_shot_active() const { return this->engine_.one_shot_active(); }
+  // Ends a playing one-shot now: the saved state comes back and on_done runs.
+  void end_one_shot();
+
  protected:
+  // True when this front end can play a one-shot now.
+  virtual bool one_shot_ready_() const { return true; }
+  // After the engine switched to a one-shot: a stopped display starts here.
+  virtual void one_shot_began_() {}
+  // After a one-shot ended and the saved state is back, before on_done runs.
+  virtual void one_shot_finished_() {}
+  /* Reports a one-shot that ended since the last call: republishes the
+   * entities, runs one_shot_finished_() and then on_done. True when it did.
+   * The front ends call it once a frame, and after anything that can end one. */
+  bool service_one_shot_();
+
+  // The brightness the frame goes out at: the master brightness times the fade.
+  uint8_t frame_brightness_() const {
+    const uint8_t level = this->engine_.one_shot_level();
+    if (level == 255)
+      return this->output_brightness_;
+    return static_cast<uint8_t>((static_cast<uint16_t>(this->output_brightness_) * (level + 1)) >> 8);
+  }
   // True when `now` has reached the next frame deadline, which it then advances.
   bool frame_due_(uint32_t now);
 
@@ -159,9 +207,9 @@ class WledFxController {
    * effect has been running for a second. */
   void profile_frame_(uint32_t now, uint32_t render_us, uint32_t output_us);
 
-  // The master brightness applied to one channel. 255 is a no-op and is skipped.
-  uint8_t scale_output_(uint8_t value) const {
-    return static_cast<uint8_t>((static_cast<uint16_t>(value) * (this->output_brightness_ + 1)) >> 8);
+  // One channel at `brightness`. 255 is a no-op and is skipped by the callers.
+  static uint8_t scale_output_(uint8_t value, uint8_t brightness) {
+    return static_cast<uint8_t>((static_cast<uint16_t>(value) * (brightness + 1)) >> 8);
   }
 
   Engine engine_;
@@ -174,6 +222,8 @@ class WledFxController {
   bool output_enabled_{true};
   bool layout_2d_{false};
   bool include_1d_effects_{false};
+  OneShotDone one_shot_done_{nullptr};
+  void *one_shot_done_arg_{nullptr};
 
   ProfileStats profile_;
   uint32_t profile_effect_start_{0};
@@ -288,6 +338,11 @@ class WledFxDisplay : public Component, public WledFxController {
   // Runs in stop(), after the loop is parked and before the callbacks.
   virtual void on_stopped_() {}
 
+  // A one-shot needs setup() to have run; a stopped front end is started for it.
+  bool one_shot_ready_() const override { return this->frame_ != nullptr; }
+  void one_shot_began_() override;
+  void one_shot_finished_() override;
+
   // Blits the frame buffer and flips the display's own buffer.
   void push_frame_();
   /* Folds the master brightness into the gamma table, so the per-pixel loop is
@@ -364,6 +419,8 @@ class WledFxDisplay : public Component, public WledFxController {
   std::vector<std::function<void(bool)>> running_callbacks_;
   bool autostart_{true};
   bool running_{false};
+  // True while running only because a one-shot started it; its end stops it.
+  bool started_for_one_shot_{false};
   // True once the all-black frame that the output being off asks for has been
   // pushed, so a blanked panel costs nothing per frame.
   bool blanked_{false};

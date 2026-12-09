@@ -118,3 +118,14 @@ button:
     name: Stop effect
     on_press:
       - wled_fx.stop: fx
+  - platform: template
+    name: Celebrate
+    on_press:
+      # Plays over the page for 4 s and puts the layer back as it was,
+      # stopped again if it was stopped.
+      - wled_fx.play_once:
+          id: fx
+          effect: PS Fireworks
+          duration: 4s
+          fade_in: 300ms
+          fade_out: 600ms

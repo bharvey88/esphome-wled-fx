@@ -10,6 +10,11 @@
 # time: `autostart: false` keeps the loop parked from boot, the on_boot
 # lambda starts it through api.h, the two buttons start and stop it, and on_start / on_stop are where a build with LVGL puts
 # `lvgl.pause` and `lvgl.resume` (this one has no LVGL, so they log).
+#
+# The last two buttons play a one-shot, a few seconds of one effect and then
+# back to the one before: the wled_fx.play_once action, and the same from a
+# lambda through api::play_once(). A one-shot on a stopped effect starts it
+# and stops it again at the end.
 
 esphome:
   name: wled-fx-m1-api
@@ -153,4 +158,26 @@ button:
     on_press:
       - wled_fx.stop:
           id: fx
-
+  - platform: template
+    name: Celebrate
+    on_press:
+      - wled_fx.play_once:
+          id: fx
+          effect: PS Fireworks
+          duration: 6s
+          fade_out: 500ms
+          # Ends when the last spark has burnt out, if that is before 6 s.
+          until_dark: true
+          intensity: 180
+          on_done:
+            - logger.log: "Celebration over"
+  - platform: template
+    name: Celebrate from a lambda
+    on_press:
+      - lambda: |-
+          namespace wfx = esphome::wled_fx::api;
+          wfx::OneShot shot = wfx::one_shot("Firenoise", 3000);
+          shot.fade_in_ms = 200;
+          wfx::set_one_shot_control(shot, wfx::Control::PALETTE, 11);
+          if (!wfx::play_once(id(fx), shot, [](void *) { ESP_LOGI("api", "one-shot done"); }))
+            ESP_LOGW("api", "one-shot refused");

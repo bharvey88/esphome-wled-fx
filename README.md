@@ -1308,9 +1308,21 @@ wled_fx:
 
 Writing the frame also gets cheaper, because each canvas pixel goes through
 the output table once and is then copied: 15.4 us at scale 1, 5.2 at scale 2
-and 2.9 at scale 4 for a 128x64 RGB565 frame on the host. Both tables are the
-same host as [What each effect costs](#what-each-effect-costs); a panel's
-numbers are in the pull request that added this.
+and 2.9 at scale 4 for a 128x64 RGB565 frame on the host. The host numbers are from the
+same host as [What each effect costs](#what-each-effect-costs).
+
+On a MoonHub75 driving two 64x64 panels as 128x64 (ESP32-S3,
+`update_interval: 23ms`, speed and intensity 128, median of eight readings):
+
+| Effect | fps, scale 1 | fps, scale 2 | Render ms, scale 1 | Render ms, scale 2 |
+|---|---:|---:|---:|---:|
+| Soap | 18.8 | 37.0 | 32.4 | 6.5 |
+| Plasma Ball | 23.2 | 38.4 | 22.6 | 5.8 |
+| Sun Radiation | 25.4 | 39.9 | 18.9 | 4.9 |
+
+The output time stays about 13.5 ms at both scales: it includes the display's
+own redraw, which is the same 128x64 either way. At scale 2, render plus
+output is 18 to 20 ms of each frame, close to the 23 ms interval.
 
 Both are display front end and LVGL layer options. The light front end has no
 equivalent: a strip or a small matrix renders in microseconds.

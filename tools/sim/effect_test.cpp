@@ -1082,6 +1082,59 @@ void test_output_availability() {
 
 }  // namespace
 
+// --- panels past WLED's 255 pixel side ------------------------------------
+
+/* WLED's setUpMatrix() refuses a side over 255, so 256x64 (two 128x64 panels
+ * side by side) is a size upstream never runs. Two effects broke there, both
+ * in ways the contact sheet run does not fail (PORTING.md, deviation 38).
+ *
+ * Crazy Bees aimed with an eight bit limit, so at 256 every bee flew to
+ * column 0. The bees pick a target anywhere on the panel and fly one pixel a
+ * step, and at speed 255 they step every frame, so over 3000 frames some bee
+ * reaches the right quarter whatever the generator draws. 255 columns is the
+ * control: the same question at WLED's own limit.
+ *
+ * PS Galaxy's starfield multiplied past INT32_MAX at 256x64 and full speed.
+ * The sanitized build is what catches that; here it only has to run there and
+ * draw. */
+void test_past_255() {
+  printf("Panels past WLED's 255 pixel side\n");
+  for (int width : {255, 256}) {
+    Engine engine;
+    if (!engine.init(width, 64) || !engine.set_effect("Crazy Bees")) {
+      check(false, "Crazy Bees at " + std::to_string(width) + "x64");
+      continue;
+    }
+    engine.set_speed(255);
+    uint32_t now = 1000;
+    int rightmost = -1;
+    for (int i = 0; i < 3000; i++) {
+      const Frame f = run(engine, 1, now);
+      for (size_t p = 0; p < f.lit.size(); p++)
+        if (f.lit[p])
+          rightmost = std::max(rightmost, static_cast<int>(p % f.width));
+    }
+    printf("      Crazy Bees %dx64: rightmost lit column %d\n", width, rightmost);
+    check(rightmost >= width * 3 / 4,
+          "Crazy Bees at " + std::to_string(width) + "x64 reaches the right quarter of the panel");
+  }
+
+  Engine engine;
+  if (!engine.init(256, 64) || !engine.set_effect("PS Galaxy")) {
+    check(false, "PS Galaxy at 256x64");
+    return;
+  }
+  engine.set_speed(255);
+  engine.set_check2(true);  // starfield
+  uint32_t now = 1000;
+  size_t lit = 0;
+  for (int i = 0; i < 600; i++) {
+    const Frame f = run(engine, 1, now);
+    lit = std::max(lit, static_cast<size_t>(std::count(f.lit.begin(), f.lit.end(), 1)));
+  }
+  check(lit > 0, "PS Galaxy's starfield at 256x64 and speed 255 draws");
+}
+
 int main() {
   test_scrolling_text();
   test_control_defaults();
@@ -1093,6 +1146,7 @@ int main() {
   test_collision_bins();
   test_simulated_peak();
   test_output_availability();
+  test_past_255();
   printf("\n%d failure(s)\n", failures);
   return failures;
 }

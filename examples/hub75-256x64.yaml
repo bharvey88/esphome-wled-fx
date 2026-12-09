@@ -1,0 +1,108 @@
+# A 256x64 matrix: two 128x64 panels side by side, which is four 64x64 HUB75
+# panels in one row, on the display front end. WLED refuses a matrix wider
+# than 255, so this is a size WLED itself never runs; the effects that broke
+# at 256 columns are fixed here (PORTING.md, deviation 38).
+#
+# What this size costs over one 64x64 panel is in docs/MEMORY.md, "Panel
+# size", and the build's flash and RAM are in the README, "Matrix sizes". No
+# 256x64 panel has been on the bench: this configuration compiles and the
+# engine runs at this size on the host simulator in CI, and that is all that
+# has been tested.
+
+esphome:
+  name: wled-fx-256x64
+
+esp32:
+  board: esp32-s3-devkitc-1
+  framework:
+    type: esp-idf
+
+# Needed at this size, not just nice to have: the canvas and the frame buffer
+# are 64 KB and 48 KB, and the driver's DMA buffer below takes most of the
+# internal RAM there is.
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+
+display:
+  - platform: hub75
+    id: matrix
+    board: apollo-automation-m1-rev6
+    # Four 64x64 panels chained left to right. A single 128x64 panel is the
+    # same chain to the driver, so two of those can be written as
+    # panel_width: 128 and layout_cols: 2 for the same canvas and the same
+    # DMA buffer.
+    panel_width: 64
+    panel_height: 64
+    layout_cols: 4
+    layout: HORIZONTAL
+    update_interval: never
+    auto_clear_enabled: false
+    # The driver keeps its bit planes in internal DMA memory: 32 rows x 256
+    # chained pixels x 8 bit planes x 2 bytes, 131,072 bytes a buffer, the
+    # same as a 128x128 square of four panels. A second buffer for double
+    # buffering is as much again, more internal RAM than wifi can spare, so
+    # this leaves it off; the driver would fall back to one buffer on its own
+    # if the second allocation failed. Lowering bit_depth shrinks both in
+    # proportion.
+    double_buffer: false
+    gamma_correct: LINEAR
+    brightness: 128
+
+wled_fx:
+  id: fx
+  display_id: matrix
+  update_interval: 23ms
+  effect: PS Fire
+  text: "WLED FX"
+
+select:
+  - platform: wled_fx
+    wled_fx_id: fx
+    type: effect
+    name: Effect
+  - platform: wled_fx
+    wled_fx_id: fx
+    type: palette
+    name: Palette
+
+number:
+  - platform: wled_fx
+    wled_fx_id: fx
+    type: speed
+    name: Speed
+  - platform: wled_fx
+    wled_fx_id: fx
+    type: intensity
+    name: Intensity
+
+# At this size the two times are the ones to watch: a frame has 23 ms, and
+# render plus output past that drops the frame rate.
+sensor:
+  - platform: wled_fx
+    wled_fx_id: fx
+    type: render_time
+    name: Effect render time
+  - platform: wled_fx
+    wled_fx_id: fx
+    type: output_time
+    name: Effect output time

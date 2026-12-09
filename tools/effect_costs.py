@@ -11,8 +11,10 @@ subcommand each, and a fifth that merges them:
           bytes an effect owns are its function, its literal pool, and every
           helper, constant table and string that no other effect and no part of
           the engine can reach. See "How flash is attributed" below.
-  bench   runs tools/sim's wled_fx_bench at 64x64 and 128x64 and keeps the
-          microseconds per frame. Host numbers, so only their order means much.
+  bench   runs tools/sim's wled_fx_bench at 64x64, 128x64, 128x128 and 256x64
+          (or the --sizes given) and keeps the microseconds per frame. Host
+          numbers, so only their order means much. A run of some sizes only
+          replaces those columns and keeps the others.
   tour    drives a device's web API: picks each effect in turn on an effect
           select, waits, and reads an fps sensor (and render and output time
           sensors if it has them).
@@ -530,6 +532,11 @@ def flash_attribution(map_path: pathlib.Path, object_paths: list[pathlib.Path]) 
 
 # --- host bench -------------------------------------------------------------
 
+# One 64x64 panel, two side by side, four as a 2x2 square, and two 128x64
+# panels side by side. The last two are the 16384 pixel sizes: WLED's own limit
+# on an ESP32-S3, and a width past the 255 WLED allows.
+HOST_SIZES = ("64x64", "128x64", "128x128", "256x64")
+
 _BENCH_LINE = re.compile(r"^\s*([0-9.]+)\s{2}(.+?)\s*$")
 
 
@@ -663,7 +670,16 @@ def merge(existing: dict, flash: dict | None, bench: dict | None, panels: dict[s
         names = list(previous)
         flash_rows = {n: previous[n].get("flash_bytes", {}) for n in names}
     if bench is not None:
-        out["bench_run"] = {k: v for k, v in bench.items() if k != "results"}
+        # A run of some sizes keeps the other sizes' dates. `measured` is the
+        # newest run's; `sizes` says which run each column came from.
+        run = {k: v for k, v in bench.items() if k != "results"}
+        sizes = dict((out["bench_run"] or {}).get("sizes") or {})
+        if not sizes and out["bench_run"]:
+            sizes = {size: out["bench_run"].get("measured") for size in ("64x64", "128x64")}
+        for size in bench["results"]:
+            sizes[size] = run.get("measured")
+        run["sizes"] = {size: sizes[size] for size in HOST_SIZES if size in sizes}
+        out["bench_run"] = run
     for key, panel in panels.items():
         out["panels"][key] = {k: v for k, v in panel.items() if k != "effects"}
 
@@ -682,7 +698,9 @@ def merge(existing: dict, flash: dict | None, bench: dict | None, panels: dict[s
         else:
             entry.update({k: row.get(k) for k in ("group", "kind", "function", "flash_bytes")})
         if bench is not None:
-            entry["host_us"] = {size: bench["results"][size].get(name) for size in bench["results"]}
+            host = dict(row.get("host_us") or {})
+            host.update({size: bench["results"][size].get(name) for size in bench["results"]})
+            entry["host_us"] = {size: host.get(size) for size in HOST_SIZES if size in host}
         else:
             entry["host_us"] = row.get("host_us")
         panel_rows = dict(row.get("panel") or {})
@@ -727,11 +745,20 @@ def render_markdown(data: dict) -> str:
         "  share its helpers stay in.",
         "- **+ shared**: its even share of the helpers two or more effects use. The column sums to",
         "  what all the effects cost together.",
-        "- **Host 64x64 / 128x64**: microseconds a frame on the host simulator's bench",
+        "- **Host 64x64 / 128x64 / 128x128 / 256x64**: microseconds a frame on the host simulator's bench",
         f"  (`tools/sim/bench.cpp`, {bench.get('frames', '?')} frames, best of {bench.get('repeats', '?')},"
         f" {bench.get('machine', 'unknown machine')}).",
         "  A desktop CPU, so read them as a ranking, not as device time; the panel columns are the device.",
+        "  128x128 is four 64x64 panels and 256x64 two 128x64 panels side by side. No panel of either",
+        "  size has been measured, so they have no panel column.",
     ]
+    sizes = bench.get("sizes") or {}
+    if len(set(sizes.values())) > 1:
+        lines.append(
+            "  Measured "
+            + ", ".join(f"{size} on {date}" for size, date in sizes.items())
+            + "."
+        )
     for key in panel_keys:
         panel = panels[key]
         lines.append(
@@ -755,8 +782,8 @@ def render_markdown(data: dict) -> str:
             f"| Total in the wled_fx objects | {_fmt(total)} |",
         ]
     lines += ["", "## Every effect", "", "Sorted by flash, largest first.", ""]
-    header = "| Effect | Kind | Flash | + shared | Host 64x64 us | Host 128x64 us |"
-    rule = "|---|---|---:|---:|---:|---:|"
+    header = "| Effect | Kind | Flash | + shared |" + "".join(f" Host {size} us |" for size in HOST_SIZES)
+    rule = "|---|---|---:|---:|" + "---:|" * len(HOST_SIZES)
     for key in panel_keys:
         header += f" Panel {key} fps |"
         rule += "---:|"
@@ -771,7 +798,7 @@ def render_markdown(data: dict) -> str:
         host = e.get("host_us") or {}
         row = (
             f"| {e['name']} | {e.get('kind') or ''} | {_fmt(fb.get('flash'))} | {_fmt(fb.get('with_shared'))} |"
-            f" {_fmt(host.get('64x64'), 1)} | {_fmt(host.get('128x64'), 1)} |"
+            + "".join(f" {_fmt(host.get(size), 1)} |" for size in HOST_SIZES)
         )
         for key in panel_keys:
             value = ((e.get("panel") or {}).get(key) or {}).get("fps")
@@ -808,8 +835,9 @@ def main() -> int:
     p.add_argument("--esphome", help="ESPHome version the build used, if --build cannot say")
     p.add_argument("--out", type=pathlib.Path, required=True)
 
-    p = sub.add_parser("bench", help="host microseconds a frame at 64x64 and 128x64")
+    p = sub.add_parser("bench", help="host microseconds a frame at each of HOST_SIZES")
     p.add_argument("--binary", required=True)
+    p.add_argument("--sizes", default=",".join(HOST_SIZES), help="comma separated, default every host size")
     p.add_argument("--frames", type=int, default=200)
     p.add_argument("--repeats", type=int, default=3)
     p.add_argument("--machine", default="")
@@ -875,7 +903,9 @@ def main() -> int:
 
     if args.command == "bench":
         results = {}
-        for size in ("64x64", "128x64"):
+        for size in args.sizes.split(","):
+            if size not in HOST_SIZES:
+                sys.exit(f"effect_costs: {size} is not one of {', '.join(HOST_SIZES)}")
             results[size] = run_bench(args.binary, size, args.frames, args.repeats)
             print(f"{size}: {len(results[size])} effects, mean {sum(results[size].values()) / len(results[size]):.1f} us")
         payload = {

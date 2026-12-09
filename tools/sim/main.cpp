@@ -185,6 +185,14 @@ struct Result {
   bool guards_ok{true};
   bool non_black{false};
   size_t max_lit{0};
+  /* Columns and rows lit on at least one frame of the run. An effect that keeps
+   * a width or a height in 8 bits draws nothing past column 255, or nowhere at
+   * all when 256 wraps to 0, and still passes every check above; comparing
+   * these between 255x64 and 256x64 is what shows it. */
+  size_t cols_lit{0};
+  size_t rows_lit{0};
+  // The largest effect scratch block the run asked for, in bytes.
+  size_t data_bytes{0};
   std::string image;
 };
 
@@ -622,6 +630,7 @@ int main(int argc, char **argv) {
 
         uint32_t now = 1000;
         bool late_alloc_reported = false;
+        std::vector<uint8_t> col_seen(geo.width, 0), row_seen(geo.height, 0);
         for (int f = 0; f < warmup + effect_frames; f++) {
           const uint64_t alloc_calls = wfsim::count_allocs([&] { engine.render(now); });
           now += step_ms;
@@ -650,10 +659,14 @@ int main(int argc, char **argv) {
             break;
           }
 
+          res.data_bytes = std::max(res.data_bytes, engine.segment().data_size());
           size_t lit = 0;
           for (size_t i = 0; i < engine.canvas().size(); i++) {
-            if ((engine.canvas().get(i) & 0x00FFFFFFu) != 0)
+            if ((engine.canvas().get(i) & 0x00FFFFFFu) != 0) {
               lit++;
+              col_seen[i % geo.width] = 1;
+              row_seen[i / geo.width] = 1;
+            }
           }
           res.max_lit = std::max(res.max_lit, lit);
           if (lit > 0)
@@ -681,6 +694,8 @@ int main(int argc, char **argv) {
           // The manifest the gallery build reads: one line per written animation.
           printf("anim\t%s\t%u\t%u\t%d\t%s\n", res.image.c_str(), geo.width, geo.height, effect_frames, name);
         }
+        res.cols_lit = static_cast<size_t>(std::count(col_seen.begin(), col_seen.end(), 1));
+        res.rows_lit = static_cast<size_t>(std::count(row_seen.begin(), row_seen.end(), 1));
 
         /* "Something was drawn" is only a fair assertion on the effect's own
          * defaults. Several effects put an Overlay checkmark on check2, which tells
@@ -722,11 +737,13 @@ int main(int argc, char **argv) {
     }
   }
 
-  printf("\n%-22s %-8s %-7s %-7s %-9s %s\n", "effect", "geom", "ctrl", "guards", "max lit", "image");
-  printf("%s\n", std::string(80, '-').c_str());
+  printf("\n%-22s %-8s %-7s %-7s %-9s %-6s %-6s %-7s %s\n", "effect", "geom", "ctrl", "guards", "max lit", "cols",
+         "rows", "data", "image");
+  printf("%s\n", std::string(102, '-').c_str());
   for (const Result &r : results) {
-    printf("%-22s %-8s %-7s %-7s %-9zu %s\n", r.effect.c_str(), r.geometry.c_str(),
-           r.controls.empty() ? "-" : r.controls.c_str(), r.guards_ok ? "ok" : "BAD", r.max_lit, r.image.c_str());
+    printf("%-22s %-8s %-7s %-7s %-9zu %-6zu %-6zu %-7zu %s\n", r.effect.c_str(), r.geometry.c_str(),
+           r.controls.empty() ? "-" : r.controls.c_str(), r.guards_ok ? "ok" : "BAD", r.max_lit, r.cols_lit,
+           r.rows_lit, r.data_bytes, r.image.c_str());
   }
   printf("\nheap: %llu frame(s) counted, %llu allocation(s) on first frames, %llu after the first frame in %llu "
          "run(s)\n",

@@ -3,8 +3,8 @@
 Each case takes the committed docs/effect-costs.json, turns it back into the
 flash.json a CI build writes, changes one number by a hand-picked amount and
 runs `effect_costs.py check` on it. The allowed amount is the larger of 32 B
-and 3 percent of the committed number, so for Crazy Bees (1,036 B of flash)
-it is 32 B: 31.08 B is 3 percent.
+and 3 percent of the committed number, so for Crazy Bees (1,092 B of flash,
+1,040 B of it its own) the own column allows 32 B: 31.2 B is 3 percent.
 """
 
 import copy
@@ -79,7 +79,7 @@ def test_four_bytes_of_layout_drift_passes(tmp_path):
 
 
 def test_drift_at_the_limit_passes(tmp_path):
-    assert effect(committed_as_flash(), "Crazy Bees")["flash"] == 1036
+    assert effect(committed_as_flash(), "Crazy Bees")["flash"] == 1092
     result = run_check(bump(committed_as_flash(), "Crazy Bees", 32), tmp_path)
     assert result.returncode == 0, result.stdout
 
@@ -87,7 +87,7 @@ def test_drift_at_the_limit_passes(tmp_path):
 def test_a_real_change_to_an_effect_fails(tmp_path):
     result = run_check(bump(committed_as_flash(), "Crazy Bees", 33), tmp_path)
     assert result.returncode == 1, result.stdout
-    assert "Crazy Bees flash: committed 1036 now 1069" in result.stdout
+    assert "Crazy Bees flash: committed 1092 now 1125" in result.stdout
 
 
 def test_a_large_effect_fails_on_its_percentage(tmp_path):

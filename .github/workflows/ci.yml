@@ -120,6 +120,19 @@ jobs:
       - name: Golden frames, no effect draws anything different
         run: tools/sim/build/wled_fx_bench --check tools/sim/golden.txt
 
+      # The render library (tools/sim/render/wled_fx_render.h) linked by another
+      # CMake project, a plain C program, and its frames against the
+      # simulator's --anim ones, which the gallery is made from: every effect,
+      # every byte, at the preview size, on a strip, on a team gradient, packed
+      # as RGB565, and at the two large panel sizes.
+      - name: Render library, linked from another project, draws the gallery's frames
+        run: |
+          cmake -S tools/sim/render/example -B build-render -G Ninja
+          cmake --build build-render
+          for args in "--size 64x32" "--size 64x1" "--size 64x32 --team 0C2340,FA4616" "--size 64x32 --rgb565" "--size 128x128" "--size 256x64"; do
+            python3 tools/sim/check_render_lib.py --sim tools/sim/build/wled_fx_sim --example build-render/render_example $args
+          done
+
       - name: Comparison metrics agree with synthetic patterns of known velocity
         run: |
           pip install numpy

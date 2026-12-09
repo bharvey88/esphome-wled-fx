@@ -7,6 +7,7 @@
 #include "esphome/core/defines.h"
 #include "esphome/core/helpers.h"
 #include "wf_engine.h"
+#include "wf_output.h"
 
 #ifdef USE_DISPLAY
 #include "esphome/components/display/display.h"
@@ -207,6 +208,12 @@ class WledFxDisplay : public Component, public WledFxController {
   }
   void set_gamma(float gamma) { this->gamma_ = gamma; }
   void set_output_format(OutputFormat format) { this->output_format_ = format; }
+  /* An ordered dither on the way into RGB565, so values below a five bit step
+   * light a share of the pixels instead of all going black. Only an RGB565
+   * output has anything to dither; codegen turns it on there by default. Can
+   * be flipped at any time; the next frame follows. */
+  void set_dither(bool dither) { this->dither_ = dither; }
+  bool dither() const { return this->dither_; }
   /* A cap on the finished frame, applied after the master brightness and
    * folded into the same table, so it costs nothing per pixel. 255 is no cap.
    * The LVGL layer's `max_brightness` comes through here: an effect under a
@@ -216,6 +223,34 @@ class WledFxDisplay : public Component, public WledFxController {
     this->output_lut_brightness_ = 256;  // rebuild on the next frame
   }
   uint8_t max_brightness() const { return this->max_brightness_; }
+
+  /* --- the frame's power ----------------------------------------------------
+   *
+   * Every frame's channels are summed while they are converted, after gamma,
+   * the master brightness and max_brightness, so the estimate is what the panel
+   * is driven with. power() is the last frame as it went out, as a share of
+   * full white: 0.0 is black, 1.0 every channel at 255. It does not see the
+   * display's own hardware brightness or what the board draws at idle. 0.0
+   * before the first frame, with the output off and while a layer is hidden;
+   * a stopped display front end keeps its last frame on the panel, and its
+   * reading with it. */
+  float power() const { return this->share_of_white_(this->power_sum_); }
+  /* The mean of power() over the frames since the last call, then starts a
+   * new window; power() itself when no frame went out in between. What the
+   * power sensor publishes, so a reading every few seconds covers all the
+   * frames in between rather than whichever one it happened to land on. */
+  float take_power_average();
+  // The same frame before max_power scaled it; equal to power() when it did not.
+  float power_demand() const { return this->share_of_white_(this->power_demand_sum_); }
+  /* A cap on power(), 0.0 to 1.0, where 1.0 (the default) is none. A frame over
+   * it is converted a second time with every channel scaled down by the
+   * brightness WLED's limiter would pick (power_cap_brightness() in
+   * wf_output.h), so it goes out within the cap in the same frame, not the
+   * next. Costs nothing on a frame under the cap. */
+  void set_max_power(float max_power) {
+    this->max_power_ = max_power < 0.0f ? 0.0f : (max_power > 1.0f ? 1.0f : max_power);
+  }
+  float max_power() const { return this->max_power_; }
 
   /* How often ESPHome should run its component phase while the effect runs, in
    * milliseconds, or 0 to leave it alone. See lower_loop_interval_() for what
@@ -281,6 +316,20 @@ class WledFxDisplay : public Component, public WledFxController {
   virtual bool output_visible_() { return true; }
   // Converts the rendered canvas through output_lut_ and hands it on.
   virtual void write_frame_();
+  /* Converts the canvas through `lut` into wherever this front end's frame
+   * goes and returns the sum of the channels it wrote (canvas_to_rgb565()). */
+  virtual uint32_t convert_frame_(const uint8_t *lut);
+  /* convert_frame_() through output_lut_, then once more scaled down when the
+   * frame is over max_power. Records both sums. */
+  void convert_capped_();
+  void clear_power_() {
+    this->power_sum_ = 0;
+    this->power_demand_sum_ = 0;
+  }
+  float share_of_white_(uint32_t sum) const {
+    const uint32_t full = full_white_sum(this->width_, this->height_);
+    return full == 0 ? 0.0f : static_cast<float>(sum) / static_cast<float>(full);
+  }
   // The master output going off (true) or coming back on (false).
   virtual void blank_output_(bool blank);
   // Runs in start(), after the loop is enabled and before the callbacks.
@@ -343,6 +392,7 @@ class WledFxDisplay : public Component, public WledFxController {
   int width_{0};
   int height_{0};
   OutputFormat output_format_{OutputFormat::RGB888};
+  bool dither_{false};
   /* WLED's show() stage, on by default there and on by default here. See the
    * `gamma_correct` option in README.md: a display that applies a curve of its
    * own wants this at 1.0 instead, and the hub75 driver is exactly that case
@@ -355,6 +405,13 @@ class WledFxDisplay : public Component, public WledFxController {
   // The brightness output_lut_ was built for. 256 is "rebuild it".
   uint16_t output_lut_brightness_{256};
   uint8_t max_brightness_{255};
+  // The last frame's channel sum as it went out, and before the cap.
+  uint32_t power_sum_{0};
+  uint32_t power_demand_sum_{0};
+  float max_power_{1.0f};
+  // Sums of power_sum_ and frames since take_power_average() last ran.
+  uint64_t power_acc_{0};
+  uint32_t power_frames_{0};
   // True when the frame buffer landed in internal RAM. dump_config prints it.
   bool frame_internal_{false};
   // The main loop interval to ask for, or 0 for "leave it alone".

@@ -6,8 +6,8 @@
   "built_on": "Linux",
   "classes": {
    "shared": 30208,
-   "engine": 13422,
-   "own": 101410,
+   "engine": 14070,
+   "own": 101406,
    "other": 428,
    "meta": 13411
   },
@@ -402,11 +402,11 @@
    "kind": "1D+2D",
    "function": "mode_exploding_fireworks",
    "flash_bytes": {
-    "flash": 1700,
-    "own": 1636,
+    "flash": 1696,
+    "own": 1632,
     "meta": 64,
     "shared": 45,
-    "with_shared": 1745,
+    "with_shared": 1741,
     "ram": 0
    },
    "host_us": {

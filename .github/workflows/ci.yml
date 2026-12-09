@@ -107,6 +107,12 @@ jobs:
       - name: LVGL layer, conversion, z-order and the hidden and stopped cases
         run: tools/sim/build/wled_fx_lvgl_test
 
+      # The ordered dither into RGB565, against a Bayer matrix and a converter
+      # written out again in the test, the share of lit pixels worked out by
+      # hand, and PS Fire's tail with and without it, at up to 256x64.
+      - name: Output stage, the RGB565 dither
+        run: tools/sim/build/wled_fx_output_test
+
       # One hash per effect over every pixel of every frame of a fixed 40 frame
       # run with the host RNG seeded. This is what makes a performance change
       # safe to merge: anything that moves a pixel fails here. A commit that

@@ -53,6 +53,20 @@ effect looks, which follows upstream WLED.
   canvas is hidden, off its page or stopped. `api.h` level 3: `api::Layer`,
   `canvas()`, `set_opacity()`, `apply_z_order()`, and `set_max_brightness()`,
   which a display front end takes too. `examples/m1-hub75-lvgl-layer.yaml`.
+- RGB565 output is dithered: a 4x4 ordered dither on the way from 8 bits to
+  five (six for green), so dark values light a share of the pixels instead of
+  all going black. On by default wherever the output is RGB565, an LVGL layer
+  or a hub75 display in an LVGL build; `dither: false` turns it off, and
+  RGB888 output refuses it. `api.h` level 3 gains `set_dither()` and
+  `dither()`. This is the one default in this release that changes what a
+  panel shows.
+- A power estimate on a display front end and an LVGL layer: the frame's
+  channels summed as they are converted, as a share of full white.
+  `api::power()` and `api::power_demand()`, and a `type: power` sensor that
+  publishes the mean over its interval. An optional `max_power` caps it,
+  scaling a frame over the cap down the way WLED's automatic brightness
+  limiter does; no cap unless it is set. `api.h` level 3 gains `power()`,
+  `power_demand()`, `set_max_power()` and `max_power()`.
 - The ESPHome window, written down and enforced: 2026.3.0 or newer, and
   2026.5.0 for the LVGL layer and the audio source. An older release is
   refused by config validation with a message that names the release needed,

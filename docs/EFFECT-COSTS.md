@@ -23,12 +23,12 @@ Regenerate with the commands in the header of that script.
 
 | Part | Bytes |
 |---|---:|
-| Owned by one effect (functions, literals, private helpers and tables) | 101,410 |
+| Owned by one effect (functions, literals, private helpers and tables) | 101,406 |
 | Shared between two or more effects | 30,208 |
 | Metadata strings and registry entries | 13,411 |
-| Engine: reached from the front ends, used whatever effects are built | 13,422 |
+| Engine: reached from the front ends, used whatever effects are built | 14,070 |
 | Other: reached from neither, such as the group tables | 428 |
-| Total in the wled_fx objects | 158,879 |
+| Total in the wled_fx objects | 159,523 |
 
 ## Every effect
 
@@ -41,7 +41,7 @@ Sorted by flash, largest first.
 | Snow Fall | 2D | 1,852 | 1,856 | 19.3 | 39.8 | 43.4 | 43.4 |
 | GEQ 3D | 2D audio | 1,793 | 2,182 | 18.1 | 31.6 |  |  |
 | PacMan | 1D | 1,706 | 1,738 | 15.2 | 40.4 |  |  |
-| Fireworks 1D | 1D+2D | 1,700 | 1,745 | 7.7 | 14.9 | 43.4 | 43.4 |
+| Fireworks 1D | 1D+2D | 1,696 | 1,741 | 7.7 | 14.9 | 43.4 | 43.4 |
 | Blobs | 2D | 1,594 | 1,805 | 41.8 | 92.9 | 37.0 | 43.4 |
 | PS Springy | 1D audio | 1,572 | 1,957 | 75.2 | 95.3 |  |  |
 | Game Of Life | 2D | 1,508 | 1,555 | 61.7 | 122.1 | 34.7 | 43.4 |

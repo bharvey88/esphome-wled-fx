@@ -175,6 +175,20 @@ CONF_Y = "y"
 CONF_BLEND = "blend"
 CONF_OPACITY = "opacity"
 CONF_MAX_BRIGHTNESS = "max_brightness"
+CONF_RENDER_SCALE = "render_scale"
+CONF_MIRROR = "mirror"
+
+# The scales render_scale takes. Each divides a power-of-two panel side
+# exactly; anything else leaves a short block at the edge, which works but has
+# no use on the panels this is for.
+RENDER_SCALES = (1, 2, 4)
+# What `mirror:` reflects, as (x, y).
+MIRRORS = {
+    "none": (False, False),
+    "x": (True, False),
+    "y": (False, True),
+    "both": (True, True),
+}
 CONF_CUSTOM_PALETTES = "custom_palettes"
 CONF_COLORS = "colors"
 CONF_INDEX = "index"
@@ -1145,6 +1159,12 @@ _ENTRY_SCHEMA = cv.Schema(
         # No default, for the same reason as loop_interval; to_code() treats
         # leaving it out as true, which is how the component always behaved.
         cv.Optional(CONF_AUTOSTART): cv.boolean,
+        # Render a smaller canvas and enlarge it on the way out, and reflect
+        # one half of the output into the other. No defaults, for the same
+        # reason as loop_interval; to_code() treats leaving them out as 1 and
+        # none, which is the output's own size.
+        cv.Optional(CONF_RENDER_SCALE): cv.one_of(*RENDER_SCALES, int=True),
+        cv.Optional(CONF_MIRROR): cv.one_of(*MIRRORS, lower=True),
         cv.Optional(CONF_ON_START): automation.validate_automation(
             {cv.GenerateID(automation.CONF_TRIGGER_ID): cv.declare_id(StartTrigger)}
         ),
@@ -1222,6 +1242,8 @@ def _validate_entry(config):
         CONF_DITHER,
         CONF_MAX_POWER,
         CONF_AUTOSTART,
+        CONF_RENDER_SCALE,
+        CONF_MIRROR,
         CONF_ON_START,
         CONF_ON_STOP,
         *_PACING_KEYS,
@@ -1898,6 +1920,10 @@ async def to_code(config):
             cg.add(var.set_display(target))
         if not entry.get(CONF_AUTOSTART, True):
             cg.add(var.set_autostart(False))
+        if (scale := entry.get(CONF_RENDER_SCALE, 1)) != 1:
+            cg.add(var.set_render_scale(scale))
+        if (mirror := entry.get(CONF_MIRROR, "none")) != "none":
+            cg.add(var.set_mirror(*MIRRORS[mirror]))
         for conf in entry.get(CONF_ON_START, []):
             trigger = cg.new_Pvariable(conf[automation.CONF_TRIGGER_ID], var)
             await automation.build_automation(trigger, [], conf)

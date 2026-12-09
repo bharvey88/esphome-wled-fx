@@ -539,6 +539,8 @@ on the light effect instead.
 | `optimize` | `speed`, `size` | `speed` | compile this component's own sources at -O2 rather than ESPHome's -Os. One setting for the whole build, so every entry has to agree. See [Performance](#performance) |
 | `canvas_memory` | `auto`, `internal`, `psram` | `auto` | where the canvas and the small per-frame buffers go. One setting for the whole build. See [Performance](#performance) |
 | `loop_interval` | time, `auto`, `never` | `auto` | the main loop interval to ask ESPHome for while the effect runs, so the frame deadline is not rounded up to the next tick. `auto` is a third of `update_interval`, floored at 4 ms, and never longer than what the firmware already has. Stopping puts the old interval back. See [Performance](#performance) |
+| `render_scale` | `1`, `2`, `4` | `1` | render at the output's size divided by this, each way, and draw each canvas pixel as a block that size. See [`render_scale:` and `mirror:`](#render_scale-and-mirror) |
+| `mirror` | `none`, `x`, `y`, `both` | `none` | render half the output on that axis and reflect it into the other half. Same section |
 | `skip_late_frames` | bool | `false` | when a frame takes longer than the frame interval, drop the deadlines it ran over instead of rendering the next frame on the very next tick. See [Frame pacing](#frame-pacing) |
 | `render_limit` | time, `never` | `never` | the runaway guard: an effect whose render takes longer than this for `render_limit_frames` frames in a row is logged once and replaced by the first effect the output offers. See [Frame pacing](#frame-pacing) |
 | `render_limit_frames` | 1 to 100 | `5` | how many frames in a row over `render_limit` trip the guard. Needs `render_limit` |
@@ -1519,6 +1521,67 @@ rendered tick overruns 16 ms on its own, and that takes a canvas of thousands of
 pixels. A 60 LED strip, or a 16x16 matrix on the light path, renders in
 microseconds and the alternating pattern the frame gate was designed around
 works exactly as intended.
+
+### `render_scale:` and `mirror:`
+
+A big panel costs an effect its frame rate: most effects take four to five
+times as long at 128x64 as at 64x32. `render_scale` trades resolution for
+that time. At `render_scale: 2` a 128x64 display renders a 64x32 canvas and
+each canvas pixel is drawn as a 2x2 block; `4` renders 32x16 and draws 4x4
+blocks. This is WLED's segment grouping, done once at the output instead of
+inside every effect. The canvas and every effect's scratch memory shrink with
+the render size, because an effect sizes everything from the segment it is
+given: Soap's scratch goes from 33,164 bytes at 128x64 to 8,396 at 64x32.
+
+`mirror: x` renders the left half and reflects it into the right half,
+`mirror: y` the top half into the bottom, and `both` a quarter into all four.
+It is a reflection, as WLED's segment mirror is, not a copy: the right edge
+shows the left edge's column. With an odd number of columns the middle one is
+drawn once.
+
+The two combine: `render_scale: 2` and `mirror: x` on 128x128 renders 32x64.
+
+```yaml
+wled_fx:
+  - display_id: matrix
+    render_scale: 2
+```
+
+| Effect at 128x64, host us a frame | Scale 1 (128x64) | Scale 2 (64x32) | Scale 4 (32x16) |
+|---|---:|---:|---:|
+| Soap | 409.6 | 98.4 | 23.6 |
+| Plasma Ball | 343.8 | 90.8 | 23.9 |
+| Sun Radiation | 347.9 | 77.8 | 20.4 |
+
+The rest of the output stage works on the enlarged frame as it would on a
+full size one. A crossfade blends the two small canvases, and its second
+canvas shrinks with the first. The `dither` threshold comes from each output
+pixel's own position, so the pattern stays fixed to the panel at any scale.
+The power estimate and `max_power` count every output pixel, so `power` reads
+the same share of white as the same picture drawn at full size.
+
+Without the dither, writing the frame also gets cheaper, because each canvas
+pixel goes through the output table once and is then copied: 13.1 us at
+scale 1, 4.9 at scale 2 and 2.7 at scale 4 for a 128x64 RGB565 frame on the
+host. With the dither every output pixel is converted, so it saves less:
+41.8, 37.6 and 32.2 us. The host numbers are from the same host as
+[What each effect costs](#what-each-effect-costs).
+
+On a MoonHub75 driving two 64x64 panels as 128x64 (ESP32-S3, RGB888 output,
+`update_interval: 23ms`, speed and intensity 128, median of eight readings):
+
+| Effect | fps, scale 1 | fps, scale 2 | Render ms, scale 1 | Render ms, scale 2 |
+|---|---:|---:|---:|---:|
+| Soap | 18.8 | 37.0 | 32.4 | 6.5 |
+| Plasma Ball | 23.2 | 38.4 | 22.6 | 5.8 |
+| Sun Radiation | 25.4 | 39.9 | 18.9 | 4.9 |
+
+The output time stays about 13.5 ms at both scales: it includes the display's
+own redraw, which is the same 128x64 either way. At scale 2, render plus
+output is 18 to 20 ms of each frame, close to the 23 ms interval.
+
+Both are display front end and LVGL layer options. The light front end has no
+equivalent: a strip or a small matrix renders in microseconds.
 
 ### Frame pacing
 

@@ -439,6 +439,60 @@ void test_refusals() {
   }
 }
 
+/* render_scale 2 and mirror x on a layer: a 24x16 layer renders a 6x8
+ * canvas, each canvas pixel is a 2x2 block of the draw buffer, the right half
+ * is the left half reflected, and the row padding is still left alone. The
+ * expected words are a bare 6x8 engine's frame 0, packed by hand and placed by
+ * the lookup written out here. */
+void test_render_scale_and_mirror() {
+  printf("a 24x16 layer at render_scale 2, mirror x, against a bare 6x8 engine\n");
+  reset_world();
+  World &w = keep<World>(64, 32);
+  Rig &r = keep<Rig>(33);
+  r.fx.set_page(&w.page);
+  r.fx.set_dimensions(24, 16);
+  r.fx.set_render_scale(2);
+  r.fx.set_mirror(true, false);
+  check(r.fx.set_effect_by_name("DNA"), "DNA is selectable");
+  r.fx.setup();
+  check(!r.fx.is_failed(), "setup() succeeds");
+  check(r.fx.engine().canvas().width() == 6 && r.fx.engine().canvas().height() == 8, "the engine renders 6x8");
+  check(r.canvas()->draw_buf->header.w == 24 && r.canvas()->draw_buf->header.h == 16,
+        "and the draw buffer is the layer's full 24x16");
+  lv_obj_t *c = r.canvas();
+  for (int y = 0; y < 16; y++)
+    for (int x = 24; x < 32; x++) {
+      const uint16_t mark = 0xABCD;
+      memcpy(c->draw_buf->data + y * 64 + x * 2, &mark, 2);
+    }
+  const uint32_t at = now_ms;
+  r.tick();
+  Engine e;
+  e.init(6, 8);
+  e.set_effect("DNA");
+  e.segment().palette = r.fx.engine().segment().palette;
+  e.render(at);
+  const std::vector<uint16_t> want = pack565(e);
+  bool same = true;
+  bool lit = false;
+  for (int y = 0; y < 16; y++)
+    for (int x = 0; x < 24; x++) {
+      // Blocks 0 to 5 are canvas columns 0 to 5; blocks 6 to 11 walk back from 5 to 0.
+      const int block = x / 2;
+      const int col = block < 6 ? block : 11 - block;
+      const uint16_t v = want[static_cast<size_t>(y / 2) * 6 + col];
+      same = same && r.word(x, y) == v;
+      lit = lit || v != 0;
+    }
+  check(lit, "frame 0 of DNA at 6x8 has something lit");
+  check(same, "every word is its canvas pixel, doubled and reflected");
+  bool padding = true;
+  for (int y = 0; y < 16; y++)
+    for (int x = 24; x < 32; x++)
+      padding = padding && r.word(x, y) == 0xABCD;
+  check(padding, "the row padding past pixel 24 is left alone");
+}
+
 }  // namespace
 
 void test_one_shot() {
@@ -559,6 +613,7 @@ int main() {
   test_dither();
   test_power();
   test_frame_matches_engine();
+  test_render_scale_and_mirror();
   test_existing_canvas_over();
   test_hidden_and_inactive();
   test_stop_and_output_off();

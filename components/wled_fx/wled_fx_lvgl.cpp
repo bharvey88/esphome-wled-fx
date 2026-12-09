@@ -101,11 +101,7 @@ bool WledFxLvgl::attach_output_() {
 bool WledFxLvgl::output_visible_() { return lv_obj_is_visible(this->canvas_); }
 
 uint32_t WledFxLvgl::convert_frame_(const uint8_t *lut) {
-  // During a crossfade the outgoing effect's frame is blended in on the way.
-  const uint32_t *from = this->engine_.in_transition() ? this->engine_.transition_from().pixels() : nullptr;
-  return canvas_to_rgb565(this->engine_.canvas().pixels(), from, this->engine_.transition_mix(), this->width_,
-                          this->height_, reinterpret_cast<uint16_t *>(this->draw_buf_->data), this->stride_px_,
-                          lut, this->dither_);
+  return this->convert_rgb565_(lut, reinterpret_cast<uint16_t *>(this->draw_buf_->data), this->stride_px_);
 }
 
 void WledFxLvgl::write_frame_() {
@@ -170,7 +166,8 @@ void WledFxLvgl::on_started_() {
 void WledFxLvgl::dump_config() {
   ESP_LOGCONFIG(TAG,
                 "WLED FX LVGL layer:\n"
-                "  Canvas: %s, %dx%d engine canvas, buffer %" PRIu32 "x%" PRIu32 " (stride %u px)\n"
+                "  Canvas: %s, %dx%d shown, buffer %" PRIu32 "x%" PRIu32 " (stride %u px)\n"
+                "  Engine canvas: %dx%d (render scale %u, mirror %s)\n"
                 "  Blend: %s, opacity %u, max brightness %u\n"
                 "  Frame interval: %" PRIu32 " ms\n"
                 "  Output gamma: %.2f, %s\n"
@@ -183,7 +180,9 @@ void WledFxLvgl::dump_config() {
                 this->created_ ? "created on its page" : "the configured widget", this->width_, this->height_,
                 static_cast<uint32_t>(this->draw_buf_ != nullptr ? this->draw_buf_->header.w : 0),
                 static_cast<uint32_t>(this->draw_buf_ != nullptr ? this->draw_buf_->header.h : 0),
-                static_cast<unsigned>(this->stride_px_), this->blend_ == Blend::UNDER ? "under" : "over",
+                static_cast<unsigned>(this->stride_px_), this->render_width_(), this->render_height_(),
+                static_cast<unsigned>(this->scale_), this->mirror_name_(),
+                this->blend_ == Blend::UNDER ? "under" : "over",
                 static_cast<unsigned>(this->opacity_), static_cast<unsigned>(this->max_brightness_),
                 this->frame_interval(), this->gamma_, this->dither_ ? "dithered" : "not dithered",
                 this->loop_interval_, this->autostart_ ? "yes" : "no",

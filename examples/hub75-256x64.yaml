@@ -74,6 +74,10 @@ wled_fx:
   update_interval: 23ms
   effect: PS Fire
   text: "WLED FX"
+  # Effects run about five times slower at 16384 pixels than at 64x64.
+  # render_scale: 2 renders a quarter of the pixels and draws each one as
+  # a 2x2 block; see "render_scale: and mirror:" in the README.
+  # render_scale: 2
 
 select:
   - platform: wled_fx

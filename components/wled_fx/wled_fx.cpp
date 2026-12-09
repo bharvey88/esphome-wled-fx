@@ -352,8 +352,12 @@ void WledFxDisplay::setup() {
 
   build_output_gamma_lut(this->gamma_, this->gamma_lut_);
 
-  if (!this->engine_.init(static_cast<uint16_t>(this->width_), static_cast<uint16_t>(this->height_))) {
-    ESP_LOGE(TAG, "Canvas allocation failed for %dx%d", this->width_, this->height_);
+  /* The canvas is the output's size divided by render_scale, and halved again
+   * on a mirrored axis; the effect scratch scales with it, because every effect
+   * sizes its data from the segment it is given. */
+  if (!this->engine_.init(static_cast<uint16_t>(this->render_width_()),
+                          static_cast<uint16_t>(this->render_height_()))) {
+    ESP_LOGE(TAG, "Canvas allocation failed for %dx%d", this->render_width_(), this->render_height_());
     this->mark_failed();
     return;
   }
@@ -522,7 +526,41 @@ void WledFxDisplay::loop() {
   this->pace_frame_(render_end - render_start, frame_end - render_start, millis());
 }
 
+int WledFxDisplay::render_width_() const { return render_length(this->width_, this->scale_, this->mirror_x_); }
+int WledFxDisplay::render_height_() const { return render_length(this->height_, this->scale_, this->mirror_y_); }
+
+uint32_t WledFxDisplay::convert_rgb565_(const uint8_t *lut, uint16_t *out, size_t stride) {
+  const Canvas &canvas = this->engine_.canvas();
+  // During a crossfade the outgoing effect's frame is blended in on the way.
+  const uint32_t *from = this->engine_.in_transition() ? this->engine_.transition_from().pixels() : nullptr;
+  const uint16_t mix = this->engine_.transition_mix();
+  if (this->unscaled_())
+    return canvas_to_rgb565(canvas.pixels(), from, mix, this->width_, this->height_, out, stride, lut, this->dither_);
+  return canvas_to_rgb565_scaled(canvas.pixels(), from, mix, canvas.width(), canvas.height(), this->scale_,
+                                 this->mirror_x_, this->mirror_y_, out, this->width_, this->height_, stride, lut,
+                                 this->dither_);
+}
+
 namespace {
+
+/* One pixel through the table into three bytes, returning the sum of its
+ * channels for the power estimate. */
+inline uint32_t pack_888(uint32_t c, const uint8_t *lut, uint8_t *out) {
+  const uint8_t r = lut[(c >> 16) & 0xFF];
+  const uint8_t g = lut[(c >> 8) & 0xFF];
+  const uint8_t b = lut[c & 0xFF];
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 11, 0)
+  // 2026.11.0 reads 24 bit pixels as B, G, R in memory; see push_frame_().
+  out[0] = b;
+  out[1] = g;
+  out[2] = r;
+#else
+  out[0] = r;
+  out[1] = g;
+  out[2] = b;
+#endif
+  return static_cast<uint32_t>(r) + g + b;
+}
 
 /* The canvas into 24 bit pixels through the table, returning the sum of every
  * channel out of it for the power estimate. Blend is a crossfade: each pixel
@@ -532,23 +570,8 @@ template<bool Blend>
 uint32_t canvas_to_888(const uint32_t *in, const uint32_t *from, uint16_t mix, size_t pixels, uint8_t *out,
                        const uint8_t *lut) {
   uint32_t sum = 0;
-  for (size_t i = 0; i < pixels; i++) {
-    const uint32_t c = Blend ? crossfade_pixel(from[i], in[i], mix) : in[i];
-    const uint8_t r = lut[(c >> 16) & 0xFF];
-    const uint8_t g = lut[(c >> 8) & 0xFF];
-    const uint8_t b = lut[c & 0xFF];
-    sum += r + g + b;
-#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 11, 0)
-    // 2026.11.0 reads 24 bit pixels as B, G, R in memory; see push_frame_().
-    *out++ = b;
-    *out++ = g;
-    *out++ = r;
-#else
-    *out++ = r;
-    *out++ = g;
-    *out++ = b;
-#endif
-  }
+  for (size_t i = 0; i < pixels; i++, out += 3)
+    sum += pack_888(Blend ? crossfade_pixel(from[i], in[i], mix) : in[i], lut, out);
   return sum;
 }
 
@@ -560,17 +583,22 @@ void WledFxDisplay::write_frame_() {
 }
 
 uint32_t WledFxDisplay::convert_frame_(const uint8_t *lut) {
-  const Canvas &canvas = this->engine_.canvas();
-  const size_t pixels = canvas.size();
-  const uint32_t *in = canvas.pixels();
-  // During a crossfade the outgoing effect's frame is blended in on the way.
-  const uint32_t *from = this->engine_.in_transition() ? this->engine_.transition_from().pixels() : nullptr;
-  const uint16_t mix = this->engine_.transition_mix();
   if (this->output_format_ == OutputFormat::RGB565) {
     // Native uint16_t words, so the bytes land little-endian on every ESP32.
-    return canvas_to_rgb565(in, from, mix, this->width_, this->height_, reinterpret_cast<uint16_t *>(this->frame_),
-                            static_cast<size_t>(this->width_), lut, this->dither_);
+    return this->convert_rgb565_(lut, reinterpret_cast<uint16_t *>(this->frame_), static_cast<size_t>(this->width_));
   }
+  const Canvas &canvas = this->engine_.canvas();
+  const uint32_t *in = canvas.pixels();
+  const uint32_t *from = this->engine_.in_transition() ? this->engine_.transition_from().pixels() : nullptr;
+  const uint16_t mix = this->engine_.transition_mix();
+  if (!this->unscaled_()) {
+    // RGB888 drops no bits, so there is no dither and each block is copied.
+    return canvas_to_scaled<3>(in, from, mix, canvas.width(), canvas.height(), this->scale_, this->mirror_x_,
+                               this->mirror_y_, this->frame_, this->width_, this->height_,
+                               static_cast<size_t>(this->width_) * 3, false,
+                               [lut](uint32_t c, uint8_t *dst, int, int) { return pack_888(c, lut, dst); });
+  }
+  const size_t pixels = canvas.size();
   if (from != nullptr)
     return canvas_to_888<true>(in, from, mix, pixels, this->frame_, lut);
   return canvas_to_888<false>(in, nullptr, 0, pixels, this->frame_, lut);
@@ -671,7 +699,8 @@ void WledFxDisplay::push_frame_() {
 void WledFxDisplay::dump_config() {
   ESP_LOGCONFIG(TAG,
                 "WLED FX display:\n"
-                "  Canvas: %dx%d\n"
+                "  Output: %dx%d\n"
+                "  Canvas: %dx%d (render scale %u, mirror %s)\n"
                 "  Frame interval: %" PRIu32 " ms\n"
                 "  Output gamma: %.2f\n"
                 "  Output format: %s%s\n"
@@ -684,7 +713,8 @@ void WledFxDisplay::dump_config() {
                 "  Effects compiled in: %u\n"
                 "  Effect: %s\n"
                 "  Palette: %s",
-                this->width_, this->height_, this->frame_interval(), this->gamma_,
+                this->width_, this->height_, this->render_width_(), this->render_height_(),
+                static_cast<unsigned>(this->scale_), this->mirror_name_(), this->frame_interval(), this->gamma_,
                 this->output_format_ == OutputFormat::RGB565 ? "RGB565" : "RGB888",
                 this->output_format_ == OutputFormat::RGB565 ? (this->dither_ ? ", dithered" : ", not dithered") : "",
                 this->loop_interval_,

@@ -107,6 +107,13 @@ jobs:
       - name: Display lifecycle, reset_control and the background slot
         run: tools/sim/build/wled_fx_lifecycle_test
 
+      # render_scale and mirror: Soap at 128x64 and 128x128 at scale 2 (and
+      # 128x64 at 4) with every block one colour and each block the canvas
+      # pixel under it, mirror x, y and both, and short blocks and odd mirrors
+      # against tables worked out by hand.
+      - name: Render scale and mirror on the display front end
+        run: tools/sim/build/wled_fx_render_scale_test
+
       # The LVGL layer against an LVGL 9 stub: the RGB565 words it writes into
       # the canvas buffer (checked against values worked out by hand), the row
       # stride, the canvas it makes on a page, under and over as child indices,

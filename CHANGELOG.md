@@ -66,6 +66,15 @@ effect looks, which follows upstream WLED.
   size, and adds 128x128; undefined behaviour now fails the run instead of
   printing a report. `docs/EFFECT-COSTS.md` has host columns for 128x128 and
   256x64.
+- `render_scale: 2` (or 4) on a display or an LVGL layer renders the effect
+  at half (or a quarter) of the output's size each way and draws each canvas
+  pixel as a 2x2 (or 4x4) block, which is WLED's segment grouping applied at
+  the output. `mirror: x`, `y` or `both` renders half the output on that axis
+  and reflects it into the other half, as WLED's segment mirror does. The
+  canvas, a crossfade's second canvas and the effect scratch shrink with the
+  render size. The dither still follows each output pixel's own position, and
+  the power estimate counts every output pixel. Both default to the output's
+  own size, written exactly as before.
 - Custom palettes: up to four gradients built from 2 to 18 colours, listed as
   `Team` to `Team 4` with WLED's custom palette IDs 200 to 197, built once
   when set exactly as WLED builds a palette file with the same stops.

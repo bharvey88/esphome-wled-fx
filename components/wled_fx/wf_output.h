@@ -9,6 +9,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 
 namespace esphome {
 namespace wled_fx {
@@ -160,6 +161,124 @@ inline uint32_t canvas_to_rgb565(const uint32_t *in, const uint32_t *from, uint1
     }
   }
   return sum;
+}
+
+/* --- render scale and mirror ----------------------------------------------
+ *
+ * With `render_scale: s` the engine renders a canvas s times smaller each way
+ * and every canvas pixel becomes an s x s block on the output, which is WLED's
+ * segment grouping applied at the output instead of inside every effect. With
+ * `mirror:` the engine renders half the width, half the height or both, and
+ * the other half of the output is that half reflected, the way WLED's segment
+ * mirror reflects rather than repeats.
+ *
+ * Scale first, then mirror: the output divides into a grid of s x s blocks,
+ * `logical` blocks across, and the canvas covers the first half of that grid
+ * when it is mirrored. An output side that does not divide by s gets a last
+ * block cut short; a grid with an odd number of blocks puts its middle block on
+ * the canvas and mirrors the rest around it. */
+
+// Blocks across (or down) an output `out` pixels long at scale `scale`.
+inline int scaled_length(int out, int scale) { return (out + scale - 1) / scale; }
+
+// The canvas side that covers `out` output pixels at this scale and mirror.
+inline int render_length(int out, int scale, bool mirror) {
+  const int logical = scaled_length(out, scale);
+  return mirror ? (logical + 1) / 2 : logical;
+}
+
+/* The canvas column (or row) block `l` of `logical` reads. Past the end of a
+ * mirrored canvas it walks back from the far edge: with 64 blocks and a 32
+ * pixel canvas, block 32 reads 31 and block 63 reads 0. */
+inline int mirrored_source(int l, int logical, int canvas, bool mirror) {
+  return (mirror && l >= canvas) ? logical - 1 - l : l;
+}
+
+/* The canvas, `canvas_w` x `canvas_h`, onto an `out_w` x `out_h` output of
+ * `BPP` bytes a pixel, `out_stride` bytes from one row to the next. `from` and
+ * `mix` are a crossfade, as in canvas_to_rgb565(): each canvas pixel is blended
+ * with the outgoing effect's first, null for none. `pack(c, dst, x, y)`
+ * converts one pixel for output position x, y, writes its BPP bytes and
+ * returns the sum of its three channels out of the output table.
+ *
+ * With `per_pixel` false each canvas pixel is converted once per block row and
+ * copied across the block, and the first output row of a block is copied to
+ * the rest of it, so the cost is one conversion per canvas pixel per block
+ * row. A pixel that depends on its output position, as the dither does, needs
+ * `per_pixel` true: every output pixel is converted, still from one blended
+ * canvas pixel per block. Either way the return is the channel sum over every
+ * output pixel written, which is what the power estimate is made of. Bytes
+ * past `out_w` in a padded row are left alone. */
+template<size_t BPP, typename Pack>
+inline uint32_t canvas_to_scaled(const uint32_t *in, const uint32_t *from, uint16_t mix, int canvas_w, int canvas_h,
+                                 int scale, bool mirror_x, bool mirror_y, uint8_t *out, int out_w, int out_h,
+                                 size_t out_stride, bool per_pixel, Pack pack) {
+  const int logical_w = scaled_length(out_w, scale);
+  const int logical_h = scaled_length(out_h, scale);
+  const size_t row_bytes = static_cast<size_t>(out_w) * BPP;
+  uint32_t sum = 0;
+  for (int ly = 0; ly < logical_h; ly++) {
+    const int y0 = ly * scale;
+    const int rows = (out_h - y0) < scale ? (out_h - y0) : scale;
+    const size_t src_row = static_cast<size_t>(mirrored_source(ly, logical_h, canvas_h, mirror_y)) * canvas_w;
+    const uint32_t *src = in + src_row;
+    const uint32_t *src_from = from != nullptr ? from + src_row : nullptr;
+    for (int k = 0; k < (per_pixel ? rows : 1); k++) {
+      const int y = y0 + k;
+      uint8_t *row = out + static_cast<size_t>(y) * out_stride;
+      int x = 0;
+      for (int lx = 0; lx < logical_w; lx++) {
+        const int sx = mirrored_source(lx, logical_w, canvas_w, mirror_x);
+        const uint32_t c = src_from != nullptr ? crossfade_pixel(src_from[sx], src[sx], mix) : src[sx];
+        if (per_pixel) {
+          for (int j = 0; j < scale && x < out_w; j++, x++)
+            sum += pack(c, row + static_cast<size_t>(x) * BPP, x, y);
+          continue;
+        }
+        uint8_t px[BPP];
+        const uint32_t channels = pack(c, px, x, y);
+        const int x0 = x;
+        for (int j = 0; j < scale && x < out_w; j++, x++) {
+          for (size_t b = 0; b < BPP; b++)
+            row[static_cast<size_t>(x) * BPP + b] = px[b];
+        }
+        sum += channels * static_cast<uint32_t>((x - x0) * rows);
+      }
+    }
+    if (!per_pixel) {
+      uint8_t *row = out + static_cast<size_t>(y0) * out_stride;
+      for (int k = 1; k < rows; k++)
+        memcpy(out + static_cast<size_t>(y0 + k) * out_stride, row, row_bytes);
+    }
+  }
+  return sum;
+}
+
+/* The RGB565 form, native uint16_t words as canvas_to_rgb565() writes them,
+ * dithered by output position when `dither` is set. Returns the channel sum
+ * over every output pixel. */
+inline uint32_t canvas_to_rgb565_scaled(const uint32_t *in, const uint32_t *from, uint16_t mix, int canvas_w,
+                                        int canvas_h, int scale, bool mirror_x, bool mirror_y, uint16_t *out,
+                                        int out_w, int out_h, size_t out_stride, const uint8_t lut[256],
+                                        bool dither = false) {
+  uint8_t *const bytes = reinterpret_cast<uint8_t *>(out);
+  const size_t stride_bytes = out_stride * sizeof(uint16_t);
+  if (dither) {
+    return canvas_to_scaled<2>(in, from, mix, canvas_w, canvas_h, scale, mirror_x, mirror_y, bytes, out_w, out_h,
+                               stride_bytes, true, [lut](uint32_t c, uint8_t *dst, int x, int y) -> uint32_t {
+                                 uint32_t channels = 0;
+                                 const uint16_t v = to_rgb565_dither(c, lut, BAYER4[y & 3][x & 3], channels);
+                                 memcpy(dst, &v, sizeof(v));
+                                 return channels;
+                               });
+  }
+  return canvas_to_scaled<2>(in, from, mix, canvas_w, canvas_h, scale, mirror_x, mirror_y, bytes, out_w, out_h,
+                             stride_bytes, false, [lut](uint32_t c, uint8_t *dst, int, int) -> uint32_t {
+                               uint32_t channels = 0;
+                               const uint16_t v = to_rgb565(c, lut, channels);
+                               memcpy(dst, &v, sizeof(v));
+                               return channels;
+                             });
 }
 
 }  // namespace wled_fx

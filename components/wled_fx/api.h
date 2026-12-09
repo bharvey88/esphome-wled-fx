@@ -44,7 +44,7 @@
 // 2: start(), stop() and running() on a display front end, reset_control()
 //    and effect_uses_background_slot().
 // 3: the LVGL layer: Layer, canvas(), set_opacity(), set_max_brightness()
-//    and apply_z_order().
+//    and apply_z_order(); set_dither() and dither().
 #define WLED_FX_API_LEVEL 3
 
 namespace esphome {
@@ -291,6 +291,13 @@ inline bool running(const Display *d) { return d->running(); }
  * a layer under text it is what keeps the text readable; on a display front
  * end it is a second, independent dimmer. Costs nothing per pixel. */
 inline void set_max_brightness(Display *d, uint8_t max_brightness) { d->set_max_brightness(max_brightness); }
+
+/* The ordered dither on an RGB565 output (the `dither` option): on, a value
+ * below one five bit step lights a share of the pixels in each 4x4 tile
+ * instead of going black. Takes effect from the next frame. An RGB888 output
+ * has nothing to dither and ignores it. */
+inline void set_dither(Display *d, bool dither) { d->set_dither(dither); }
+inline bool dither(const Display *d) { return d->dither(); }
 #endif
 
 /* --- the LVGL layer (level 3) ------------------------------------------------

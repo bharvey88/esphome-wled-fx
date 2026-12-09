@@ -53,6 +53,13 @@ effect looks, which follows upstream WLED.
   canvas is hidden, off its page or stopped. `api.h` level 3: `api::Layer`,
   `canvas()`, `set_opacity()`, `apply_z_order()`, and `set_max_brightness()`,
   which a display front end takes too. `examples/m1-hub75-lvgl-layer.yaml`.
+- RGB565 output is dithered: a 4x4 ordered dither on the way from 8 bits to
+  five (six for green), so dark values light a share of the pixels instead of
+  all going black. On by default wherever the output is RGB565, an LVGL layer
+  or a hub75 display in an LVGL build; `dither: false` turns it off, and
+  RGB888 output refuses it. `api.h` level 3 gains `set_dither()` and
+  `dither()`. This is the one default in this release that changes what a
+  panel shows.
 
 ## 0.6.2 (2026-11-20)
 

@@ -391,7 +391,7 @@ void WledFxDisplay::write_frame_() {
   if (this->output_format_ == OutputFormat::RGB565) {
     // Native uint16_t words, so the bytes land little-endian on every ESP32.
     canvas_to_rgb565(in, this->width_, this->height_, reinterpret_cast<uint16_t *>(this->frame_),
-                     static_cast<size_t>(this->width_), lut);
+                     static_cast<size_t>(this->width_), lut, this->dither_);
   } else {
     uint8_t *out = this->frame_;
     for (size_t i = 0; i < pixels; i++) {
@@ -473,7 +473,7 @@ void WledFxDisplay::dump_config() {
                 "  Canvas: %dx%d\n"
                 "  Frame interval: %" PRIu32 " ms\n"
                 "  Output gamma: %.2f\n"
-                "  Output format: %s\n"
+                "  Output format: %s%s\n"
                 "  Main loop interval while running: %" PRIu32 " ms (0 leaves it alone)\n"
                 "  Autostart: %s\n"
                 "  Optimised for: %s\n"
@@ -484,7 +484,9 @@ void WledFxDisplay::dump_config() {
                 "  Effect: %s\n"
                 "  Palette: %s",
                 this->width_, this->height_, this->frame_interval(), this->gamma_,
-                this->output_format_ == OutputFormat::RGB565 ? "RGB565" : "RGB888", this->loop_interval_,
+                this->output_format_ == OutputFormat::RGB565 ? "RGB565" : "RGB888",
+                this->output_format_ == OutputFormat::RGB565 ? (this->dither_ ? ", dithered" : ", not dithered") : "",
+                this->loop_interval_,
                 this->autostart_ ? "yes" : "no",
 #ifdef WLED_FX_OPTIMIZE_SPEED
                 "speed",

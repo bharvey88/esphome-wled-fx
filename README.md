@@ -493,6 +493,7 @@ on the light effect instead.
 | `autostart` | bool | `true` | start rendering at boot. `false` keeps the loop parked until `wled_fx.start` or `api::start()`. See [Starting and stopping](#starting-and-stopping) |
 | `on_start` / `on_stop` | automation | none | run when the effect starts or stops; with `autostart: true`, `on_start` runs once from setup |
 | `output_format` | `rgb888`, `rgb565` | `rgb888`; `rgb565` with LVGL and hub75 | the pixel format handed to the display. `rgb888` is WLED's own 24 bit output. A build with LVGL and a hub75 display gets `rgb565`, because ESPHome's hub75 driver refuses anything else there; see [Quick start, HUB75 matrix](#quick-start-hub75-matrix) |
+| `dither` | bool | `true` for RGB565 output (an LVGL layer, or `output_format: rgb565`); not allowed for RGB888 | a 4x4 ordered dither on the way into RGB565, so values under one five bit step light a share of the pixels instead of going black. See [Gamma and what the panel emits](#gamma-and-what-the-panel-emits) |
 
 Every control key here, and on the light effect below, is **pinned**: naming
 `speed:` in YAML keeps that value when the effect changes, and leaving it out
@@ -563,12 +564,24 @@ reasonable look and is not WLED's.
 
 **A hub75 panel in an LVGL build** gets RGB565 (see the quick start), and the
 quantisation happens after this stage: red and blue keep five bits, green six.
-With gamma 2.2 that folds every canvas value below 53 (38 for green) into
-black, where the 24 bit path still sends 1 to 7 and the panel shows faint
-embers; slow fades and the particle fire lose their tails. For that build the
-other ordering is the better one: `gamma_correct: 1.0` on `wled_fx` and the
-driver's CIE1931 left on, so the 32 levels are spent on linear values and the
-curve runs on the widened 8 bit value inside the driver.
+With gamma 2.2, plain truncation folds every canvas value below 52 (37 for
+green) into black, where the 24 bit path still sends 1 to 7 and the panel shows
+faint embers; slow fades and the particle fire lose their tails.
+
+So RGB565 output is dithered by default. Before the low bits are dropped, each
+pixel adds a threshold from a 4x4 Bayer matrix, fixed to its place on the
+panel, and a value between two steps lights that share of each 4x4 tile at the
+step above: a red of 3 out of a step of 8 lights 6 pixels in 16. The tile
+keeps the value's average, so a fade goes out as a thinning pattern instead
+of stepping to black, at the cost of a fixed fine grain in the dark parts.
+`dither: false` puts plain truncation back; `api::set_dither()` flips it at
+runtime. It costs a 16 byte table in flash and a little time on the
+conversion; see the pull request that added it for measured numbers.
+
+Without the dither, the other ordering is the better one for that build:
+`gamma_correct: 1.0` on `wled_fx` and the driver's CIE1931 left on, so the 32
+levels are spent on linear values and the curve runs on the widened 8 bit
+value inside the driver.
 
 **A light.** ESPHome owns the output stage of a light, its `gamma_correct`
 defaults to 2.8, and it corrects *after* its own brightness scaling where WLED

@@ -414,8 +414,52 @@ void test_refusals() {
 
 }  // namespace
 
+/* A dim grey of 3 at gamma 1.0, into an 80x40 canvas on a 64x32 display. Plain
+ * truncation makes it black. With the dither, by hand: red and blue light
+ * where 3 + t/2 reaches 8, t in 10..15, 6 of 16; green where 3 + t/4 reaches
+ * 4, t in 4..15, 12 of 16. The 128 tiles of 64x32 give 768 and 1536. */
+void test_dither() {
+  printf("dither on a layer: a grey of 3 into an 80x40 canvas on a 64x32 display\n");
+  reset_world();
+  World &w = keep<World>(64, 32);
+  lv_obj_t *canvas = lv_canvas_create(w.screen);
+  lv_canvas_set_draw_buf(canvas, lv_draw_buf_create(80, 40, LV_COLOR_FORMAT_RGB565, LV_STRIDE_AUTO));
+  static lv_obj_t *slot = nullptr;
+  Rig &r = keep<Rig>(33);
+  r.fx.set_canvas_slot(&slot);
+  r.fx.set_effect_by_name("Solid");
+  r.fx.set_color_slot(0, 0x030303);
+  slot = canvas;
+  r.fx.setup();
+  r.tick();
+  check(r.all(0x0000, 64, 32), "dither off: every pixel black");
+  fx::set_dither(&r.fx, true);
+  r.idle(33);
+  int red = 0, green = 0, blue = 0;
+  bool ones = true;
+  for (int y = 0; y < 32; y++)
+    for (int x = 0; x < 64; x++) {
+      const uint16_t v = r.word(x, y);
+      red += (v >> 11) != 0;
+      green += ((v >> 5) & 0x3F) != 0;
+      blue += (v & 0x1F) != 0;
+      ones = ones && v >> 11 <= 1 && ((v >> 5) & 0x3F) <= 1 && (v & 0x1F) <= 1;
+    }
+  check(red == 768 && blue == 768 && green == 1536, "dither on: red and blue lit in 768, green in 1536 (read " +
+                                                        std::to_string(red) + ", " + std::to_string(blue) + ", " +
+                                                        std::to_string(green) + ")");
+  check(ones, "every lit channel at the lowest step");
+  bool rest = true;
+  for (int y = 0; y < 40; y++)
+    for (int x = 0; x < 80; x++)
+      if (x >= 64 || y >= 32)
+        rest = rest && r.word(x, y) == 0;
+  check(rest, "the part past the display is still left black");
+}
+
 int main() {
   test_page_layer_under();
+  test_dither();
   test_frame_matches_engine();
   test_existing_canvas_over();
   test_hidden_and_inactive();

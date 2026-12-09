@@ -102,7 +102,8 @@ bool WledFxLvgl::output_visible_() { return lv_obj_is_visible(this->canvas_); }
 
 void WledFxLvgl::write_frame_() {
   canvas_to_rgb565(this->engine_.canvas().pixels(), this->width_, this->height_,
-                   reinterpret_cast<uint16_t *>(this->draw_buf_->data), this->stride_px_, this->output_lut_);
+                   reinterpret_cast<uint16_t *>(this->draw_buf_->data), this->stride_px_, this->output_lut_,
+                   this->dither_);
   lv_obj_invalidate(this->canvas_);
   if (!this->showing_)
     this->show_(true);
@@ -165,7 +166,7 @@ void WledFxLvgl::dump_config() {
                 "  Canvas: %s, %dx%d engine canvas, buffer %" PRIu32 "x%" PRIu32 " (stride %u px)\n"
                 "  Blend: %s, opacity %u, max brightness %u\n"
                 "  Frame interval: %" PRIu32 " ms\n"
-                "  Output gamma: %.2f\n"
+                "  Output gamma: %.2f, %s\n"
                 "  Main loop interval while running: %" PRIu32 " ms (0 leaves it alone)\n"
                 "  Autostart: %s\n"
                 "  Memory policy: %s (engine canvas in %s RAM)\n"
@@ -177,7 +178,8 @@ void WledFxLvgl::dump_config() {
                 static_cast<uint32_t>(this->draw_buf_ != nullptr ? this->draw_buf_->header.h : 0),
                 static_cast<unsigned>(this->stride_px_), this->blend_ == Blend::UNDER ? "under" : "over",
                 static_cast<unsigned>(this->opacity_), static_cast<unsigned>(this->max_brightness_),
-                this->frame_interval(), this->gamma_, this->loop_interval_, this->autostart_ ? "yes" : "no",
+                this->frame_interval(), this->gamma_, this->dither_ ? "dithered" : "not dithered",
+                this->loop_interval_, this->autostart_ ? "yes" : "no",
                 platform_memory_policy_name(), this->engine_.canvas().in_internal_ram() ? "internal" : "external",
                 static_cast<unsigned>(platform_internal_free()),
                 static_cast<unsigned>(platform_internal_largest_block()), this->current_effect_name().c_str(),

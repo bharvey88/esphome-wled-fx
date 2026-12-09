@@ -207,6 +207,12 @@ class WledFxDisplay : public Component, public WledFxController {
   }
   void set_gamma(float gamma) { this->gamma_ = gamma; }
   void set_output_format(OutputFormat format) { this->output_format_ = format; }
+  /* An ordered dither on the way into RGB565, so values below a five bit step
+   * light a share of the pixels instead of all going black. Only an RGB565
+   * output has anything to dither; codegen turns it on there by default. Can
+   * be flipped at any time; the next frame follows. */
+  void set_dither(bool dither) { this->dither_ = dither; }
+  bool dither() const { return this->dither_; }
   /* A cap on the finished frame, applied after the master brightness and
    * folded into the same table, so it costs nothing per pixel. 255 is no cap.
    * The LVGL layer's `max_brightness` comes through here: an effect under a
@@ -343,6 +349,7 @@ class WledFxDisplay : public Component, public WledFxController {
   int width_{0};
   int height_{0};
   OutputFormat output_format_{OutputFormat::RGB888};
+  bool dither_{false};
   /* WLED's show() stage, on by default there and on by default here. See the
    * `gamma_correct` option in README.md: a display that applies a curve of its
    * own wants this at 1.0 instead, and the hub75 driver is exactly that case

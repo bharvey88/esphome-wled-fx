@@ -457,9 +457,39 @@ void test_dither() {
   check(rest, "the part past the display is still left black");
 }
 
+/* White on a 64x32 layer, gamma 1.0: 765 a pixel, 1.0. With max_power 0.5 the
+ * limit is 765 * 2048 / 2 = 783360 and WLED's brightness 783360 * 255 /
+ * 1566720 + 1 = 128, so every channel goes out at 255 * 129 >> 8 = 128, the
+ * word (16 << 11) | (32 << 5) | 16 = 0x8410, and the reading is 384 / 765. */
+void test_power() {
+  printf("power and max_power on a layer: white on a 64x32 display\n");
+  reset_world();
+  World &w = keep<World>(64, 32);
+  lv_obj_t *canvas = lv_canvas_create(w.screen);
+  lv_canvas_set_draw_buf(canvas, lv_draw_buf_create(64, 32, LV_COLOR_FORMAT_RGB565, LV_STRIDE_AUTO));
+  static lv_obj_t *slot = nullptr;
+  Rig &r = keep<Rig>(33);
+  r.fx.set_canvas_slot(&slot);
+  r.fx.set_effect_by_name("Solid");
+  r.fx.set_color_slot(0, 0xFFFFFF);
+  slot = canvas;
+  r.fx.setup();
+  r.tick();
+  const float full = fx::power(&r.fx);
+  check(full > 0.999999f && full < 1.000001f, "white reads 1.0");
+  fx::set_max_power(&r.fx, 0.5f);
+  r.idle(33);
+  check(r.all(0x8410, 64, 32), "max_power 0.5: every word 0x8410, each channel at 128");
+  const float half = fx::power(&r.fx);
+  check(half > 384.0f / 765.0f - 1e-6f && half < 384.0f / 765.0f + 1e-6f, "and it reads 384 / 765");
+  fx::stop(&r.fx);
+  check(fx::power(&r.fx) == 0.0f, "stopped, the layer is hidden: 0.0");
+}
+
 int main() {
   test_page_layer_under();
   test_dither();
+  test_power();
   test_frame_matches_engine();
   test_existing_canvas_over();
   test_hidden_and_inactive();

@@ -24,5 +24,11 @@ void WledFxSensor::update() {
 
 void WledFxSensor::dump_config() { LOG_SENSOR("", "WLED FX Sensor", this); }
 
+#ifdef USE_DISPLAY
+void WledFxPowerSensor::update() { this->publish_state(this->parent_->take_power_average() * 100.0f); }
+
+void WledFxPowerSensor::dump_config() { LOG_SENSOR("", "WLED FX Power Sensor", this); }
+#endif
+
 }  // namespace wled_fx
 }  // namespace esphome

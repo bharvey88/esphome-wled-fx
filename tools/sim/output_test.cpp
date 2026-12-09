@@ -287,6 +287,15 @@ struct Rig {
   }
 };
 
+/* A component is never destroyed on a device, and WledFxDisplay frees nothing,
+ * so every rig lives until the process ends, as in lifecycle_test.cpp. Kept
+ * here so the leak checker sees them still reachable. */
+Rig *make_rig(int w, int h) {
+  static auto *const rigs = new std::vector<Rig *>();  // never destroyed, like the rigs
+  rigs->push_back(new Rig(w, h));
+  return rigs->back();
+}
+
 /* White through the display front end with the cap at 5:
  *   scale_channel(255, 5) = 255 * 6 >> 8 = 5
  * Red and blue: 5 + t/2 >= 8 for t/2 in 3..7, t in 6..15: 10 of 16 at 1, the
@@ -295,7 +304,7 @@ struct Rig {
 void test_display_front_end(int w, int h) {
   printf("Solid white on a %dx%d display front end, RGB565, max_brightness 5\n", w, h);
   now_ms = 100000;
-  Rig *r = new Rig(w, h);
+  Rig *r = make_rig(w, h);
   r->fx.set_effect_by_name("Solid");
   r->fx.set_color_slot(0, 0xFFFFFF);
   r->fx.set_max_brightness(5);

@@ -26,9 +26,9 @@ Regenerate with the commands in the header of that script.
 | Owned by one effect (functions, literals, private helpers and tables) | 101,410 |
 | Shared between two or more effects | 30,208 |
 | Metadata strings and registry entries | 13,411 |
-| Engine: reached from the front ends, used whatever effects are built | 13,422 |
+| Engine: reached from the front ends, used whatever effects are built | 13,738 |
 | Other: reached from neither, such as the group tables | 428 |
-| Total in the wled_fx objects | 158,879 |
+| Total in the wled_fx objects | 159,195 |
 
 ## Every effect
 

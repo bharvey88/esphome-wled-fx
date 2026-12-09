@@ -63,10 +63,13 @@ records why.
   `restore_value: true` for the same thing on a slider and on the palette.
 * **Panels wider than 180 pixels hit upstream's own arithmetic.** A handful of
   2D effects hold a coordinate or a scale factor in 8 or 16 bits, which is
-  upstream's code unchanged and is fine to the 256x64 this has been tested at,
-  but 2D Octopus loses its radius scale above 180 and Game Of Life loses
-  spaceship detection above about 16384 pixels with coprime dimensions. Both
-  degrade to a duller animation rather than misbehaving.
+  upstream's code unchanged and is fine to the 256x64 and 128x128 this has
+  been run at on the host, but 2D Octopus loses its radius scale above 180,
+  as it does in WLED, and Game Of Life loses spaceship detection above about
+  16384 pixels with coprime dimensions. Both degrade to a duller animation
+  rather than misbehaving. Two effects broke outright on a 256 pixel side,
+  which WLED never builds, and are fixed here: Crazy Bees and PS Galaxy
+  (PORTING.md, deviation 38). See [Matrix sizes](#matrix-sizes).
 * **No transition or preset model.** ESPHome owns both: the light's own
   transitions apply on top of the light front end. Brightness and blanking are
   the Colour 1 light, which is WLED's own arrangement, and the display front end
@@ -1091,6 +1094,49 @@ sets the rest: Plasma Ball renders in about 22.5 ms at 128x64, so it held 20.4
 frames a second against the 33 ms interval, and Crazy Bees held 30.3. On a
 page that is not showing, and while the layer is stopped, both counts fell to
 0 and the loop time from 50 ms to 12 to 17 ms.
+
+## Matrix sizes
+
+Any size up to 16384 pixels runs. 128x128 (four 64x64 panels in a square)
+and 256x64 (four 64x64 panels in a row, or two 128x64 panels side by side)
+are the two largest layouts, and each has an example:
+[`examples/hub75-128x128.yaml`](examples/hub75-128x128.yaml) and
+[`examples/hub75-256x64.yaml`](examples/hub75-256x64.yaml).
+
+**No 128x128 or 256x64 hardware has been on the bench.** Everything below
+comes from the host simulator and from builds. Running these sizes on real
+panels, and judging how they look and how fast they run, is still to be done
+by whoever has the panels.
+
+What has been checked:
+
+* Every effect runs at 128x128 and 256x64 in the host simulator under
+  AddressSanitizer and UndefinedBehaviorSanitizer, in CI, with no
+  out-of-bounds write, no overflow and no allocation after the first frame.
+* WLED refuses a matrix side over 255, so 256x64 is past anything WLED
+  builds. Crazy Bees put every bee in column 0 there, and PS Galaxy's star
+  field overflowed a 32 bit product from 128 columns up at full speed; both
+  are fixed, and WLED's behaviour is unchanged at every size WLED builds.
+* Both examples compile on an ESP32-S3 with ESPHome 2026.11.1. The panel
+  size changes neither flash nor static RAM, because every buffer that grows
+  with it is allocated at boot. Those are about 245 KB at 16384 pixels, most
+  of it the canvas and frame buffer in PSRAM and the hub75 driver's 131 KB DMA
+  buffer in internal RAM; [docs/MEMORY.md](docs/MEMORY.md#panel-size-what-128x128-and-256x64-cost)
+  has them buffer by buffer.
+* The driver's second DMA buffer for `double_buffer: true` would be another
+  131 KB of internal RAM, which an ESP32-S3 does not have free with wifi up,
+  so both examples set `double_buffer: false`.
+* Render time per effect at both sizes, on the host, is in
+  [docs/EFFECT-COSTS.md](docs/EFFECT-COSTS.md). The median effect takes about
+  5 times as long as at 64x64 (half of them between 4.2 and 6 times at
+  128x128, 5.5 times at 256x64). Device frame rates at these sizes have not
+  been measured.
+
+| Build | Flash | Static RAM |
+|---|---:|---:|
+| `m1-hub75.yaml`, 128x64, for comparison | 865,751 B | 109,663 B |
+| `hub75-128x128.yaml` | 864,043 B | 109,599 B |
+| `hub75-256x64.yaml` | 864,039 B | 109,599 B |
 
 ## Performance
 

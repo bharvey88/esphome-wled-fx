@@ -175,6 +175,17 @@ CONF_Y = "y"
 CONF_BLEND = "blend"
 CONF_OPACITY = "opacity"
 CONF_MAX_BRIGHTNESS = "max_brightness"
+CONF_CUSTOM_PALETTES = "custom_palettes"
+CONF_COLORS = "colors"
+CONF_INDEX = "index"
+
+# The custom palettes' names, slot 0 to 3. Not WLED data: WLED leaves a custom
+# palette unnamed. The same four strings are CUSTOM_PALETTE_NAMES in
+# wf_palette_util.cpp, and slot k takes WLED's ID for custom palette k.
+CUSTOM_PALETTE_NAMES = ["Team", "Team 2", "Team 3", "Team 4"]
+CUSTOM_PALETTE_ID_BASE = 200
+# WLED reads at most 18 stops from a palette file.
+CUSTOM_PALETTE_MAX_COLORS = 18
 CONF_SKIP_LATE_FRAMES = "skip_late_frames"
 CONF_RENDER_LIMIT = "render_limit"
 CONF_RENDER_LIMIT_FRAMES = "render_limit_frames"
@@ -260,6 +271,7 @@ SetTextAction = wled_fx_ns.class_("SetTextAction", automation.Action)
 SetSliderAction = wled_fx_ns.class_("SetSliderAction", automation.Action)
 SetCheckAction = wled_fx_ns.class_("SetCheckAction", automation.Action)
 SetColorAction = wled_fx_ns.class_("SetColorAction", automation.Action)
+SetCustomPaletteAction = wled_fx_ns.class_("SetCustomPaletteAction", automation.Action)
 StartAction = wled_fx_ns.class_("StartAction", automation.Action)
 StopAction = wled_fx_ns.class_("StopAction", automation.Action)
 SetThrottleAction = wled_fx_ns.class_("SetThrottleAction", automation.Action)
@@ -430,9 +442,13 @@ def _known_effect(value):
 
 
 def _known_palette(value):
-    """A palette name that the C++ sources actually register."""
+    """A palette name that the C++ sources actually register.
+
+    The custom palettes' names pass too: code can set one at runtime, so
+    whether it is set by the time the name is used is not known here.
+    """
     value = cv.string(value)
-    names = palette_names()
+    names = palette_names() + CUSTOM_PALETTE_NAMES
     if any(value.casefold() == name.casefold() for name in names):
         return value
     raise cv.Invalid(
@@ -1021,6 +1037,42 @@ LVGL_LAYER_SCHEMA = cv.All(
 )
 
 
+def _rgb_color(value):
+    """One colour as 0xRRGGBB: an integer, or a string "#RRGGBB" or "RRGGBB"."""
+    if isinstance(value, int) and not isinstance(value, bool):
+        if 0 <= value <= 0xFFFFFF:
+            return value
+        raise cv.Invalid(f"{value:#x} is not a colour: give 0x000000 to 0xFFFFFF.")
+    text = cv.string_strict(value).strip()
+    digits = text[1:] if text.startswith("#") else text
+    if digits[:2].lower() == "0x":
+        digits = digits[2:]
+    if len(digits) != 6 or any(c not in "0123456789abcdefABCDEF" for c in digits):
+        raise cv.Invalid(
+            f'"{text}" is not a colour. Give six hex digits, for example "#0A2342".'
+        )
+    return int(digits, 16)
+
+
+_COLOR_LIST = cv.All(
+    cv.ensure_list(_rgb_color),
+    cv.Length(
+        min=2,
+        max=CUSTOM_PALETTE_MAX_COLORS,
+        msg=f"A gradient takes 2 to {CUSTOM_PALETTE_MAX_COLORS} colours.",
+    ),
+)
+
+# Up to four, listed as "Team" to "Team 4" in this order.
+CUSTOM_PALETTES_SCHEMA = cv.All(
+    cv.ensure_list(cv.Schema({cv.Required(CONF_COLORS): _COLOR_LIST})),
+    cv.Length(
+        max=len(CUSTOM_PALETTE_NAMES),
+        msg=f"There are {len(CUSTOM_PALETTE_NAMES)} custom palettes at most.",
+    ),
+)
+
+
 def _is_front_end(entry) -> bool:
     """True for an entry that becomes a component: a display or an LVGL layer."""
     return CONF_DISPLAY_ID in entry or CONF_LVGL in entry
@@ -1061,6 +1113,9 @@ _ENTRY_SCHEMA = cv.Schema(
         cv.Optional(CONF_CANVAS_MEMORY, default="auto"): cv.enum(
             MEMORY_POLICIES, lower=True
         ),
+        # Build-wide as well: one set of custom palettes, shared by every
+        # output, as on WLED. Allowed on a bare entry beside a light effect.
+        cv.Optional(CONF_CUSTOM_PALETTES): CUSTOM_PALETTES_SCHEMA,
         # A time period pins it, `never` leaves ESPHome's own value alone, and
         # `auto`, which is what leaving it out means, derives it from
         # update_interval.
@@ -1170,9 +1225,9 @@ def _validate_entry(config):
         CONF_ON_START,
         CONF_ON_STOP,
         *_PACING_KEYS,
-        # Neither CONF_OPTIMIZE nor CONF_CANVAS_MEMORY: both are one setting for
-        # the whole build, and a bare `wled_fx:` entry beside a light effect is
-        # exactly where somebody would put them.
+        # Not CONF_OPTIMIZE, CONF_CANVAS_MEMORY or CONF_CUSTOM_PALETTES: each is
+        # one setting for the whole build, and a bare `wled_fx:` entry beside a
+        # light effect is exactly where somebody would put them.
         *_CONTROL_KEYS,
     ):
         if key in config:
@@ -1435,6 +1490,12 @@ def _final_validate(config):
         if CONF_CANVAS_MEMORY in entry:
             CORE.data[_MEMORY_KEY] = entry[CONF_CANVAS_MEMORY]
             break
+
+    if sum(1 for entry in entries if CONF_CUSTOM_PALETTES in entry) > 1:
+        raise cv.Invalid(
+            f"Only one wled_fx entry can carry '{CONF_CUSTOM_PALETTES}'. There "
+            "is one set of four for the whole build, shared by every output."
+        )
 
     for index, entry in enumerate(config):
         if (audio_config := entry.get(CONF_AUDIO)) is not None:
@@ -1712,7 +1773,19 @@ async def apply_controls(var, config):
     if CONF_EFFECT in config:
         cg.add(var.set_effect_by_name(config[CONF_EFFECT]))
     if CONF_PALETTE in config:
-        cg.add(var.set_palette_by_name(config[CONF_PALETTE]))
+        name = config[CONF_PALETTE]
+        custom = [n.casefold() for n in CUSTOM_PALETTE_NAMES]
+        if name.casefold() in custom:
+            # By ID, which needs nothing set yet: the palettes may be set later
+            # in setup, or by code at boot. Until one is, the ID renders as
+            # Party, as WLED does with a missing palette file.
+            cg.add(
+                var.engine().set_palette(
+                    CUSTOM_PALETTE_ID_BASE - custom.index(name.casefold())
+                )
+            )
+        else:
+            cg.add(var.set_palette_by_name(name))
     if CONF_TEXT in config:
         cg.add(var.set_text_value(config[CONF_TEXT]))
     engine = var.engine()
@@ -1789,9 +1862,23 @@ def _loop_interval_ms(entry, frame_interval) -> int:
     return max(LOOP_INTERVAL_FLOOR_MS, period // LOOP_INTERVAL_AUTO_DIVISOR)
 
 
+def _custom_palettes_to_code(palettes):
+    for slot, palette in enumerate(palettes):
+        colors = ", ".join(f"0x{c:06X}u" for c in palette[CONF_COLORS])
+        cg.add(
+            cg.RawStatement(
+                f"{{ static const uint32_t colors[] = {{{colors}}}; "
+                f"esphome::wled_fx::set_custom_palette_colors({slot}, colors, "
+                f"{len(palette[CONF_COLORS])}); }}"
+            )
+        )
+
+
 async def to_code(config):
     _add_effect_selection()
     for entry in config:
+        if (palettes := entry.get(CONF_CUSTOM_PALETTES)) is not None:
+            _custom_palettes_to_code(palettes)
         if (audio_config := entry.get(CONF_AUDIO)) is not None:
             await audio_to_code(audio_config)
         if not _is_front_end(entry):
@@ -2050,6 +2137,37 @@ async def set_color_action_to_code(config, action_id, template_arg, args):
         (CONF_BLUE, var.set_blue),
     ):
         cg.add(setter(await cg.templatable(config[key], args, cg.int_)))
+    return var
+
+
+@automation.register_action(
+    "wled_fx.set_custom_palette",
+    SetCustomPaletteAction,
+    _PARENT_SCHEMA.extend(
+        {
+            cv.Optional(CONF_INDEX, default=0): cv.int_range(
+                min=0, max=len(CUSTOM_PALETTE_NAMES) - 1
+            ),
+            cv.Required(CONF_COLORS): cv.templatable(_COLOR_LIST),
+        }
+    ),
+    synchronous=True,
+)
+async def set_custom_palette_action_to_code(config, action_id, template_arg, args):
+    var = cg.new_Pvariable(action_id, template_arg, config[CONF_INDEX])
+    await cg.register_parented(var, config[CONF_ID])
+    colors = config[CONF_COLORS]
+    if cg.is_template(colors):
+        value = await cg.templatable(
+            colors, args, cg.std_vector.template(cg.uint32)
+        )
+    else:
+        value = cg.RawExpression(
+            "std::vector<uint32_t>{"
+            + ", ".join(f"0x{c:06X}u" for c in colors)
+            + "}"
+        )
+    cg.add(var.set_colors(value))
     return var
 
 

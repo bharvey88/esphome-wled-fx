@@ -10,6 +10,7 @@ const MAPPINGS = ["Pixels", "Bar", "Arc", "Corner", "Pinwheel"];
 
 const state = {
   effects: [],
+  teamCards: [],
   query: "",
   groups: new Set(),
   flags: new Set(),
@@ -116,6 +117,7 @@ function render() {
   inView.clear();
   el.grid.replaceChildren(...visible.map((e) => e.card));
   for (const effect of visible) observer.observe(effect.card);
+  for (const card of state.teamCards) observer.observe(card);
   el.empty.hidden = visible.length > 0;
   el.count.textContent =
     visible.length === state.effects.length
@@ -442,6 +444,31 @@ function setAnimate(on) {
     /* see above */
   }
   for (const card of el.grid.children) paint(card);
+  for (const card of state.teamCards) paint(card);
+}
+
+/* The same few effects on custom palette "Team". A card is the effect's own
+ * card with the team preview in it, and opens the same sheet. */
+function buildTeam(team) {
+  const swatches = document.getElementById("team-colors");
+  team.colors.forEach((hex, i) => {
+    if (i > 0) swatches.append(i === team.colors.length - 1 ? " to " : ", ");
+    const swatch = document.createElement("span");
+    swatch.className = "swatch";
+    swatch.style.setProperty("--swatch", "#" + hex);
+    swatch.textContent = "#" + hex;
+    swatches.append(swatch);
+  });
+  const grid = document.getElementById("team-grid");
+  for (const item of team.previews) {
+    const effect = state.effects.find((e) => e.name === item.name);
+    if (!effect) continue;
+    const card = buildCard({ ...effect, preview: { ...effect.preview, stem: item.stem } });
+    card.setAttribute("aria-label", effect.name + " on the team gradient");
+    state.teamCards.push(card);
+    grid.append(card);
+  }
+  document.getElementById("team").hidden = state.teamCards.length === 0;
 }
 
 /* Start up */
@@ -471,6 +498,7 @@ async function main() {
   const data = await response.json();
   state.effects = data.effects;
   for (const effect of state.effects) effect.card = buildCard(effect);
+  if (data.team) buildTeam(data.team);
 
   el.search.placeholder = "Search " + state.effects.length + " effects by name";
   buildChips();

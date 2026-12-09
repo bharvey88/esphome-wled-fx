@@ -568,6 +568,43 @@ void bench(int w, int h) {
   printf("%dx%d: plain %.1f us, dithered %.1f us a frame (%u)\n", w, h, best[0], best[1], sink & 1);
 }
 
+/* The Palette effect on the custom palette "Team" (0C2340 to FA4616), RGB565
+ * with the dither on and gamma 1.0. The output stage takes a canvas whatever
+ * palette drew it: every word is the reference converter's on the canvas
+ * pixel, the power reading is the canvas's channels summed by hand, and every
+ * pixel lies inside the box the two team colours span, so the gradient really
+ * is the one set here. */
+void test_team_palette(int w, int h) {
+  printf("The Palette effect on the custom palette Team, %dx%d, RGB565 dithered\n", w, h);
+  const uint32_t team[2] = {0x0C2340, 0xFA4616};
+  check(fx::set_custom_palette_colors(0, team, 2), "Team set to 0C2340, FA4616");
+  now_ms = 300000;
+  Rig *r = make_rig(w, h);
+  r->fx.set_effect_by_name("Palette");
+  r->fx.setup();
+  check(fx::set_palette(&r->fx, "Team"), "the display takes palette Team");
+  fx::set_dither(&r->fx, true);
+  r->frame();
+  const uint32_t *px = r->fx.engine().canvas().pixels();
+  bool same = r->panel.is_565 && r->panel.words.size() == static_cast<size_t>(w) * h;
+  bool inside = true;
+  uint64_t sum = 0;
+  for (int y = 0; y < h && same; y++)
+    for (int x = 0; x < w; x++) {
+      const uint32_t c = px[static_cast<size_t>(y) * w + x];
+      const unsigned cr = (c >> 16) & 0xFF, cg = (c >> 8) & 0xFF, cb = c & 0xFF;
+      sum += cr + cg + cb;
+      same = same && r->panel.words[static_cast<size_t>(y) * w + x] == ref_dither(cr, cg, cb, x, y);
+      inside = inside && cr >= 0x0C && cr <= 0xFA && cg >= 0x23 && cg <= 0x46 && cb >= 0x16 && cb <= 0x40;
+    }
+  check(inside, "every canvas pixel is inside the box 0C2340 and FA4616 span");
+  check(same, "every word is the reference converter's dither of the canvas pixel");
+  const double want = static_cast<double>(sum) / (765.0 * w * h);
+  check(near(fx::power(&r->fx), want), "power reads the canvas summed by hand, " + fmt(want) + " (read " +
+                                          fmt(fx::power(&r->fx)) + ")");
+  fx::clear_custom_palette(0);
+}
+
 }  // namespace
 
 int main(int argc, char **argv) {
@@ -598,6 +635,8 @@ int main(int argc, char **argv) {
   test_power_front_end(256, 64, false);
   test_power_cap(128, 64);
   test_power_cap(256, 64);
+  test_team_palette(128, 64);
+  test_team_palette(128, 128);
   printf("\n%d failure(s)\n", failures);
   return failures;
 }

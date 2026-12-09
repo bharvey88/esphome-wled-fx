@@ -331,6 +331,51 @@ void test_change_during_and_one_shot() {
         "and the state it puts back, the first effect, cuts back in too");
 }
 
+/* A crossfade on the custom palette "Team": the outgoing segment is a copy of
+ * the running one, palette ID included, so both sides draw from the gradient
+ * set here. The midpoint must be the two effects rendered alone on Team and
+ * averaged, and those frames must differ from the same effects on Default. */
+void test_team_palette() {
+  printf("a 1000 ms crossfade from %s to %s on the custom palette Team\n", FIRST, SECOND);
+  const uint32_t team[2] = {0x0C2340, 0xFA4616};
+  check(fx::set_custom_palette_colors(0, team, 2), "Team set to 0C2340, FA4616");
+  constexpr uint32_t SWITCH = 10;
+  Rig &r = make_rig(1000);
+  r.fx.set_effect_by_name(FIRST);
+  r.fx.setup();
+  check(fx::set_palette(&r.fx, "Team"), "the display takes palette Team");
+  for (uint32_t i = 0; i < SWITCH; i++)
+    r.tick();
+  const Settings before = settings_of(r.fx);
+  check(before.palette == fx::custom_palette_id(0), "the segment is on Team's ID, " +
+                                                        std::to_string(fx::custom_palette_id(0)));
+  const auto a = alone(before, FIRST, 0, SWITCH + 20);
+  check(panel_words(r.panel) == a[SWITCH - 1], "before the change the panel is " + std::string(FIRST) + " on Team");
+  Settings plain = before;
+  plain.palette = 0;
+  check(alone(plain, FIRST, 0, SWITCH)[SWITCH - 1] != a[SWITCH - 1], "which is not what it draws on Default");
+
+  check(fx::set_effect(&r.fx, SECOND), "set_effect() to the second");
+  check(settings_of(r.fx).palette == before.palette, "the new effect stays on Team");
+  const auto b = alone(settings_of(r.fx), SECOND, SWITCH, SWITCH + 20);
+  bool exact = false;
+  for (uint32_t i = 0; i <= 20; i++) {
+    r.tick();
+    if (i * STEP != 500)
+      continue;
+    const std::vector<uint32_t> got = panel_words(r.panel);
+    exact = true;
+    for (size_t p = 0; p < got.size(); p++) {
+      uint32_t want = 0;
+      for (int shift = 0; shift <= 16; shift += 8)
+        want |= ((((a[SWITCH + i][p] >> shift) & 0xFF) + ((b[i][p] >> shift) & 0xFF)) / 2) << shift;
+      exact = exact && got[p] == want;
+    }
+  }
+  check(exact, "the midpoint frame is the two Team frames rendered alone, averaged");
+  fx::clear_custom_palette(0);
+}
+
 void test_allocations() {
   printf("allocations\n");
   Rig &r = make_rig(200);
@@ -416,6 +461,7 @@ int main() {
   test_rgb565();
   test_default_cuts();
   test_change_during_and_one_shot();
+  test_team_palette();
   test_allocations();
   figures();
   printf("%d failure(s)\n", failures);

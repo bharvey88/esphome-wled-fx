@@ -146,10 +146,8 @@ std::string WledFxController::current_effect_name() const {
 }
 
 std::string WledFxController::current_palette_name() const {
-  const uint8_t id = const_cast<Engine &>(this->engine_).segment().palette;
-  if (id >= palette_count())
-    return "";
-  return PALETTE_NAMES[id];
+  const char *name = palette_name_by_id(const_cast<Engine &>(this->engine_).segment().palette);
+  return name == nullptr ? "" : name;
 }
 
 bool WledFxController::frame_due_(uint32_t now) {

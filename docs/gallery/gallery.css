@@ -274,6 +274,31 @@ main {
   columns: 250px;
   column-gap: 16px;
 }
+
+.team {
+  margin: 0 0 28px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--hairline);
+}
+.team-title {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+.team-note {
+  margin: 0 0 14px;
+  color: var(--ink-faint);
+  max-width: 70ch;
+}
+.swatch::before {
+  content: "";
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.3em;
+  vertical-align: -0.05em;
+  border-radius: 2px;
+  background: var(--swatch);
+}
 .grid:focus { outline: none; }
 
 .card {

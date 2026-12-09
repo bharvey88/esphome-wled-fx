@@ -12,7 +12,10 @@
 //               [--checks-on] [--custom1 N] [--custom2 N] [--custom3 N]
 //               [--speed N] [--intensity N] [--text STRING]
 //               [--single-pass] [--anim DIR] [--color1 RRGGBB] [--color2 ..] [--color3 ..]
-//               [--step-ms N]
+//               [--step-ms N] [--team RRGGBB,RRGGBB[,...]]
+//
+// --team builds custom palette "Team" from 2 to 18 colours and runs every
+// effect on it, which is how the gallery's team gradient previews are made.
 //
 // Every frame's heap allocations are counted (alloc_count.h), and an effect that
 // allocates on any frame after its first fails: the scratch block is sized on
@@ -37,8 +40,10 @@
 #include "../../components/wled_fx/wf_registry.h"
 #include "alloc_count.h"
 #include "png_writer.h"
+#include "preview_pacing.h"
 
 using namespace esphome::wled_fx;
+using namespace wfsim;
 
 namespace {
 
@@ -60,10 +65,6 @@ const Geometry GEOMETRIES[] = {
     {"31x17", 31, 17},
 };
 
-// The default run, in frames and in milliseconds of effect time per frame.
-constexpr int DEFAULT_FRAMES = 300;
-constexpr uint32_t DEFAULT_STEP_MS = 23;  // WLED's nominal frame period
-
 /* Frames captured into the contact sheet, given for the default 300 frame run
  * and scaled to whatever the run actually is, so an effect with a longer run
  * still gets its last tile near the end rather than six tiles from the opening
@@ -72,54 +73,11 @@ const int CAPTURE_FRAMES[] = {1, 30, 90, 150, 210, 299};
 constexpr int CAPTURE_COUNT = sizeof(CAPTURE_FRAMES) / sizeof(CAPTURE_FRAMES[0]);
 constexpr int TILE_GAP = 4;
 
-/* --anim writes raw RGB24 frames instead of a contact sheet, for the animated
- * gallery previews: 100 frames at 50 ms is five seconds of effect time played
- * back at 20 fps. The PACING table still applies, because its time acceleration
- * is the only way a slow effect shows anything: a longer frame period is scaled
- * by the same ratio it has in the default run, and an effect that needs a few
- * hundred frames to build its picture gets them as a warm-up that is rendered
- * and not written. The short warm-up every effect gets skips the opening frames,
- * where a lot of effects are still fading up from black. */
-constexpr int ANIM_FRAMES = 100;
-constexpr uint32_t ANIM_STEP_MS = 50;
-constexpr int ANIM_WARMUP = 20;
-
 int capture_frame(int index, int effect_frames) {
   if (effect_frames == DEFAULT_FRAMES)
     return CAPTURE_FRAMES[index];
   const long scaled = static_cast<long>(CAPTURE_FRAMES[index]) * effect_frames / DEFAULT_FRAMES;
   return static_cast<int>(std::min<long>(scaled, effect_frames - 1));
-}
-
-/* A few effects are paced against wall-clock time so slowly that 300 frames at
- * 23 ms, about seven seconds, never reaches anything visible. Rather than let
- * them fail the non-black check, or run them for the hundreds of thousands of
- * frames real time would need, the simulator hands those effects a longer frame
- * period. Nothing in the effect changes: it still only reads `seg.now`, so this
- * is time acceleration, not a special case that lets an effect off. */
-struct Pacing {
-  const char *effect;
-  int frames;
-  uint32_t step_ms;
-};
-
-const Pacing PACING[] = {
-    // Sunrise's default speed is a 60 minute sunrise, and its palette lookup stays
-    // black for the first quarter of it. 300 frames at 12 s covers an hour.
-    {"Sunrise", DEFAULT_FRAMES, 12000},
-    /* PS Galaxy spirals its particles out from the centre a little each frame, so
-     * for the first few hundred frames it is a bright blob and the arms are not
-     * there yet. This one needs real frames rather than a longer frame period,
-     * because the motion is per-frame and not clock driven. */
-    {"PS Galaxy", 1500, DEFAULT_STEP_MS},
-};
-
-Pacing pacing_for(const char *name) {
-  for (const Pacing &p : PACING) {
-    if (strcmp(p.effect, name) == 0)
-      return p;
-  }
-  return Pacing{name, DEFAULT_FRAMES, DEFAULT_STEP_MS};
 }
 
 /* One configuration of the six controls that are not speed, intensity or
@@ -379,6 +337,8 @@ int main(int argc, char **argv) {
   long colors[3] = {-1, -1, -1};
   // What the text effects render. The hardware test firmwares use this string.
   std::string text = "WLED FX";
+  // --team: the colours of custom palette 0, "Team". Empty leaves it unset.
+  std::vector<uint32_t> team;
 
   // --check<n> / --custom<n>, handled together because they differ only in range.
   const auto control_arg = [&](const std::string &arg, const char *prefix, int *slots, int hi, int *next) -> int {
@@ -456,7 +416,23 @@ int main(int argc, char **argv) {
       geometries.assign(1, Geometry{size_label.c_str(), static_cast<uint16_t>(w), static_cast<uint16_t>(h)});
     } else if (arg == "--anim" && i + 1 < argc)
       anim_dir = argv[++i];
-    else if (arg == "--step-ms" && i + 1 < argc)
+    else if (arg == "--team" && i + 1 < argc) {
+      // RRGGBB,RRGGBB,... evenly spread, as set_custom_palette_colors does.
+      for (const char *p = argv[++i]; *p != '\0';) {
+        char *end = nullptr;
+        team.push_back(static_cast<uint32_t>(strtoul(p, &end, 16)) & 0xFFFFFFu);
+        if (end == p) {
+          fprintf(stderr, "--team wants RRGGBB,RRGGBB[,...]\n");
+          return 2;
+        }
+        p = *end == ',' ? end + 1 : end;
+      }
+      if (!set_custom_palette_colors(0, team.data(), team.size())) {
+        fprintf(stderr, "--team wants 2 to %u colours\n", static_cast<unsigned>(CUSTOM_PALETTE_MAX_STOPS));
+        return 2;
+      }
+      palette = custom_palette_id(0);
+    } else if (arg == "--step-ms" && i + 1 < argc)
       step_ms_override = static_cast<uint32_t>(atoi(argv[++i]));
     else if (arg == "--no-images")
       images = false;

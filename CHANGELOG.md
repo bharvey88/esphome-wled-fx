@@ -53,6 +53,19 @@ effect looks, which follows upstream WLED.
   canvas is hidden, off its page or stopped. `api.h` level 3: `api::Layer`,
   `canvas()`, `set_opacity()`, `apply_z_order()`, and `set_max_brightness()`,
   which a display front end takes too. `examples/m1-hub75-lvgl-layer.yaml`.
+- Custom palettes: up to four gradients built from 2 to 18 colours, listed as
+  `Team` to `Team 4` with WLED's custom palette IDs 200 to 197, built once
+  when set exactly as WLED builds a palette file with the same stops.
+  `custom_palettes:` sets them from YAML, `wled_fx.set_custom_palette` at
+  runtime, and `api.h` level 3 adds `set_custom_palette()`,
+  `set_custom_palette_colors()`, `clear_custom_palette()` and
+  `custom_palette_id()`. A build that sets none lists the same 72 palettes.
+  The simulator takes `--team RRGGBB,RRGGBB`.
+- `wled_fx_render`, a static library with a C header
+  (`tools/sim/render/wled_fx_render.h`) that renders an effect on the host into
+  a buffer, RGB888 or RGB565, for another program to link; its frames are the
+  gallery's. `tools/compare_tags.py` lists the effects that draw differently
+  between two git refs.
 - Frame pacing, on the display front end, the light effect and the LVGL layer.
   `skip_late_frames: true` drops the deadlines a slow frame ran over instead
   of rendering the next frame straight after it. `render_limit` turns on a

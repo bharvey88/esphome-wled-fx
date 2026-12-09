@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 #include "esphome/core/automation.h"
 #include "esphome/core/log.h"
 #include "wled_fx.h"
@@ -100,6 +102,28 @@ template<typename... Ts> class SetColorAction : public Action<Ts...>, public Par
 
  protected:
   uint8_t slot_;
+};
+
+/* Builds custom palette `index` (0 is "Team") from the colours, spread evenly,
+ * and republishes so a palette select lists it. The colours are a list in the
+ * YAML or a lambda returning one; a lambda's list is checked here, since
+ * config validation never saw it. */
+template<typename... Ts> class SetCustomPaletteAction : public Action<Ts...>, public Parented<WledFxController> {
+ public:
+  explicit SetCustomPaletteAction(uint8_t index) : index_(index) {}
+  TEMPLATABLE_VALUE(std::vector<uint32_t>, colors)
+  void play(const Ts &...x) override {
+    const std::vector<uint32_t> colors = this->colors_.value(x...);
+    if (!set_custom_palette_colors(this->index_, colors.data(), colors.size())) {
+      ESP_LOGW(ACTION_TAG, "A custom palette takes 2 to %u colours, not %u", unsigned(CUSTOM_PALETTE_MAX_STOPS),
+               unsigned(colors.size()));
+      return;
+    }
+    this->parent_->notify_state_change();
+  }
+
+ protected:
+  uint8_t index_;
 };
 
 enum class ControlCheck : uint8_t {

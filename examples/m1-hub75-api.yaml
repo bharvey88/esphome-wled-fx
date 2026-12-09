@@ -4,7 +4,9 @@
 # as an argument is a pointer. The on_boot lambda is the shape of what the
 # Game Day Scoreboard firmware does: look an effect up by name, read the
 # palettes, load the colour slots, ask which slot the effect draws its
-# background with, let go of a pinned palette, and read the profiler.
+# background with, let go of a pinned palette, and read the profiler. It also
+# builds a custom palette from team colours, which the YAML and the "Team
+# colours" button do as well (README "Custom palettes").
 #
 # It also runs the effect as a page that comes and goes rather than all the
 # time: `autostart: false` keeps the loop parked from boot, the on_boot
@@ -38,6 +40,9 @@ esphome:
               wfx::set_color_slot(id(fx), k, 0x0030FF + k);
             const bool bg = wfx::effect_uses_background_slot(id(fx));
             wfx::reset_control(id(fx), wfx::Control::PALETTE);
+            const uint32_t team[] = {0x002244, 0x69BE28};
+            if (wfx::set_custom_palette_colors(1, team, 2))
+              ESP_LOGI("api", "%d %s", wfx::custom_palette_id(1), wfx::palette_name(wfx::custom_palette_id(1)));
             if (!wfx::running(id(fx)))
               wfx::start(id(fx));
             ESP_LOGI("api", "%d %s %u %u", bg, wfx::current_effect_name(id(fx)).c_str(),
@@ -112,6 +117,9 @@ wled_fx:
   # through WLED's own 1D to 2D mapping, and this build grows by 59 KB.
   effect: PS Fire
   text: "WLED FX"
+  # Palette "Team", built once at boot; the button below changes it.
+  custom_palettes:
+    - colors: ["#0C2340", "#FA4616"]
   # Effect changes fade over a second, both effects animating, instead of
   # cutting. Costs a second canvas, 32 KB of PSRAM at 128x64.
   transition: 1s
@@ -163,6 +171,16 @@ switch:
     name: Check 1
 
 button:
+  - platform: template
+    name: Team colours
+    on_press:
+      - wled_fx.set_custom_palette:
+          id: fx
+          index: 0
+          colors: ["#C8102E", "#FFB81C"]
+      - wled_fx.set_palette:
+          id: fx
+          palette: Team
   - platform: template
     name: Next effect
     on_press:

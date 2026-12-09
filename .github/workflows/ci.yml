@@ -92,6 +92,11 @@ jobs:
       - name: Stated C++ API, its Game Day fixture, and the promised names
         run: tools/sim/build/wled_fx_api_test
 
+      # "Team" to "Team 4": each gradient against values worked out by hand from
+      # WLED's builder, and nothing listed or renamed until one is set.
+      - name: Custom palettes match WLED's gradient for the same stops
+        run: tools/sim/build/wled_fx_palette_test
+
       # The display front end built for real against stub ESPHome headers:
       # start, frames, stop, start again draws the effect's frame 0, the main
       # loop interval is put back, and reset_control() and
@@ -125,15 +130,16 @@ jobs:
       # Crossfades through the display front end: the midpoint frame of a 1 s
       # crossfade against the two effects rendered alone and averaged, every
       # frame of the ramp, RGB565, the default cutting with no second canvas,
-      # a change during a crossfade, a one-shot cutting one, and nothing
-      # allocated across 60 crossfades. Prints the PSRAM a transition costs at
-      # 128x64, 128x128 and 256x64.
+      # a change during a crossfade, a one-shot cutting one, a crossfade on a
+      # custom palette, and nothing allocated across 60 crossfades. Prints the
+      # PSRAM a transition costs at 128x64, 128x128 and 256x64.
       - name: Crossfades, the midpoint frame and no allocation
         run: tools/sim/build/wled_fx_crossfade_test
 
       # The ordered dither into RGB565, against a Bayer matrix and a converter
       # written out again in the test, the share of lit pixels worked out by
-      # hand, and PS Fire's tail with and without it, at up to 256x64.
+      # hand, and PS Fire's tail with and without it, at up to 256x64. The power
+      # estimate and its cap, and the dither and power of a custom palette frame.
       - name: Output stage, the RGB565 dither
         run: tools/sim/build/wled_fx_output_test
 
@@ -144,6 +150,19 @@ jobs:
       # `wled_fx_bench --write tools/sim/golden.txt` and says so in its message.
       - name: Golden frames, no effect draws anything different
         run: tools/sim/build/wled_fx_bench --check tools/sim/golden.txt
+
+      # The render library (tools/sim/render/wled_fx_render.h) linked by another
+      # CMake project, a plain C program, and its frames against the
+      # simulator's --anim ones, which the gallery is made from: every effect,
+      # every byte, at the preview size, on a strip, on a team gradient, packed
+      # as RGB565, and at the two large panel sizes.
+      - name: Render library, linked from another project, draws the gallery's frames
+        run: |
+          cmake -S tools/sim/render/example -B build-render -G Ninja
+          cmake --build build-render
+          for args in "--size 64x32" "--size 64x1" "--size 64x32 --team 0C2340,FA4616" "--size 64x32 --rgb565" "--size 128x128" "--size 256x64"; do
+            python3 tools/sim/check_render_lib.py --sim tools/sim/build/wled_fx_sim --example build-render/render_example $args
+          done
 
       - name: Comparison metrics agree with synthetic patterns of known velocity
         run: |

@@ -11,6 +11,34 @@
    1
   ]
  },
+ "team": {
+  "colors": [
+   "0C2340",
+   "FA4616"
+  ],
+  "previews": [
+   {
+    "name": "Palette",
+    "stem": "team-palette"
+   },
+   {
+    "name": "Octopus",
+    "stem": "team-octopus"
+   },
+   {
+    "name": "Soap",
+    "stem": "team-soap"
+   },
+   {
+    "name": "Noise2D",
+    "stem": "team-noise2d"
+   },
+   {
+    "name": "Waving Cell",
+    "stem": "team-waving_cell"
+   }
+  ]
+ },
  "families": [
   "1D",
   "1D and 2D",

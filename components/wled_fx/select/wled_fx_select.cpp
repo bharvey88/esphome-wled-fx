@@ -75,13 +75,10 @@ void WledFxSelect::setup() {
       options.push_back(cursor);
       cursor += len + 1;
     }
+    this->traits.set_options(options);
   } else {
-    const size_t total = palette_count();
-    options.init(total);
-    for (size_t i = 0; i < total; i++)
-      options.push_back(PALETTE_NAMES[i]);
+    this->set_palette_options_();
   }
-  this->traits.set_options(options);
 
   if (this->restore_) {
     this->pref_ = this->make_entity_preference<uint8_t>();
@@ -98,7 +95,31 @@ void WledFxSelect::setup() {
   this->parent_->add_on_state_change_callback([this]() { this->publish_current_(); });
 }
 
+void WledFxSelect::set_palette_options_() {
+  const size_t fixed = palette_count();
+  size_t total = fixed;
+  for (uint8_t slot = 0; slot < CUSTOM_PALETTE_SLOTS; slot++)
+    total += custom_palette_is_set(slot) ? 1 : 0;
+  FixedVector<const char *> options;
+  options.init(total);
+  for (size_t i = 0; i < fixed; i++)
+    options.push_back(PALETTE_NAMES[i]);
+  for (uint8_t slot = 0; slot < CUSTOM_PALETTE_SLOTS; slot++) {
+    if (custom_palette_is_set(slot))
+      options.push_back(custom_palette_name(slot));
+  }
+  this->traits.set_options(options);
+  this->palette_generation_ = custom_palette_generation();
+}
+
 void WledFxSelect::publish_current_() {
+  /* A custom palette set or cleared since the list was built. Rebuilt here,
+   * on the next publish, rather than from a callback the palette code would
+   * have to hold. Home Assistant reads an entity's options when it connects,
+   * so one set after that shows up there on the next reconnect. */
+  if (this->type_ == WledFxSelectType::WLED_FX_SELECT_TYPE_PALETTE &&
+      this->palette_generation_ != custom_palette_generation())
+    this->set_palette_options_();
   if (this->type_ == WledFxSelectType::WLED_FX_SELECT_TYPE_EFFECT &&
       !this->in_scope_(this->parent_->engine().effect_index())) {
     /* Something outside this dropdown's scope is running, which on a panel

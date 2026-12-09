@@ -7,6 +7,7 @@
 #include "esphome/core/defines.h"
 #include "esphome/core/helpers.h"
 #include "wf_engine.h"
+#include "wf_output.h"
 
 #ifdef USE_DISPLAY
 #include "esphome/components/display/display.h"
@@ -20,6 +21,8 @@ namespace wled_fx {
  * against either one. */
 class WledFxController {
  public:
+  virtual ~WledFxController() = default;
+
   Engine &engine() { return this->engine_; }
 
   /* --- the shape of this output ----------------------------------------------
@@ -156,7 +159,8 @@ class WledFxController {
    * than render_limit on `frames` frames in a row is logged once, with its name
    * and time, and replaced by the first effect this output offers. One slow
    * frame, such as an effect allocating its particle system, never trips it.
-   * 0 ms is off. It cannot stop a single frame that never returns: that is the
+   * During a crossfade both effects render, so the count waits for the
+   * crossfade to end, and a trip cuts rather than fades. 0 ms is off. It cannot stop a single frame that never returns: that is the
    * task watchdog's job.
    *
    * skipped_frames() counts every frame deadline that passed without a frame
@@ -192,7 +196,53 @@ class WledFxController {
       callback();
   }
 
+  /* --- one-shot playback ------------------------------------------------------
+   *
+   * A few seconds of one effect, then back to what ran before: Engine::
+   * play_once() has the rules (what is saved, what a second call does, what an
+   * effect change in the middle does). This adds what a front end has to do
+   * around it:
+   *
+   * - The fade rides the master brightness: the frame goes out at
+   *   frame_brightness_(), so on a display the output table is rebuilt only on
+   *   the frames where the level moves.
+   * - `on_done(arg)` runs once when the one-shot ends, whatever ended it, after
+   *   the saved effect is back and the entities have republished. A one-shot
+   *   that a second play_once() replaced never ends, so its on_done never runs.
+   *   A plain function and a pointer, so starting one allocates nothing.
+   * - A display front end or LVGL layer that is stopped is started for it, and
+   *   stopped again when it ends. Stopping it ends the one-shot. A light effect
+   *   has to be the light's running effect: it is started and stopped by its
+   *   light, not here.
+   *
+   * False, and nothing changes, when this output does not offer the effect,
+   * or the front end cannot play it now (before setup, a light whose effect is
+   * not running). */
+  using OneShotDone = void (*)(void *arg);
+  bool play_once(const OneShotRequest &request, OneShotDone on_done = nullptr, void *arg = nullptr);
+  bool one_shot_active() const { return this->engine_.one_shot_active(); }
+  // Ends a playing one-shot now: the saved state comes back and on_done runs.
+  void end_one_shot();
+
  protected:
+  // True when this front end can play a one-shot now.
+  virtual bool one_shot_ready_() const { return true; }
+  // After the engine switched to a one-shot: a stopped display starts here.
+  virtual void one_shot_began_() {}
+  // After a one-shot ended and the saved state is back, before on_done runs.
+  virtual void one_shot_finished_() {}
+  /* Reports a one-shot that ended since the last call: republishes the
+   * entities, runs one_shot_finished_() and then on_done. True when it did.
+   * The front ends call it once a frame, and after anything that can end one. */
+  bool service_one_shot_();
+
+  // The brightness the frame goes out at: the master brightness times the fade.
+  uint8_t frame_brightness_() const {
+    const uint8_t level = this->engine_.one_shot_level();
+    if (level == 255)
+      return this->output_brightness_;
+    return static_cast<uint8_t>((static_cast<uint16_t>(this->output_brightness_) * (level + 1)) >> 8);
+  }
   // True when `now` has reached the next frame deadline, which it then advances.
   bool frame_due_(uint32_t now);
 
@@ -220,9 +270,9 @@ class WledFxController {
     this->engine_.set_frame_time(static_cast<uint16_t>(ms > 0xFFFF ? 0xFFFF : ms));
   }
 
-  // The master brightness applied to one channel. 255 is a no-op and is skipped.
-  uint8_t scale_output_(uint8_t value) const {
-    return static_cast<uint8_t>((static_cast<uint16_t>(value) * (this->output_brightness_ + 1)) >> 8);
+  // One channel at `brightness`. 255 is a no-op and is skipped by the callers.
+  static uint8_t scale_output_(uint8_t value, uint8_t brightness) {
+    return static_cast<uint8_t>((static_cast<uint16_t>(value) * (brightness + 1)) >> 8);
   }
 
   Engine engine_;
@@ -235,6 +285,8 @@ class WledFxController {
   bool output_enabled_{true};
   bool layout_2d_{false};
   bool include_1d_effects_{false};
+  OneShotDone one_shot_done_{nullptr};
+  void *one_shot_done_arg_{nullptr};
 
   ProfileStats profile_;
   uint32_t profile_effect_start_{0};
@@ -278,6 +330,12 @@ class WledFxDisplay : public Component, public WledFxController {
   }
   void set_gamma(float gamma) { this->gamma_ = gamma; }
   void set_output_format(OutputFormat format) { this->output_format_ = format; }
+  /* An ordered dither on the way into RGB565, so values below a five bit step
+   * light a share of the pixels instead of all going black. Only an RGB565
+   * output has anything to dither; codegen turns it on there by default. Can
+   * be flipped at any time; the next frame follows. */
+  void set_dither(bool dither) { this->dither_ = dither; }
+  bool dither() const { return this->dither_; }
   /* A cap on the finished frame, applied after the master brightness and
    * folded into the same table, so it costs nothing per pixel. 255 is no cap.
    * The LVGL layer's `max_brightness` comes through here: an effect under a
@@ -287,6 +345,34 @@ class WledFxDisplay : public Component, public WledFxController {
     this->output_lut_brightness_ = 256;  // rebuild on the next frame
   }
   uint8_t max_brightness() const { return this->max_brightness_; }
+
+  /* --- the frame's power ----------------------------------------------------
+   *
+   * Every frame's channels are summed while they are converted, after gamma,
+   * the master brightness and max_brightness, so the estimate is what the panel
+   * is driven with. power() is the last frame as it went out, as a share of
+   * full white: 0.0 is black, 1.0 every channel at 255. It does not see the
+   * display's own hardware brightness or what the board draws at idle. 0.0
+   * before the first frame, with the output off and while a layer is hidden;
+   * a stopped display front end keeps its last frame on the panel, and its
+   * reading with it. */
+  float power() const { return this->share_of_white_(this->power_sum_); }
+  /* The mean of power() over the frames since the last call, then starts a
+   * new window; power() itself when no frame went out in between. What the
+   * power sensor publishes, so a reading every few seconds covers all the
+   * frames in between rather than whichever one it happened to land on. */
+  float take_power_average();
+  // The same frame before max_power scaled it; equal to power() when it did not.
+  float power_demand() const { return this->share_of_white_(this->power_demand_sum_); }
+  /* A cap on power(), 0.0 to 1.0, where 1.0 (the default) is none. A frame over
+   * it is converted a second time with every channel scaled down by the
+   * brightness WLED's limiter would pick (power_cap_brightness() in
+   * wf_output.h), so it goes out within the cap in the same frame, not the
+   * next. Costs nothing on a frame under the cap. */
+  void set_max_power(float max_power) {
+    this->max_power_ = max_power < 0.0f ? 0.0f : (max_power > 1.0f ? 1.0f : max_power);
+  }
+  float max_power() const { return this->max_power_; }
 
   /* How often ESPHome should run its component phase while the effect runs, in
    * milliseconds, or 0 to leave it alone. See lower_loop_interval_() for what
@@ -352,12 +438,31 @@ class WledFxDisplay : public Component, public WledFxController {
   virtual bool output_visible_() { return true; }
   // Converts the rendered canvas through output_lut_ and hands it on.
   virtual void write_frame_();
+  /* Converts the canvas through `lut` into wherever this front end's frame
+   * goes and returns the sum of the channels it wrote (canvas_to_rgb565()). */
+  virtual uint32_t convert_frame_(const uint8_t *lut);
+  /* convert_frame_() through output_lut_, then once more scaled down when the
+   * frame is over max_power. Records both sums. */
+  void convert_capped_();
+  void clear_power_() {
+    this->power_sum_ = 0;
+    this->power_demand_sum_ = 0;
+  }
+  float share_of_white_(uint32_t sum) const {
+    const uint32_t full = full_white_sum(this->width_, this->height_);
+    return full == 0 ? 0.0f : static_cast<float>(sum) / static_cast<float>(full);
+  }
   // The master output going off (true) or coming back on (false).
   virtual void blank_output_(bool blank);
   // Runs in start(), after the loop is enabled and before the callbacks.
   virtual void on_started_() {}
   // Runs in stop(), after the loop is parked and before the callbacks.
   virtual void on_stopped_() {}
+
+  // A one-shot needs setup() to have run; a stopped front end is started for it.
+  bool one_shot_ready_() const override { return this->frame_ != nullptr; }
+  void one_shot_began_() override;
+  void one_shot_finished_() override;
 
   // Blits the frame buffer and flips the display's own buffer.
   void push_frame_();
@@ -414,6 +519,7 @@ class WledFxDisplay : public Component, public WledFxController {
   int width_{0};
   int height_{0};
   OutputFormat output_format_{OutputFormat::RGB888};
+  bool dither_{false};
   /* WLED's show() stage, on by default there and on by default here. See the
    * `gamma_correct` option in README.md: a display that applies a curve of its
    * own wants this at 1.0 instead, and the hub75 driver is exactly that case
@@ -426,6 +532,13 @@ class WledFxDisplay : public Component, public WledFxController {
   // The brightness output_lut_ was built for. 256 is "rebuild it".
   uint16_t output_lut_brightness_{256};
   uint8_t max_brightness_{255};
+  // The last frame's channel sum as it went out, and before the cap.
+  uint32_t power_sum_{0};
+  uint32_t power_demand_sum_{0};
+  float max_power_{1.0f};
+  // Sums of power_sum_ and frames since take_power_average() last ran.
+  uint64_t power_acc_{0};
+  uint32_t power_frames_{0};
   // True when the frame buffer landed in internal RAM. dump_config prints it.
   bool frame_internal_{false};
   // The main loop interval to ask for, or 0 for "leave it alone".
@@ -435,6 +548,8 @@ class WledFxDisplay : public Component, public WledFxController {
   std::vector<std::function<void(bool)>> running_callbacks_;
   bool autostart_{true};
   bool running_{false};
+  // True while running only because a one-shot started it; its end stops it.
+  bool started_for_one_shot_{false};
   // True once the all-black frame that the output being off asks for has been
   // pushed, so a blanked panel costs nothing per frame.
   bool blanked_{false};

@@ -268,6 +268,49 @@ void test_guard_trips(int w, int h) {
   check(r.fx.runaway_trips() == 1, "and the replacement never trips it");
 }
 
+/* The guard and skip_late_frames through a crossfade. A 500 ms crossfade from
+ * Fireworks, which costs nothing here, into the 80 ms probe. Both effects
+ * render on every crossfade frame, so those frames say nothing about the probe
+ * alone and the guard waits: it trips on the fifth probe frame after the
+ * crossfade is over, not on the fifth frame of it, and it cuts to Fireworks
+ * rather than fading the slow effect out. skip_late_frames paces the crossfade
+ * like any frame: each 80 ms frame drops three 23 ms deadlines (80 - 23 = 57
+ * ms past the next one, two more whole intervals), so the count is three per
+ * probe frame. */
+void test_guard_and_skip_through_a_crossfade(int w, int h) {
+  printf("render_limit and skip_late_frames through a 500 ms crossfade%s\n", at(w, h).c_str());
+  reset_world(80);
+  Rig &r = make_rig(w, h);
+  r.fx.engine().set_transition_ms(500);
+  check(r.fx.set_effect_by_name(FIRST_OFFERED), std::string(FIRST_OFFERED) + " is selectable");
+  r.fx.setup();
+  check(fx::can_transition(&r.fx), "setup() allocated the second canvas" + at(w, h));
+  r.fx.set_render_limit(60, 5);
+  r.fx.set_skip_late_frames(true);
+  r.tick();  // Fireworks' first frame, so there is something to fade from
+  check(r.fx.set_effect_by_name("Probe Cost") && fx::in_transition(&r.fx), "the probe crossfades in");
+  unsigned during = 0;
+  unsigned after = 0;
+  while (r.fx.runaway_trips() == 0 && static_cast<int32_t>(now_ms - (T0 + 3000)) < 0) {
+    const unsigned before = probe.calls;
+    r.tick();
+    if (probe.calls == before)
+      continue;
+    if (fx::in_transition(&r.fx))
+      during++;
+    else
+      after++;
+  }
+  check(during >= 5, "at least 5 frames over the limit inside the crossfade (" + std::to_string(during) + ")");
+  check(r.fx.runaway_trips() == 1 && after == 5,
+        "the guard tripped on the fifth probe frame after it, read " + std::to_string(after));
+  check(fx::current_effect_name(&r.fx) == FIRST_OFFERED && !fx::in_transition(&r.fx),
+        std::string("and cut to ") + FIRST_OFFERED + " without a crossfade");
+  check(fx::skipped_frames(&r.fx) == 3u * probe.calls, "three deadlines skipped per probe frame: " +
+                                                          std::to_string(fx::skipped_frames(&r.fx)) + " for " +
+                                                          std::to_string(probe.calls));
+}
+
 /* Over the limit on 4 frames, under on the fifth, then over on 4 more: never
  * 5 in a row, so the guard never trips. Then 59 ms frames, under a 60 ms limit,
  * for 40 frames: never over, never trips. */
@@ -344,6 +387,7 @@ int main() {
     test_skip_late_long(s[0], s[1]);
     test_guard_trips(s[0], s[1]);
     test_guard_needs_a_run(s[0], s[1]);
+    test_guard_and_skip_through_a_crossfade(s[0], s[1]);
     test_throttle(s[0], s[1]);
     test_no_alloc_while_pacing(s[0], s[1]);
   }

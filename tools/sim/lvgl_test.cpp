@@ -441,8 +441,123 @@ void test_refusals() {
 
 }  // namespace
 
+void test_one_shot() {
+  printf("a one-shot on a stopped layer, and on a hidden one\n");
+  reset_world();
+  World &w = keep<World>(64, 32);
+  Rig &r = keep<Rig>(33);
+  r.fx.set_page(&w.page);
+  r.fx.set_dimensions(16, 16);
+  r.fx.set_effect_by_name("DNA");
+  r.fx.set_color_slot(0, ORANGE);
+  r.fx.set_autostart(false);
+  r.fx.setup();
+  r.idle(100);
+  lv_obj_t *c = r.canvas();
+  check(!fx::running(&r.fx) && c->image_opa == LV_OPA_TRANSP, "parked from boot: transparent");
+
+  static int done = 0;
+  fx::OneShot shot = fx::one_shot("Solid", 500);
+  check(fx::play_once(&r.fx, shot, [](void *) { done++; }), "play_once on the stopped layer is accepted");
+  check(fx::running(&r.fx), "and starts it");
+  r.tick();
+  check(c->image_opa == LV_OPA_COVER && r.all(ORANGE_565, 16, 16),
+        "its first frame shows Solid in orange (RGB565 0xFC08, worked out at the top), fully opaque");
+  r.idle(600);
+  check(done == 1, "on_done once after 500 ms");
+  check(!fx::running(&r.fx) && c->image_opa == LV_OPA_TRANSP, "the layer is stopped and transparent again");
+  check(fx::current_effect_name(&r.fx) == "DNA", "with DNA back");
+
+  // Hidden, it draws nothing, but the one-shot keeps time and still ends.
+  fx::start(&r.fx);
+  r.idle(100);
+  lv_obj_add_flag(c, LV_OBJ_FLAG_HIDDEN);
+  const uint32_t inval = c->invalidations;
+  fx::play_once(&r.fx, fx::one_shot("Solid", 500), [](void *) { done++; });
+  r.idle(600);
+  check(c->invalidations == inval, "hidden: nothing drawn during it");
+  check(done == 2 && !fx::one_shot_active(&r.fx), "and it still ended on time");
+  check(fx::running(&r.fx) && fx::current_effect_name(&r.fx) == "DNA",
+        "the layer keeps running, as it was before, on DNA");
+  lv_obj_remove_flag(c, LV_OBJ_FLAG_HIDDEN);
+}
+
+/* A dim grey of 3 at gamma 1.0, into an 80x40 canvas on a 64x32 display. Plain
+ * truncation makes it black. With the dither, by hand: red and blue light
+ * where 3 + t/2 reaches 8, t in 10..15, 6 of 16; green where 3 + t/4 reaches
+ * 4, t in 4..15, 12 of 16. The 128 tiles of 64x32 give 768 and 1536. */
+void test_dither() {
+  printf("dither on a layer: a grey of 3 into an 80x40 canvas on a 64x32 display\n");
+  reset_world();
+  World &w = keep<World>(64, 32);
+  lv_obj_t *canvas = lv_canvas_create(w.screen);
+  lv_canvas_set_draw_buf(canvas, lv_draw_buf_create(80, 40, LV_COLOR_FORMAT_RGB565, LV_STRIDE_AUTO));
+  static lv_obj_t *slot = nullptr;
+  Rig &r = keep<Rig>(33);
+  r.fx.set_canvas_slot(&slot);
+  r.fx.set_effect_by_name("Solid");
+  r.fx.set_color_slot(0, 0x030303);
+  slot = canvas;
+  r.fx.setup();
+  r.tick();
+  check(r.all(0x0000, 64, 32), "dither off: every pixel black");
+  fx::set_dither(&r.fx, true);
+  r.idle(33);
+  int red = 0, green = 0, blue = 0;
+  bool ones = true;
+  for (int y = 0; y < 32; y++)
+    for (int x = 0; x < 64; x++) {
+      const uint16_t v = r.word(x, y);
+      red += (v >> 11) != 0;
+      green += ((v >> 5) & 0x3F) != 0;
+      blue += (v & 0x1F) != 0;
+      ones = ones && v >> 11 <= 1 && ((v >> 5) & 0x3F) <= 1 && (v & 0x1F) <= 1;
+    }
+  check(red == 768 && blue == 768 && green == 1536, "dither on: red and blue lit in 768, green in 1536 (read " +
+                                                        std::to_string(red) + ", " + std::to_string(blue) + ", " +
+                                                        std::to_string(green) + ")");
+  check(ones, "every lit channel at the lowest step");
+  bool rest = true;
+  for (int y = 0; y < 40; y++)
+    for (int x = 0; x < 80; x++)
+      if (x >= 64 || y >= 32)
+        rest = rest && r.word(x, y) == 0;
+  check(rest, "the part past the display is still left black");
+}
+
+/* White on a 64x32 layer, gamma 1.0: 765 a pixel, 1.0. With max_power 0.5 the
+ * limit is 765 * 2048 / 2 = 783360 and WLED's brightness 783360 * 255 /
+ * 1566720 + 1 = 128, so every channel goes out at 255 * 129 >> 8 = 128, the
+ * word (16 << 11) | (32 << 5) | 16 = 0x8410, and the reading is 384 / 765. */
+void test_power() {
+  printf("power and max_power on a layer: white on a 64x32 display\n");
+  reset_world();
+  World &w = keep<World>(64, 32);
+  lv_obj_t *canvas = lv_canvas_create(w.screen);
+  lv_canvas_set_draw_buf(canvas, lv_draw_buf_create(64, 32, LV_COLOR_FORMAT_RGB565, LV_STRIDE_AUTO));
+  static lv_obj_t *slot = nullptr;
+  Rig &r = keep<Rig>(33);
+  r.fx.set_canvas_slot(&slot);
+  r.fx.set_effect_by_name("Solid");
+  r.fx.set_color_slot(0, 0xFFFFFF);
+  slot = canvas;
+  r.fx.setup();
+  r.tick();
+  const float full = fx::power(&r.fx);
+  check(full > 0.999999f && full < 1.000001f, "white reads 1.0");
+  fx::set_max_power(&r.fx, 0.5f);
+  r.idle(33);
+  check(r.all(0x8410, 64, 32), "max_power 0.5: every word 0x8410, each channel at 128");
+  const float half = fx::power(&r.fx);
+  check(half > 384.0f / 765.0f - 1e-6f && half < 384.0f / 765.0f + 1e-6f, "and it reads 384 / 765");
+  fx::stop(&r.fx);
+  check(fx::power(&r.fx) == 0.0f, "stopped, the layer is hidden: 0.0");
+}
+
 int main() {
   test_page_layer_under();
+  test_dither();
+  test_power();
   test_frame_matches_engine();
   test_existing_canvas_over();
   test_hidden_and_inactive();
@@ -450,6 +565,7 @@ int main() {
   test_pacing_and_allocations();
   test_throttle();
   test_refusals();
+  test_one_shot();
   printf("%d failure(s)\n", failures);
   return failures;
 }

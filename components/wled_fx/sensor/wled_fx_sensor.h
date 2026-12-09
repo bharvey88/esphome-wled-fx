@@ -33,5 +33,16 @@ class WledFxSensor : public sensor::Sensor, public PollingComponent, public Pare
   WledFxSensorType type_;
 };
 
+#ifdef USE_DISPLAY
+/* The display's drive as a percentage of full white, the mean over the frames
+ * since the last reading (WledFxDisplay::take_power_average()). */
+class WledFxPowerSensor : public sensor::Sensor, public PollingComponent, public Parented<WledFxDisplay> {
+ public:
+  void update() override;
+  void dump_config() override;
+  float get_setup_priority() const override { return setup_priority::LATE; }
+};
+#endif
+
 }  // namespace wled_fx
 }  // namespace esphome

@@ -73,6 +73,8 @@ bool WledFxController::set_effect_by_name(const std::string &name) {
     return false;
   // The new effect's metadata just refilled every unpinned control.
   this->notify_state_change();
+  // And if a one-shot was playing, choosing this ended it.
+  this->service_one_shot_();
   return true;
 }
 
@@ -80,6 +82,39 @@ bool WledFxController::set_palette_by_name(const std::string &name) {
   if (!this->engine_.set_palette_by_name(name.c_str()))
     return false;
   this->notify_state_change();
+  return true;
+}
+
+bool WledFxController::play_once(const OneShotRequest &request, OneShotDone on_done, void *arg) {
+  if (!this->effect_offered(request.effect_index) || !this->one_shot_ready_())
+    return false;
+  // One that ended and has not been reported yet keeps its on_done.
+  this->service_one_shot_();
+  this->engine_.play_once(request);
+  this->one_shot_done_ = on_done;
+  this->one_shot_done_arg_ = arg;
+  this->one_shot_began_();
+  this->notify_state_change();
+  return true;
+}
+
+void WledFxController::end_one_shot() {
+  this->engine_.end_one_shot();
+  this->service_one_shot_();
+}
+
+bool WledFxController::service_one_shot_() {
+  if (!this->engine_.take_one_shot_ended())
+    return false;
+  // Taken first: on_done may well start the next one.
+  const OneShotDone done = this->one_shot_done_;
+  void *const arg = this->one_shot_done_arg_;
+  this->one_shot_done_ = nullptr;
+  this->one_shot_done_arg_ = nullptr;
+  this->notify_state_change();
+  this->one_shot_finished_();
+  if (done != nullptr)
+    done(arg);
   return true;
 }
 
@@ -96,6 +131,7 @@ void WledFxController::next_effect() {
       continue;
     this->engine_.set_effect_index(candidate);
     this->notify_state_change();
+    this->service_one_shot_();
     return;
   }
 }
@@ -171,6 +207,11 @@ void WledFxController::pace_frame_(uint32_t render_us, uint32_t frame_us, uint32
     this->render_over_index_ = index;
     this->render_over_count_ = 0;
   }
+  /* A crossfade renders the outgoing effect as well, so its frames say nothing
+   * about the incoming one alone. The run neither grows nor restarts until the
+   * crossfade is over. */
+  if (this->engine_.in_transition())
+    return;
   if (render_us <= this->render_limit_us_) {
     this->render_over_count_ = 0;
     return;
@@ -199,6 +240,8 @@ void WledFxController::pace_frame_(uint32_t render_us, uint32_t frame_us, uint32
   this->runaway_trips_++;
   this->render_over_count_ = 0;
   this->engine_.set_effect_index(first);
+  // A cut, not a crossfade: fading out would keep rendering the slow effect.
+  this->engine_.end_transition();
   this->notify_state_change();
 }
 
@@ -362,12 +405,30 @@ void WledFxDisplay::stop() {
   }
   if (!this->running_)
     return;
+  // A one-shot does not outlive the front end showing it.
+  this->engine_.end_one_shot();
+  this->started_for_one_shot_ = false;
   this->running_ = false;
   this->disable_loop();
   this->restore_loop_interval_();
   this->on_stopped_();
   for (auto &callback : this->running_callbacks_)
     callback(false);
+  this->service_one_shot_();
+}
+
+void WledFxDisplay::one_shot_began_() {
+  if (this->running_)
+    return;
+  this->start();
+  this->started_for_one_shot_ = this->running_;
+}
+
+void WledFxDisplay::one_shot_finished_() {
+  if (!this->started_for_one_shot_)
+    return;
+  this->started_for_one_shot_ = false;
+  this->stop();
 }
 
 void WledFxDisplay::lower_loop_interval_() {
@@ -393,7 +454,7 @@ void WledFxDisplay::restore_loop_interval_() {
 }
 
 void WledFxDisplay::rebuild_output_lut_() {
-  const uint8_t brightness = this->output_brightness();
+  const uint8_t brightness = this->frame_brightness_();
   build_output_lut(this->gamma_lut_, brightness, this->max_brightness_, this->output_lut_);
   this->output_lut_brightness_ = brightness;
 }
@@ -416,11 +477,20 @@ void WledFxDisplay::loop() {
   const uint32_t now = App.get_loop_component_start_time();
   if (!this->frame_due_(now))
     return;
-  // An LVGL layer that is hidden, or on a page not showing, renders nothing.
-  if (!this->output_visible_())
+  /* A one-shot keeps time whether or not this frame is drawn, so one under a
+   * hidden layer or a switched off output still ends when it should. Ending
+   * may stop a front end it started, and then there is nothing to draw. */
+  this->engine_.update_one_shot(now);
+  if (this->service_one_shot_() && !this->running_)
     return;
+  // An LVGL layer that is hidden, or on a page not showing, renders nothing.
+  if (!this->output_visible_()) {
+    this->clear_power_();
+    return;
+  }
 
   if (!this->output_enabled()) {
+    this->clear_power_();
     /* Blank once and then leave the panel alone. The engine is not run at all,
      * so an off panel costs nothing, and the effect picks up where the clock is
      * when it comes back, which is what WLED's power button does. */
@@ -445,7 +515,7 @@ void WledFxDisplay::loop() {
    * while taking a lookup instead of a lookup, a multiply and a shift. The
    * brightness only moves when somebody moves it, so the compare is the whole
    * per-frame cost of noticing. */
-  if (this->output_lut_brightness_ != this->output_brightness())
+  if (this->output_lut_brightness_ != this->frame_brightness_())
     this->rebuild_output_lut_();
 
   this->write_frame_();
@@ -454,33 +524,95 @@ void WledFxDisplay::loop() {
   this->pace_frame_(render_end - render_start, frame_end - render_start, millis());
 }
 
+namespace {
+
+/* The canvas into 24 bit pixels through the table, returning the sum of every
+ * channel out of it for the power estimate. Blend is a crossfade: each pixel
+ * mixed with the outgoing effect's first. A template, so the ordinary frame's
+ * loop is the one it always was. */
+template<bool Blend>
+uint32_t canvas_to_888(const uint32_t *in, const uint32_t *from, uint16_t mix, size_t pixels, uint8_t *out,
+                       const uint8_t *lut) {
+  uint32_t sum = 0;
+  for (size_t i = 0; i < pixels; i++) {
+    const uint32_t c = Blend ? crossfade_pixel(from[i], in[i], mix) : in[i];
+    const uint8_t r = lut[(c >> 16) & 0xFF];
+    const uint8_t g = lut[(c >> 8) & 0xFF];
+    const uint8_t b = lut[c & 0xFF];
+    sum += r + g + b;
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 11, 0)
+    // 2026.11.0 reads 24 bit pixels as B, G, R in memory; see push_frame_().
+    *out++ = b;
+    *out++ = g;
+    *out++ = r;
+#else
+    *out++ = r;
+    *out++ = g;
+    *out++ = b;
+#endif
+  }
+  return sum;
+}
+
+}  // namespace
+
 void WledFxDisplay::write_frame_() {
+  this->convert_capped_();
+  this->push_frame_();
+}
+
+uint32_t WledFxDisplay::convert_frame_(const uint8_t *lut) {
   const Canvas &canvas = this->engine_.canvas();
   const size_t pixels = canvas.size();
   const uint32_t *in = canvas.pixels();
-  const uint8_t *const lut = this->output_lut_;
+  // During a crossfade the outgoing effect's frame is blended in on the way.
+  const uint32_t *from = this->engine_.in_transition() ? this->engine_.transition_from().pixels() : nullptr;
+  const uint16_t mix = this->engine_.transition_mix();
   if (this->output_format_ == OutputFormat::RGB565) {
     // Native uint16_t words, so the bytes land little-endian on every ESP32.
-    canvas_to_rgb565(in, this->width_, this->height_, reinterpret_cast<uint16_t *>(this->frame_),
-                     static_cast<size_t>(this->width_), lut);
-  } else {
-    uint8_t *out = this->frame_;
-    for (size_t i = 0; i < pixels; i++) {
-      const uint32_t c = in[i];
-#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 11, 0)
-      // 2026.11.0 reads 24 bit pixels as B, G, R in memory; see push_frame_().
-      *out++ = lut[c & 0xFF];
-      *out++ = lut[(c >> 8) & 0xFF];
-      *out++ = lut[(c >> 16) & 0xFF];
-#else
-      *out++ = lut[(c >> 16) & 0xFF];
-      *out++ = lut[(c >> 8) & 0xFF];
-      *out++ = lut[c & 0xFF];
-#endif
-    }
+    return canvas_to_rgb565(in, from, mix, this->width_, this->height_, reinterpret_cast<uint16_t *>(this->frame_),
+                            static_cast<size_t>(this->width_), lut, this->dither_);
   }
+  if (from != nullptr)
+    return canvas_to_888<true>(in, from, mix, pixels, this->frame_, lut);
+  return canvas_to_888<false>(in, nullptr, 0, pixels, this->frame_, lut);
+}
 
-  this->push_frame_();
+void WledFxDisplay::convert_capped_() {
+  const uint32_t demand = this->convert_frame_(this->output_lut_);
+  this->power_demand_sum_ = demand;
+  this->power_sum_ = demand;
+  this->power_frames_++;
+  if (this->max_power_ >= 1.0f) {
+    this->power_acc_ += demand;
+    return;
+  }
+  const uint32_t limit =
+      static_cast<uint32_t>(this->max_power_ * static_cast<float>(full_white_sum(this->width_, this->height_)));
+  const uint8_t bri = power_cap_brightness(demand, limit);
+  if (bri == 255) {
+    this->power_acc_ += demand;
+    return;
+  }
+  /* Over the cap: the same canvas again through the output table scaled by
+   * the brightness the limiter picked, the way max_brightness scales it. A
+   * table on the stack rather than a second member, since only a frame over
+   * the cap ever needs it. */
+  uint8_t capped[256];
+  for (int i = 0; i < 256; i++)
+    capped[i] = scale_channel(this->output_lut_[i], bri);
+  this->power_sum_ = this->convert_frame_(capped);
+  this->power_acc_ += this->power_sum_;
+}
+
+float WledFxDisplay::take_power_average() {
+  if (this->power_frames_ == 0)
+    return this->power();
+  const uint64_t full = static_cast<uint64_t>(full_white_sum(this->width_, this->height_)) * this->power_frames_;
+  const float average = full == 0 ? 0.0f : static_cast<float>(static_cast<double>(this->power_acc_) / full);
+  this->power_acc_ = 0;
+  this->power_frames_ = 0;
+  return average;
 }
 
 void WledFxDisplay::push_frame_() {
@@ -544,7 +676,7 @@ void WledFxDisplay::dump_config() {
                 "  Canvas: %dx%d\n"
                 "  Frame interval: %" PRIu32 " ms\n"
                 "  Output gamma: %.2f\n"
-                "  Output format: %s\n"
+                "  Output format: %s%s\n"
                 "  Main loop interval while running: %" PRIu32 " ms (0 leaves it alone)\n"
                 "  Autostart: %s\n"
                 "  Optimised for: %s\n"
@@ -555,7 +687,9 @@ void WledFxDisplay::dump_config() {
                 "  Effect: %s\n"
                 "  Palette: %s",
                 this->width_, this->height_, this->frame_interval(), this->gamma_,
-                this->output_format_ == OutputFormat::RGB565 ? "RGB565" : "RGB888", this->loop_interval_,
+                this->output_format_ == OutputFormat::RGB565 ? "RGB565" : "RGB888",
+                this->output_format_ == OutputFormat::RGB565 ? (this->dither_ ? ", dithered" : ", not dithered") : "",
+                this->loop_interval_,
                 this->autostart_ ? "yes" : "no",
 #ifdef WLED_FX_OPTIMIZE_SPEED
                 "speed",

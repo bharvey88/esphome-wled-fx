@@ -44,7 +44,8 @@
 // 2: start(), stop() and running() on a display front end, reset_control()
 //    and effect_uses_background_slot().
 // 3: the LVGL layer: Layer, canvas(), set_opacity(), set_max_brightness()
-//    and apply_z_order().
+//    and apply_z_order(). Custom palettes: set_custom_palette(),
+//    set_custom_palette_colors(), clear_custom_palette(), custom_palette_id().
 #define WLED_FX_API_LEVEL 3
 
 namespace esphome {
@@ -123,19 +124,70 @@ inline bool set_effect_index(Controller *c, size_t index) {
 
 /* --- palettes ---------------------------------------------------------------- */
 
-// 72 in this release. IDs run from 0 in WLED's order, which is promised.
+// The fixed palettes: 72 in this release, custom ones not counted. IDs run
+// from 0 in WLED's order, which is promised.
 inline size_t palette_count() { return wled_fx::palette_count(); }
 
-// The palette's name, or "" for an ID past the end.
-inline const char *palette_name(size_t id) { return id < wled_fx::palette_count() ? PALETTE_NAMES[id] : ""; }
+// The palette's name, a custom one's while it is set, or "" for an ID that is
+// not a palette.
+inline const char *palette_name(size_t id) {
+  const char *name = id < 256 ? palette_name_by_id(static_cast<uint8_t>(id)) : nullptr;
+  return name == nullptr ? "" : name;
+}
 
-// The palette's ID, or -1 for a name that is not one.
+// The palette's ID, or -1 for a name that is not one (or a custom palette's
+// name while it is not set).
 inline int palette_index(const char *name) { return palette_id_by_name(name); }
 
 // Pins the palette (see Controls below) and republishes. False for an unknown name.
 inline bool set_palette(Controller *c, const std::string &name) { return c->set_palette_by_name(name); }
 
 inline std::string current_palette_name(const Controller *c) { return c->current_palette_name(); }
+
+/* --- custom palettes (level 3) -----------------------------------------------
+ *
+ * Up to four gradients built from code, WLED's custom palettes without the
+ * files: index 0 to 3 is listed as "Team", "Team 2", "Team 3", "Team 4" and
+ * takes WLED's ID for that custom palette, 200 - index. One set for the whole
+ * build, shared by every output. An index that was never set is not a palette
+ * at all: its name does not resolve, set_palette() refuses it and no select
+ * lists it, so a build that never sets one lists the same 72 as before.
+ *
+ * Setting one builds its 16 entries then and there, exactly as WLED builds a
+ * palette file with the same stops; a frame only copies them. Setting the
+ * index again rebuilds it, and an output already on it shows the new colours
+ * from its next frame. A palette select reads its list again at the next
+ * republish (set_palette() or notify_state_change() does one); Home Assistant
+ * learns a new option on its next connection, so set them at boot when the
+ * dropdown there should list them. */
+
+using PaletteStop = wled_fx::PaletteStop;
+
+/* From 2 to 18 stops, each a position 0 to 255 and a colour, read in order as
+ * WLED reads a palette file: the first stop's colour starts the gradient
+ * wherever it sits, and a last stop below 255 runs on to white at 255. False,
+ * and nothing changes, for an index past 3 or a count outside 2 to 18. */
+inline bool set_custom_palette(size_t index, const PaletteStop *stops, size_t count) {
+  return index < CUSTOM_PALETTE_SLOTS && wled_fx::set_custom_palette(static_cast<uint8_t>(index), stops, count);
+}
+
+// The same from 2 to 18 colours, 0xRRGGBB, spread evenly from 0 to 255.
+inline bool set_custom_palette_colors(size_t index, const uint32_t *colors, size_t count) {
+  return index < CUSTOM_PALETTE_SLOTS && wled_fx::set_custom_palette_colors(static_cast<uint8_t>(index), colors, count);
+}
+
+// Takes it off the list. An output still on it falls back to Party, as on WLED.
+inline void clear_custom_palette(size_t index) {
+  if (index < CUSTOM_PALETTE_SLOTS)
+    wled_fx::clear_custom_palette(static_cast<uint8_t>(index));
+}
+
+// Its palette ID while it is set, for set_control(c, Control::PALETTE, id), or -1.
+inline int custom_palette_id(size_t index) {
+  return index < CUSTOM_PALETTE_SLOTS && custom_palette_is_set(static_cast<uint8_t>(index))
+             ? wled_fx::custom_palette_id(static_cast<uint8_t>(index))
+             : -1;
+}
 
 /* --- controls ---------------------------------------------------------------- *
  *

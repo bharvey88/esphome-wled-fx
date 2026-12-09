@@ -58,8 +58,93 @@ int palette_id_by_name(const char *name) {
     if (name_equals_ci(PALETTE_NAMES[i], name))
       return static_cast<int>(i);
   }
+  for (uint8_t slot = 0; slot < CUSTOM_PALETTE_SLOTS; slot++) {
+    if (custom_palette_is_set(slot) && name_equals_ci(custom_palette_name(slot), name))
+      return custom_palette_id(slot);
+  }
   return -1;
 }
+
+namespace {
+
+const char *const CUSTOM_PALETTE_NAMES[CUSTOM_PALETTE_SLOTS] = {"Team", "Team 2", "Team 3", "Team 4"};
+
+// 4 x 48 bytes, built when a slot is set and only read after that.
+CRGBPalette16 custom_palettes[CUSTOM_PALETTE_SLOTS];
+uint8_t custom_set_mask = 0;
+uint8_t custom_generation = 0;
+
+// The slot an ID names when that slot is set, or -1.
+int custom_slot_for_id(uint8_t id) {
+  if (id > CUSTOM_PALETTE_ID_BASE || id <= CUSTOM_PALETTE_ID_BASE - CUSTOM_PALETTE_SLOTS)
+    return -1;
+  const uint8_t slot = CUSTOM_PALETTE_ID_BASE - id;
+  return custom_palette_is_set(slot) ? slot : -1;
+}
+
+}  // namespace
+
+const char *palette_name_by_id(uint8_t id) {
+  if (id < palette_count())
+    return PALETTE_NAMES[id];
+  const int slot = custom_slot_for_id(id);
+  return slot < 0 ? nullptr : CUSTOM_PALETTE_NAMES[slot];
+}
+
+bool set_custom_palette(uint8_t slot, const PaletteStop *stops, size_t count) {
+  if (slot >= CUSTOM_PALETTE_SLOTS || stops == nullptr || count < 2 || count > CUSTOM_PALETTE_MAX_STOPS)
+    return false;
+  /* WLED colors.cpp:262, loadCustomPalettes(): the stops go into a buffer
+   * filled with 255 first, so the entry after the last stop reads as position
+   * 255, white, and ends the gradient there. WLED's buffer is exactly 18
+   * entries, so 18 stops with none at 255 would run its reader off the end;
+   * one spare entry here always holds that terminator. Words rather than
+   * bytes, because the builder reads each entry as one 32 bit word. */
+  TRGBGradientPaletteEntryUnion buffer[CUSTOM_PALETTE_MAX_STOPS + 1];
+  memset(buffer, 255, sizeof(buffer));
+  for (size_t i = 0; i < count; i++) {
+    buffer[i].index = stops[i].position;
+    buffer[i].r = stops[i].r;
+    buffer[i].g = stops[i].g;
+    buffer[i].b = stops[i].b;
+  }
+  // FastLED's loadDynamicGradientPalette() and the operator= the cpt-city
+  // palettes use are the same code; this port has the one.
+  custom_palettes[slot] = reinterpret_cast<const uint8_t *>(buffer);
+  custom_set_mask |= static_cast<uint8_t>(1u << slot);
+  custom_generation++;
+  return true;
+}
+
+bool set_custom_palette_colors(uint8_t slot, const uint32_t *colors, size_t count) {
+  if (colors == nullptr || count < 2 || count > CUSTOM_PALETTE_MAX_STOPS)
+    return false;
+  PaletteStop stops[CUSTOM_PALETTE_MAX_STOPS];
+  for (size_t i = 0; i < count; i++) {
+    stops[i].position = static_cast<uint8_t>(i * 255 / (count - 1));
+    stops[i].r = static_cast<uint8_t>(colors[i] >> 16);
+    stops[i].g = static_cast<uint8_t>(colors[i] >> 8);
+    stops[i].b = static_cast<uint8_t>(colors[i]);
+  }
+  return set_custom_palette(slot, stops, count);
+}
+
+void clear_custom_palette(uint8_t slot) {
+  if (slot >= CUSTOM_PALETTE_SLOTS || !custom_palette_is_set(slot))
+    return;
+  custom_set_mask &= static_cast<uint8_t>(~(1u << slot));
+  custom_generation++;
+}
+
+bool custom_palette_is_set(uint8_t slot) { return slot < CUSTOM_PALETTE_SLOTS && (custom_set_mask >> slot) & 1u; }
+
+const char *custom_palette_name(uint8_t slot) { return slot < CUSTOM_PALETTE_SLOTS ? CUSTOM_PALETTE_NAMES[slot] : ""; }
+
+const CRGBPalette16 *custom_palette(uint8_t slot) {
+  return custom_palette_is_set(slot) ? &custom_palettes[slot] : nullptr;
+}
+
+uint8_t custom_palette_generation() { return custom_generation; }
 
 CRGBPalette16 generate_random_palette() {
   return CRGBPalette16(CHSV(hw_random8(), hw_random8(160, 255), hw_random8(128, 255)),
@@ -157,8 +242,16 @@ void load_palette(CRGBPalette16 &target, uint8_t pal, const uint32_t colors[3], 
   if (pal == 0)
     pal = default_palette;
   const size_t fixed_count = DYNAMIC_PALETTE_COUNT + FASTLED_PALETTE_COUNT + GRADIENT_PALETTE_COUNT;
-  if (pal >= fixed_count)
+  if (pal >= fixed_count) {
+    // A custom palette that is set; anything else past the fixed ones is Party,
+    // as on WLED (FX_fcn.cpp:237).
+    const int slot = custom_slot_for_id(pal);
+    if (slot >= 0) {
+      target = custom_palettes[slot];
+      return;
+    }
     pal = 0;
+  }
   switch (pal) {
     case 0:
       target = *FASTLED_PALETTES[0];  // Party, WLED's fallback default

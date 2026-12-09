@@ -184,6 +184,25 @@ if(WLED_FX_SANITIZE)
     target_link_options(wled_fx_api_test PRIVATE -fsanitize=address,undefined)
 endif()
 
+# Custom palettes, "Team" to "Team 4": the gradient WLED would build from the
+# same stops, worked out by hand in the test, and the names, IDs and fallback
+# that keep a build which never sets one on today's 72. Built like the API test
+# above, for the real WledFxController.
+add_executable(wled_fx_palette_test
+    custom_palette_test.cpp
+    ${ENGINE_DIR}/wled_fx.cpp
+    ${CMAKE_CURRENT_BINARY_DIR}/groups_generated.cpp
+    ${ENGINE_SOURCES}
+)
+target_compile_definitions(wled_fx_palette_test PRIVATE WLED_FX_HOST_BUILD WLED_FX_ALL_EFFECTS)
+target_include_directories(wled_fx_palette_test PRIVATE ${ENGINE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/esphome_stub)
+target_compile_options(wled_fx_palette_test PRIVATE -Wall -Wextra -Wno-unused-parameter)
+
+if(WLED_FX_SANITIZE)
+    target_compile_options(wled_fx_palette_test PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer -g)
+    target_link_options(wled_fx_palette_test PRIVATE -fsanitize=address,undefined)
+endif()
+
 # The display front end's lifecycle (start, stop, autostart, on_start and
 # on_stop, the main loop interval while running) and reset_control(). Unlike
 # the target above this defines USE_DISPLAY, so wled_fx.cpp builds the real

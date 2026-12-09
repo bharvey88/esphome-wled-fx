@@ -12,7 +12,10 @@
 //               [--checks-on] [--custom1 N] [--custom2 N] [--custom3 N]
 //               [--speed N] [--intensity N] [--text STRING]
 //               [--single-pass] [--anim DIR] [--color1 RRGGBB] [--color2 ..] [--color3 ..]
-//               [--step-ms N]
+//               [--step-ms N] [--team RRGGBB,RRGGBB[,...]]
+//
+// --team builds custom palette "Team" from 2 to 18 colours and runs every
+// effect on it, which is how the gallery's team gradient previews are made.
 //
 // Every frame's heap allocations are counted (alloc_count.h), and an effect that
 // allocates on any frame after its first fails: the scratch block is sized on
@@ -379,6 +382,8 @@ int main(int argc, char **argv) {
   long colors[3] = {-1, -1, -1};
   // What the text effects render. The hardware test firmwares use this string.
   std::string text = "WLED FX";
+  // --team: the colours of custom palette 0, "Team". Empty leaves it unset.
+  std::vector<uint32_t> team;
 
   // --check<n> / --custom<n>, handled together because they differ only in range.
   const auto control_arg = [&](const std::string &arg, const char *prefix, int *slots, int hi, int *next) -> int {
@@ -456,7 +461,23 @@ int main(int argc, char **argv) {
       geometries.assign(1, Geometry{size_label.c_str(), static_cast<uint16_t>(w), static_cast<uint16_t>(h)});
     } else if (arg == "--anim" && i + 1 < argc)
       anim_dir = argv[++i];
-    else if (arg == "--step-ms" && i + 1 < argc)
+    else if (arg == "--team" && i + 1 < argc) {
+      // RRGGBB,RRGGBB,... evenly spread, as set_custom_palette_colors does.
+      for (const char *p = argv[++i]; *p != '\0';) {
+        char *end = nullptr;
+        team.push_back(static_cast<uint32_t>(strtoul(p, &end, 16)) & 0xFFFFFFu);
+        if (end == p) {
+          fprintf(stderr, "--team wants RRGGBB,RRGGBB[,...]\n");
+          return 2;
+        }
+        p = *end == ',' ? end + 1 : end;
+      }
+      if (!set_custom_palette_colors(0, team.data(), team.size())) {
+        fprintf(stderr, "--team wants 2 to %u colours\n", static_cast<unsigned>(CUSTOM_PALETTE_MAX_STOPS));
+        return 2;
+      }
+      palette = custom_palette_id(0);
+    } else if (arg == "--step-ms" && i + 1 < argc)
       step_ms_override = static_cast<uint32_t>(atoi(argv[++i]));
     else if (arg == "--no-images")
       images = false;

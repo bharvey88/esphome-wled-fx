@@ -71,6 +71,15 @@ PALETTE_OVERRIDE: dict[str, int] = {
     "Blobs": 13,       # Sunset, so the blobs are not all the same amber.
 }
 
+# The team gradient strip: five panel effects that draw from the palette, run
+# on custom palette "Team" built from these colours (navy to orange, a two
+# colour team), so the page shows what set_custom_palette() does to an effect
+# against its own default preview. Picked from effects that take their colours
+# from the palette rather than from the colour slots.
+TEAM_COLORS = ["0C2340", "FA4616"]
+TEAM_EFFECTS = ["Palette", "Octopus", "Soap", "Noise2D", "Waving Cell"]
+TEAM_PREFIX = "team-"
+
 # Which chip an effect's registry group belongs to. The groups themselves are
 # translation units, so the batch letters mean nothing to somebody picking an
 # effect.
@@ -249,21 +258,29 @@ def list_effects(binary: Path) -> list[dict]:
     return entries
 
 
-def render_one(binary: Path, entry: dict, raw_dir: Path) -> dict:
-    """Render one effect's frames and encode them. Returns the preview record."""
+def render_one(binary: Path, entry: dict, raw_dir: Path, team: bool = False) -> dict:
+    """Render one effect's frames and encode them. Returns the preview record.
+
+    With `team` the effect runs on custom palette "Team" built from TEAM_COLORS,
+    and the files get TEAM_PREFIX on their names.
+    """
     width, height = PANEL if entry["flags"]["d2"] else STRIP
+    raw_dir = raw_dir / "team" if team else raw_dir
+    raw_dir.mkdir(exist_ok=True)
     command = [str(binary), "--effect", entry["name"], "--size", f"{width}x{height}",
                "--anim", str(raw_dir)]
-    palette = PALETTE_OVERRIDE.get(entry["name"])
+    palette = None if team else PALETTE_OVERRIDE.get(entry["name"])
     if palette is not None:
         command += ["--palette", str(palette)]
+    if team:
+        command += ["--team", ",".join(TEAM_COLORS)]
     proc = subprocess.run(command, capture_output=True, text=True)
     manifest = [l for l in proc.stdout.splitlines() if l.startswith("anim\t")]
     if not manifest:
         raise RuntimeError(f"{entry['name']}: no frames written\n{proc.stdout}\n{proc.stderr}")
     _, raw_path, _, _, frames, _ = manifest[0].split("\t")
     raw = Path(raw_path)
-    stem = raw.stem
+    stem = (TEAM_PREFIX if team else "") + raw.stem
     animated = PREVIEW_DIR / f"{stem}.webp"
     still = PREVIEW_DIR / f"{stem}.still.webp"
 
@@ -344,10 +361,18 @@ def main() -> int:
         missing = set(args.only) - {e["name"] for e in selected}
         raise SystemExit(f"not registered: {', '.join(sorted(missing))}")
 
+    by_name = {e["name"]: e for e in effects}
+    missing_team = [name for name in TEAM_EFFECTS if name not in by_name]
+    if missing_team:
+        raise SystemExit(f"team gradient effects not registered: {', '.join(missing_team)}")
+    team_selected = [by_name[n] for n in TEAM_EFFECTS if not args.only or n in args.only]
+
     raw_dir = Path(tempfile.mkdtemp(prefix="wled-fx-gallery-"))
     failures = []
     try:
         with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
+            team_futures = {pool.submit(render_one, binary, e, raw_dir, True): e
+                            for e in team_selected}
             futures = {pool.submit(render_one, binary, e, raw_dir): e for e in selected}
             done = 0
             for future in concurrent.futures.as_completed(futures):
@@ -359,6 +384,13 @@ def main() -> int:
                     failures.append(f"{entry['name']}: {error}")
                     continue
                 print(f"  [{done:3d}/{len(selected)}] {entry['name']}", flush=True)
+            for future, entry in team_futures.items():
+                try:
+                    entry["team_preview"] = future.result()
+                except Exception as error:
+                    failures.append(f"{entry['name']} on Team: {error}")
+                    continue
+                print(f"  team gradient: {entry['name']}", flush=True)
     finally:
         shutil.rmtree(raw_dir, ignore_errors=True)
 
@@ -381,9 +413,18 @@ def main() -> int:
 
 
 def write_json(effects: list[dict]) -> None:
+    by_name = {e["name"]: e for e in effects}
     payload = {
         "generated_by": "tools/gallery/build_gallery.py",
         "preview": {"fps": FPS, "panel": list(PANEL), "strip": list(STRIP)},
+        # The same effects on custom palette "Team", built from these colours.
+        "team": {
+            "colors": TEAM_COLORS,
+            "previews": [
+                {"name": name, "stem": by_name[name]["team_preview"]["stem"]}
+                for name in TEAM_EFFECTS
+            ],
+        },
         "families": sorted({e["family"] for e in effects}),
         "effects": [
             {
@@ -434,8 +475,10 @@ def write_json(effects: list[dict]) -> None:
 def report(effects: list[dict], keep_stale: bool) -> int:
     wanted = set()
     for e in effects:
-        wanted.add(f"{e['preview']['stem']}.webp")
-        wanted.add(f"{e['preview']['stem']}.still.webp")
+        for key in ("preview", "team_preview"):
+            if key in e:
+                wanted.add(f"{e[key]['stem']}.webp")
+                wanted.add(f"{e[key]['stem']}.still.webp")
     stale = [p for p in PREVIEW_DIR.iterdir() if p.name not in wanted]
     for path in stale:
         print(f"stale preview: {path.name}" + ("" if keep_stale else " (removed)"))

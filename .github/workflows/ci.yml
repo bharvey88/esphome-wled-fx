@@ -92,6 +92,11 @@ jobs:
       - name: Stated C++ API, its Game Day fixture, and the promised names
         run: tools/sim/build/wled_fx_api_test
 
+      # "Team" to "Team 4": each gradient against values worked out by hand from
+      # WLED's builder, and nothing listed or renamed until one is set.
+      - name: Custom palettes match WLED's gradient for the same stops
+        run: tools/sim/build/wled_fx_palette_test
+
       # The display front end built for real against stub ESPHome headers:
       # start, frames, stop, start again draws the effect's frame 0, the main
       # loop interval is put back, and reset_control() and

@@ -16,6 +16,8 @@ records why.
 * WLED's segment model, 32 bit lossless framebuffer, palettes and colour maths
 * All 72 WLED palettes: the dynamic ones, the seven FastLED ones and the 59
   cpt-city gradients
+* Up to four custom palettes built from a list of colours, WLED's custom
+  palettes without the files
 * Effects keyed by name, with their WLED defaults read out of the original
   metadata strings
 * A compile-time allow-list, so a build only carries the effects it uses
@@ -480,7 +482,8 @@ on the light effect instead.
 | `update_interval` | time | `23ms`; `33ms` on an LVGL layer | one rendered frame per interval, WLED's own 42 fps |
 | `gamma_correct` | 0.1 to 10.0 | `2.2` | this is WLED's `show()` stage: the whole frame on its way to the display, at WLED's own default. Set it to `1.0` for an output that already applies a curve of its own, and see [Gamma and what the panel emits](#gamma-and-what-the-panel-emits) before doing that on a hub75 panel. It is not the gamma effects and the particle renderer do while drawing, which the engine always does with WLED's real tables. See PORTING.md deviation 33 |
 | `effect` | name | first registered | |
-| `palette` | name | effect default | |
+| `palette` | name | effect default | a custom palette's name (`Team` to `Team 4`) works too |
+| `custom_palettes` | list | none | up to four gradients, each `colors:` with 2 to 18 colours. One list for the whole build, on one entry. See [Custom palettes](#custom-palettes) |
 | `speed`, `intensity` | 0 to 255 | effect default | |
 | `custom1`, `custom2` | 0 to 255 | effect default | |
 | `custom3` | 0 to 31 | effect default | |
@@ -820,7 +823,7 @@ false` if you want colour 1 to come from this entity rather than from the
 light's own colour.
 
 Actions: `wled_fx.set_effect`, `wled_fx.next_effect`, `wled_fx.set_palette`,
-`wled_fx.set_text`, `wled_fx.set_speed`, `wled_fx.set_intensity`,
+`wled_fx.set_custom_palette` (see [Custom palettes](#custom-palettes)), `wled_fx.set_text`, `wled_fx.set_speed`, `wled_fx.set_intensity`,
 `wled_fx.set_custom1` to `set_custom3`, `wled_fx.set_check1` to `set_check3`,
 `wled_fx.set_color`, and on a display front end `wled_fx.start` and
 `wled_fx.stop`.
@@ -833,6 +836,53 @@ Actions: `wled_fx.set_effect`, `wled_fx.next_effect`, `wled_fx.set_palette`,
     green: 170
     blue: 0
 ```
+
+### Custom palettes
+
+Up to four palettes can be built from colours, in YAML or at runtime. They are
+WLED's custom palettes: the same 16 entry gradient WLED builds from a palette
+file with the same stops, the same IDs (200 for the first, down to 197), and
+listed after the 72 fixed ones as `Team`, `Team 2`, `Team 3` and `Team 4`. A
+custom palette that was never set is not on any list, so a build without them
+offers the same 72 palettes as before.
+
+```yaml
+wled_fx:
+  id: fx
+  display_id: matrix
+  palette: Team
+  custom_palettes:
+    - colors: ["#0C2340", "#FA4616"]             # Team
+    - colors: ["#C8102E", "#FFB81C", "#FFFFFF"]  # Team 2
+```
+
+Colours are `"#RRGGBB"`, `"RRGGBB"`, or a number such as `0xC8102E`, and are
+spread evenly from one end of the gradient to the other. `custom_palettes` is
+one list for the whole build, written on one entry (a bare entry with nothing
+else is fine); every output and light effect can use them.
+
+To change one while running, for a team picked from Home Assistant or a game
+feed:
+
+```yaml
+- wled_fx.set_custom_palette:
+    id: fx
+    index: 0                          # 0 to 3, Team to Team 4
+    colors: ["#002244", "#69BE28"]
+- wled_fx.set_custom_palette:
+    id: fx
+    index: 1
+    colors: !lambda "return {0x002244, 0x69BE28, 0xA5ACAF};"
+```
+
+The gradient is built once, when it is set; a frame only copies it. An output
+already on that palette shows the new colours from its next frame. A palette
+select lists a new one at its next republish, and Home Assistant only learns a
+new option when it connects again, so set them at boot (in YAML, or an
+`on_boot` action) when the dropdown there should list them. From C++, `api.h`
+has `set_custom_palette()` taking positioned stops, `set_custom_palette_colors()`,
+`clear_custom_palette()` and `custom_palette_id()`. A cleared or unset custom
+palette draws as Party, as on WLED.
 
 ### Named controls for one pinned effect
 
@@ -1319,7 +1369,7 @@ cmake --build tools/sim/build
 tools/sim/build/wled_fx_sim --out tools/sim/out
 ```
 
-`--effect NAME`, `--group NAME`, `--palette N`, `--frames N`, `--size WxH`,
+`--effect NAME`, `--group NAME`, `--palette N`, `--team RRGGBB,RRGGBB` (custom palette `Team` from those colours), `--frames N`, `--size WxH`,
 `--map N`, `--speed N`, `--intensity N`, `--text STRING`, `--no-images` and
 `--list` narrow it down. `--speed`, `--intensity` and the `--custom` and
 `--check` options are how a state seen on hardware gets reproduced here, since

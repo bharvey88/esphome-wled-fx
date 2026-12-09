@@ -38,7 +38,9 @@ enum class WledFxSelectScope : uint8_t {
 };
 
 /* Populates its option list at setup from whatever was compiled in, so the
- * dropdown in Home Assistant always matches the firmware. */
+ * dropdown in Home Assistant always matches the firmware. A palette select
+ * also lists the custom palettes that are set, and reads them again when one
+ * is set or cleared later. */
 class WledFxSelect : public select::Select, public Component, public Parented<WledFxController> {
  public:
   explicit WledFxSelect(WledFxSelectType type) : type_(type) {}
@@ -62,11 +64,15 @@ class WledFxSelect : public select::Select, public Component, public Parented<Wl
   void publish_current_();
   // True when this select lists the effect at `index`.
   bool in_scope_(size_t index) const;
+  // The 72 palettes, then each custom palette that is set, in slot order.
+  void set_palette_options_();
 
   WledFxSelectType type_;
   WledFxSelectScope scope_{WledFxSelectScope::WLED_FX_SELECT_SCOPE_ALL};
   char *name_arena_{nullptr};  // holds the effect names the option list points at
   bool restore_{false};
+  // custom_palette_generation() when the palette options were last built.
+  uint8_t palette_generation_{0};
   ESPPreferenceObject pref_;
 };
 

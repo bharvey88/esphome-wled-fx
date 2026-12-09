@@ -66,6 +66,63 @@ effect looks, which follows upstream WLED.
   size, and adds 128x128; undefined behaviour now fails the run instead of
   printing a report. `docs/EFFECT-COSTS.md` has host columns for 128x128 and
   256x64.
+- Custom palettes: up to four gradients built from 2 to 18 colours, listed as
+  `Team` to `Team 4` with WLED's custom palette IDs 200 to 197, built once
+  when set exactly as WLED builds a palette file with the same stops.
+  `custom_palettes:` sets them from YAML, `wled_fx.set_custom_palette` at
+  runtime, and `api.h` level 3 adds `set_custom_palette()`,
+  `set_custom_palette_colors()`, `clear_custom_palette()` and
+  `custom_palette_id()`. A build that sets none lists the same 72 palettes.
+  The simulator takes `--team RRGGBB,RRGGBB`.
+- `wled_fx_render`, a static library with a C header
+  (`tools/sim/render/wled_fx_render.h`) that renders an effect on the host into
+  a buffer, RGB888 or RGB565, for another program to link; its frames are the
+  gallery's. `tools/compare_tags.py` lists the effects that draw differently
+  between two git refs.
+- Frame pacing, on the display front end, the light effect and the LVGL layer.
+  `skip_late_frames: true` drops the deadlines a slow frame ran over instead
+  of rendering the next frame straight after it. `render_limit` turns on a
+  runaway guard: an effect over the limit for `render_limit_frames` frames in
+  a row (5) is logged once and replaced by the first effect offered.
+  `wled_fx.set_throttle` renders one frame in `divisor` until set back to 1.
+  A `skipped_frames` sensor type counts deadlines that passed without a frame.
+  All of it is off unless set. `api.h` level 3 adds `set_throttle()`,
+  `throttle()` and `skipped_frames()`.
+- One-shot playback: `wled_fx.play_once` plays one effect for a set time, with
+  its own palette and controls, an optional fade in and fade out and
+  `until_dark` for a particle burst, then puts back the effect, palette,
+  controls and pins that were there before, and runs `on_done`. A stopped
+  display or layer is started for it and stopped after. The same in `api.h`
+  at level 3: `OneShot`, `one_shot()`, `set_one_shot_control()`,
+  `play_once()`, `one_shot_active()` and `end_one_shot()`. Nothing allocates
+  after the first one; the fades ride the brightness table, which is rebuilt
+  only when the level changes.
+- Crossfades: `transition:` on a `wled_fx` entry or light effect fades from
+  one effect to the next, both animating, instead of cutting. 0, the default,
+  is the behaviour before this and allocates nothing. Above 0 a second canvas
+  is allocated once at setup, in PSRAM first (32 KB at 128x64). In `api.h`:
+  `set_transition_ms()`, `transition_ms()`, `can_transition()` and
+  `in_transition()`.
+- RGB565 output is dithered: a 4x4 ordered dither on the way from 8 bits to
+  five (six for green), so dark values light a share of the pixels instead of
+  all going black. On by default wherever the output is RGB565, an LVGL layer
+  or a hub75 display in an LVGL build; `dither: false` turns it off, and
+  RGB888 output refuses it. `api.h` level 3 gains `set_dither()` and
+  `dither()`. This is the one default in this release that changes what a
+  panel shows.
+- A power estimate on a display front end and an LVGL layer: the frame's
+  channels summed as they are converted, as a share of full white.
+  `api::power()` and `api::power_demand()`, and a `type: power` sensor that
+  publishes the mean over its interval. An optional `max_power` caps it,
+  scaling a frame over the cap down the way WLED's automatic brightness
+  limiter does; no cap unless it is set. `api.h` level 3 gains `power()`,
+  `power_demand()`, `set_max_power()` and `max_power()`.
+- The ESPHome window, written down and enforced: 2026.3.0 or newer, and
+  2026.5.0 for the LVGL layer and the audio source. An older release is
+  refused by config validation with a message that names the release needed,
+  where it used to fail on a keyword, an import or a missing header. CI builds
+  the examples on each floor, the current beta and ESPHome's dev branch, on
+  every pull request and weekly. README "ESPHome versions".
 
 ## 0.6.2 (2026-11-20)
 

@@ -11,6 +11,10 @@ namespace wled_fx {
 static const char *const TAG = "wled_fx.sensor";
 
 void WledFxSensor::update() {
+  if (this->type_ == WledFxSensorType::WLED_FX_SENSOR_TYPE_SKIPPED_FRAMES) {
+    this->publish_state(static_cast<float>(this->parent_->skipped_frames()));
+    return;
+  }
   const WledFxController::ProfileStats &stats = this->parent_->profile();
   /* The first second of an effect is left out of the statistics, so a window
    * that has not got past it yet has nothing honest to publish. Saying nothing
@@ -23,6 +27,12 @@ void WledFxSensor::update() {
 }
 
 void WledFxSensor::dump_config() { LOG_SENSOR("", "WLED FX Sensor", this); }
+
+#ifdef USE_DISPLAY
+void WledFxPowerSensor::update() { this->publish_state(this->parent_->take_power_average() * 100.0f); }
+
+void WledFxPowerSensor::dump_config() { LOG_SENSOR("", "WLED FX Power Sensor", this); }
+#endif
 
 }  // namespace wled_fx
 }  // namespace esphome

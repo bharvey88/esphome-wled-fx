@@ -26,8 +26,10 @@ class Canvas {
  public:
   ~Canvas() { this->release(); }
 
-  // One-shot allocation. Returns false when the allocation failed.
-  bool allocate(uint16_t width, uint16_t height);
+  /* One-shot allocation. Returns false when the allocation failed. `fast`
+   * asks for internal RAM first (platform_alloc_fast()); false takes what
+   * platform_alloc() gives, PSRAM first, for a canvas read once a frame. */
+  bool allocate(uint16_t width, uint16_t height, bool fast = true);
   void release();
 
   uint16_t width() const { return this->width_; }

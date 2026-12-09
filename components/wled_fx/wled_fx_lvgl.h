@@ -74,6 +74,7 @@ class WledFxLvgl : public WledFxDisplay {
   bool attach_output_() override;
   bool output_visible_() override;
   void write_frame_() override;
+  uint32_t convert_frame_(const uint8_t *lut) override;
   void blank_output_(bool blank) override;
   void on_started_() override;
   void on_stopped_() override;

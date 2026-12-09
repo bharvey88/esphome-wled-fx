@@ -1,0 +1,190 @@
+name: ESPHome versions
+
+# The examples that matter compiled on the oldest ESPHome wled_fx supports, on
+# the current beta and on dev. Current stable is the `compile` job in ci.yml,
+# which installs the latest release and builds every example, so it is not
+# repeated here. README "ESPHome versions" says what the window is and why the
+# floor sits where it does.
+#
+# Beta and dev move without anything changing in this repository, so a weekly
+# run catches an upstream change that breaks wled_fx before it ships in a
+# release, rather than after (0.6.2 fixed two 2026.11.0 breaks that way).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Mondays 09:00 UTC.
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    name: ${{ matrix.leg }} ${{ matrix.esphome }} ${{ matrix.config }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The floors are MIN_ESPHOME, MIN_ESPHOME_LVGL and MIN_ESPHOME_AUDIO
+          # in components/wled_fx/__init__.py; move a pin here with them.
+          # The floor legs are also what builds the side of each
+          # ESPHOME_VERSION_CODE gate older than 2026.11.0 (the ColorOrder
+          # argument to draw_pixels_at, R, G, B frames, the microphone
+          # callback), which nothing else in CI compiles.
+          - { leg: floor, esphome: "2026.3.0", config: m1-hub75.yaml }
+          - { leg: floor, esphome: "2026.3.0", config: strip-esp32.yaml }
+          - { leg: floor, esphome: "2026.5.0", config: m1-hub75-lvgl-layer.yaml }
+          - { leg: floor, esphome: "2026.5.0", config: m1-hub75-audio.yaml }
+          - { leg: beta, esphome: "", config: m1-hub75.yaml }
+          - { leg: beta, esphome: "", config: m1-hub75-lvgl-layer.yaml }
+          - { leg: beta, esphome: "", config: strip-esp32.yaml }
+          - { leg: beta, esphome: "", config: m1-hub75-audio.yaml }
+          - { leg: dev, esphome: "", config: m1-hub75.yaml }
+          - { leg: dev, esphome: "", config: m1-hub75-lvgl-layer.yaml }
+          - { leg: dev, esphome: "", config: strip-esp32.yaml }
+          - { leg: dev, esphome: "", config: m1-hub75-audio.yaml }
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        id: python
+        with:
+          python-version: "3.13"
+
+      # What to install, and the cache key that goes with it. A floor leg is
+      # pinned. The beta leg takes the newest pre-release and stands down when
+      # that is not newer than the latest release, because then it would only
+      # build what the compile job in ci.yml already builds. The dev leg pins
+      # dev's head commit for the run and keys the cache on the version dev
+      # calls itself, which only moves when dev starts the next release.
+      - name: Resolve the ESPHome to install
+        id: resolve
+        env:
+          LEG: ${{ matrix.leg }}
+          PINNED: ${{ matrix.esphome }}
+        run: |
+          set -euo pipefail
+          skip=false
+          case "$LEG" in
+            floor)
+              version="$PINNED"
+              spec="esphome==$PINNED"
+              cache="$PINNED"
+              ;;
+            beta)
+              newest=$(pip index versions esphome --pre 2>/dev/null | sed -n '1s/^esphome (\(.*\))$/\1/p')
+              stable=$(pip index versions esphome 2>/dev/null | sed -n '1s/^esphome (\(.*\))$/\1/p')
+              echo "newest $newest, latest release $stable"
+              if [ -z "$newest" ] || [ -z "$stable" ]; then
+                echo "::error::could not read ESPHome's versions from PyPI"
+                exit 1
+              fi
+              if python3 -c "import sys; from pip._vendor.packaging.version import Version as V; sys.exit(0 if V('$newest') > V('$stable') else 1)"; then
+                version="$newest"
+              else
+                version="$stable"
+                skip=true
+                echo "::notice::No ESPHome beta newer than $stable is out; the compile job in ci.yml covers $stable."
+              fi
+              spec="esphome==$version"
+              cache="$version"
+              ;;
+            dev)
+              sha=$(git ls-remote https://github.com/esphome/esphome refs/heads/dev | cut -f1)
+              version=$(curl -fsSL "https://raw.githubusercontent.com/esphome/esphome/$sha/esphome/const.py" | sed -n 's/^__version__ = "\(.*\)"$/\1/p')
+              if [ -z "$sha" ] || [ -z "$version" ]; then
+                echo "::error::could not read ESPHome dev's head commit or version"
+                exit 1
+              fi
+              spec="esphome @ git+https://github.com/esphome/esphome@$sha"
+              cache="$version"
+              echo "dev is $version at $sha"
+              ;;
+          esac
+          {
+            echo "version=$version"
+            echo "spec=$spec"
+            echo "cache=$cache"
+            echo "skip=$skip"
+          } >> "$GITHUB_OUTPUT"
+
+      # The toolchain and the PlatformIO packages, which are most of a cold
+      # build's time, are the same for every config on one ESPHome, so the
+      # cache is per version and not per config. Build folders are left out:
+      # they are small next to the toolchain and every config has its own.
+      - name: Cache pip, PlatformIO and the toolchain
+        if: steps.resolve.outputs.skip != 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/esphome
+            ~/.platformio
+            ~/.espressif
+          key: esphome-versions-${{ matrix.leg }}-${{ steps.resolve.outputs.cache }}-py${{ steps.python.outputs.python-version }}
+          restore-keys: esphome-versions-${{ matrix.leg }}-
+
+      - name: Install ESPHome ${{ steps.resolve.outputs.version }}
+        if: steps.resolve.outputs.skip != 'true'
+        run: |
+          pip install "${{ steps.resolve.outputs.spec }}"
+          esphome version
+
+      - name: Create the fake secrets the examples reference
+        if: steps.resolve.outputs.skip != 'true'
+        run: cp examples/secrets.yaml.example examples/secrets.yaml
+
+      - name: Compile
+        if: steps.resolve.outputs.skip != 'true'
+        run: esphome compile examples/${{ matrix.config }}
+
+  # The release just below each floor is refused by config validation with a
+  # message that names the version it needs, not left to fail at an import or
+  # in the compiler. Validation only, so no toolchain and about a minute.
+  # Move these pins with the floors.
+  below-floor:
+    name: Refused below the floor
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install the last release below each floor
+        run: |
+          python -m venv "$RUNNER_TEMP/below-core"
+          "$RUNNER_TEMP/below-core/bin/pip" install -q "esphome==2026.2.4"
+          python -m venv "$RUNNER_TEMP/below-lvgl"
+          "$RUNNER_TEMP/below-lvgl/bin/pip" install -q "esphome==2026.4.5"
+
+      - name: Each one fails validation and says which ESPHome it needs
+        run: |
+          cp examples/secrets.yaml.example examples/secrets.yaml
+          expect_refused() {
+            local venv="$RUNNER_TEMP/$1" config="examples/$2" wanted="$3" out
+            if out=$("$venv/bin/esphome" config "$config" 2>&1); then
+              echo "::error::$config passed validation on $("$venv/bin/esphome" version)"
+              return 1
+            fi
+            if ! grep -qF "$wanted" <<<"$out"; then
+              echo "$out" | tail -30
+              echo "::error::$config failed without saying: $wanted"
+              return 1
+            fi
+            echo "$2: $wanted"
+          }
+          expect_refused below-core strip-esp32.yaml "wled_fx needs ESPHome 2026.3.0 or newer"
+          expect_refused below-core m1-hub75.yaml "wled_fx needs ESPHome 2026.3.0 or newer"
+          expect_refused below-lvgl m1-hub75-lvgl-layer.yaml "The LVGL layer needs ESPHome 2026.5.0 or newer"
+          expect_refused below-lvgl m1-hub75-audio.yaml "The audio source needs ESPHome 2026.5.0 or newer"

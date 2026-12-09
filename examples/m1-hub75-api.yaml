@@ -4,12 +4,22 @@
 # as an argument is a pointer. The on_boot lambda is the shape of what the
 # Game Day Scoreboard firmware does: look an effect up by name, read the
 # palettes, load the colour slots, ask which slot the effect draws its
-# background with, let go of a pinned palette, and read the profiler.
+# background with, let go of a pinned palette, and read the profiler. It also
+# builds a custom palette from team colours, which the YAML and the "Team
+# colours" button do as well (README "Custom palettes").
 #
 # It also runs the effect as a page that comes and goes rather than all the
 # time: `autostart: false` keeps the loop parked from boot, the on_boot
 # lambda starts it through api.h, the two buttons start and stop it, and on_start / on_stop are where a build with LVGL puts
 # `lvgl.pause` and `lvgl.resume` (this one has no LVGL, so they log).
+#
+# And frame pacing: late frames skipped rather than rendered back to back, the
+# runaway guard at 60 ms, a button pair that halves the frame rate and puts it
+# back, and the skipped frame count as a sensor and from api.h.
+# The last two buttons play a one-shot, a few seconds of one effect and then
+# back to the one before: the wled_fx.play_once action, and the same from a
+# lambda through api::play_once(). A one-shot on a stopped effect starts it
+# and stops it again at the end.
 
 esphome:
   name: wled-fx-m1-api
@@ -30,10 +40,16 @@ esphome:
               wfx::set_color_slot(id(fx), k, 0x0030FF + k);
             const bool bg = wfx::effect_uses_background_slot(id(fx));
             wfx::reset_control(id(fx), wfx::Control::PALETTE);
+            const uint32_t team[] = {0x002244, 0x69BE28};
+            if (wfx::set_custom_palette_colors(1, team, 2))
+              ESP_LOGI("api", "%d %s", wfx::custom_palette_id(1), wfx::palette_name(wfx::custom_palette_id(1)));
             if (!wfx::running(id(fx)))
               wfx::start(id(fx));
             ESP_LOGI("api", "%d %s %u %u", bg, wfx::current_effect_name(id(fx)).c_str(),
                      (unsigned) wfx::profile(id(fx)).fps_x10(), (unsigned) wfx::profile(id(fx)).render_avg_us());
+            wfx::set_throttle(id(fx), 1);
+            ESP_LOGI("api", "throttle %u, %u skipped", (unsigned) wfx::throttle(id(fx)),
+                     (unsigned) wfx::skipped_frames(id(fx)));
 
 esp32:
   board: esp32-s3-devkitc-1
@@ -101,6 +117,12 @@ wled_fx:
   # through WLED's own 1D to 2D mapping, and this build grows by 59 KB.
   effect: PS Fire
   text: "WLED FX"
+  # Palette "Team", built once at boot; the button below changes it.
+  custom_palettes:
+    - colors: ["#0C2340", "#FA4616"]
+  # Effect changes fade over a second, both effects animating, instead of
+  # cutting. Costs a second canvas, 32 KB of PSRAM at 128x64.
+  transition: 1s
   # Parked until something starts it; the main loop keeps its own interval
   # until then and gets it back on stop.
   autostart: false
@@ -108,6 +130,9 @@ wled_fx:
     - logger.log: "Effect started"
   on_stop:
     - logger.log: "Effect stopped"
+  skip_late_frames: true
+  render_limit: 60ms
+  render_limit_frames: 5
 
 select:
   - platform: wled_fx
@@ -133,6 +158,12 @@ number:
     type: custom1
     name: Custom 1
 
+sensor:
+  - platform: wled_fx
+    wled_fx_id: fx
+    type: skipped_frames
+    name: Skipped frames
+
 switch:
   - platform: wled_fx
     wled_fx_id: fx
@@ -140,6 +171,16 @@ switch:
     name: Check 1
 
 button:
+  - platform: template
+    name: Team colours
+    on_press:
+      - wled_fx.set_custom_palette:
+          id: fx
+          index: 0
+          colors: ["#C8102E", "#FFB81C"]
+      - wled_fx.set_palette:
+          id: fx
+          palette: Team
   - platform: template
     name: Next effect
     on_press:
@@ -153,4 +194,38 @@ button:
     on_press:
       - wled_fx.stop:
           id: fx
-
+  - platform: template
+    name: Half frame rate
+    on_press:
+      - wled_fx.set_throttle:
+          id: fx
+          divisor: 2
+  - platform: template
+    name: Full frame rate
+    on_press:
+      - wled_fx.set_throttle:
+          id: fx
+          divisor: !lambda "return 1;"
+  - platform: template
+    name: Celebrate
+    on_press:
+      - wled_fx.play_once:
+          id: fx
+          effect: PS Fireworks
+          duration: 6s
+          fade_out: 500ms
+          # Ends when the last spark has burnt out, if that is before 6 s.
+          until_dark: true
+          intensity: 180
+          on_done:
+            - logger.log: "Celebration over"
+  - platform: template
+    name: Celebrate from a lambda
+    on_press:
+      - lambda: |-
+          namespace wfx = esphome::wled_fx::api;
+          wfx::OneShot shot = wfx::one_shot("Firenoise", 3000);
+          shot.fade_in_ms = 200;
+          wfx::set_one_shot_control(shot, wfx::Control::PALETTE, 11);
+          if (!wfx::play_once(id(fx), shot, [](void *) { ESP_LOGI("api", "one-shot done"); }))
+            ESP_LOGW("api", "one-shot refused");

@@ -44,7 +44,14 @@
 // 2: start(), stop() and running() on a display front end, reset_control()
 //    and effect_uses_background_slot().
 // 3: the LVGL layer: Layer, canvas(), set_opacity(), set_max_brightness()
-//    and apply_z_order().
+//    and apply_z_order(); set_dither() and dither(); power(),
+//    power_demand(), set_max_power() and max_power(). One-shot playback:
+//    OneShot, one_shot(), set_one_shot_control(), play_once(),
+//    one_shot_active() and end_one_shot(). Crossfades:
+//    set_transition_ms(), transition_ms(), can_transition() and
+//    in_transition(). Frame pacing: set_throttle(), throttle() and
+//    skipped_frames(). Custom palettes: set_custom_palette(),
+//    set_custom_palette_colors(), clear_custom_palette(), custom_palette_id().
 #define WLED_FX_API_LEVEL 3
 
 namespace esphome {
@@ -123,19 +130,70 @@ inline bool set_effect_index(Controller *c, size_t index) {
 
 /* --- palettes ---------------------------------------------------------------- */
 
-// 72 in this release. IDs run from 0 in WLED's order, which is promised.
+// The fixed palettes: 72 in this release, custom ones not counted. IDs run
+// from 0 in WLED's order, which is promised.
 inline size_t palette_count() { return wled_fx::palette_count(); }
 
-// The palette's name, or "" for an ID past the end.
-inline const char *palette_name(size_t id) { return id < wled_fx::palette_count() ? PALETTE_NAMES[id] : ""; }
+// The palette's name, a custom one's while it is set, or "" for an ID that is
+// not a palette.
+inline const char *palette_name(size_t id) {
+  const char *name = id < 256 ? palette_name_by_id(static_cast<uint8_t>(id)) : nullptr;
+  return name == nullptr ? "" : name;
+}
 
-// The palette's ID, or -1 for a name that is not one.
+// The palette's ID, or -1 for a name that is not one (or a custom palette's
+// name while it is not set).
 inline int palette_index(const char *name) { return palette_id_by_name(name); }
 
 // Pins the palette (see Controls below) and republishes. False for an unknown name.
 inline bool set_palette(Controller *c, const std::string &name) { return c->set_palette_by_name(name); }
 
 inline std::string current_palette_name(const Controller *c) { return c->current_palette_name(); }
+
+/* --- custom palettes (level 3) -----------------------------------------------
+ *
+ * Up to four gradients built from code, WLED's custom palettes without the
+ * files: index 0 to 3 is listed as "Team", "Team 2", "Team 3", "Team 4" and
+ * takes WLED's ID for that custom palette, 200 - index. One set for the whole
+ * build, shared by every output. An index that was never set is not a palette
+ * at all: its name does not resolve, set_palette() refuses it and no select
+ * lists it, so a build that never sets one lists the same 72 as before.
+ *
+ * Setting one builds its 16 entries then and there, exactly as WLED builds a
+ * palette file with the same stops; a frame only copies them. Setting the
+ * index again rebuilds it, and an output already on it shows the new colours
+ * from its next frame. A palette select reads its list again at the next
+ * republish (set_palette() or notify_state_change() does one); Home Assistant
+ * learns a new option on its next connection, so set them at boot when the
+ * dropdown there should list them. */
+
+using PaletteStop = wled_fx::PaletteStop;
+
+/* From 2 to 18 stops, each a position 0 to 255 and a colour, read in order as
+ * WLED reads a palette file: the first stop's colour starts the gradient
+ * wherever it sits, and a last stop below 255 runs on to white at 255. False,
+ * and nothing changes, for an index past 3 or a count outside 2 to 18. */
+inline bool set_custom_palette(size_t index, const PaletteStop *stops, size_t count) {
+  return index < CUSTOM_PALETTE_SLOTS && wled_fx::set_custom_palette(static_cast<uint8_t>(index), stops, count);
+}
+
+// The same from 2 to 18 colours, 0xRRGGBB, spread evenly from 0 to 255.
+inline bool set_custom_palette_colors(size_t index, const uint32_t *colors, size_t count) {
+  return index < CUSTOM_PALETTE_SLOTS && wled_fx::set_custom_palette_colors(static_cast<uint8_t>(index), colors, count);
+}
+
+// Takes it off the list. An output still on it falls back to Party, as on WLED.
+inline void clear_custom_palette(size_t index) {
+  if (index < CUSTOM_PALETTE_SLOTS)
+    wled_fx::clear_custom_palette(static_cast<uint8_t>(index));
+}
+
+// Its palette ID while it is set, for set_control(c, Control::PALETTE, id), or -1.
+inline int custom_palette_id(size_t index) {
+  return index < CUSTOM_PALETTE_SLOTS && custom_palette_is_set(static_cast<uint8_t>(index))
+             ? wled_fx::custom_palette_id(static_cast<uint8_t>(index))
+             : -1;
+}
 
 /* --- controls ---------------------------------------------------------------- *
  *
@@ -246,6 +304,23 @@ inline void reset_frame_clock(Controller *c) { c->reset_frame_clock(); }
 // other way. The setters above already do it.
 inline void notify_state_change(Controller *c) { c->notify_state_change(); }
 
+/* --- frame pacing (level 3) ---------------------------------------------------
+ *
+ * set_throttle() renders one frame every `divisor` intervals, for a host about
+ * to do something heavy on the main loop, such as a TLS fetch, that wants the
+ * loop time back meanwhile. 1 (or 0) is the configured rate again. An
+ * effect timed by the clock keeps its speed and draws fewer frames; one that
+ * steps once a frame slows down with it. Takes effect from the next frame;
+ * the `wled_fx.set_throttle` action is the YAML side.
+ *
+ * skipped_frames() is every frame deadline since boot that passed without a
+ * frame: the loop fell a whole interval behind, or, with `skip_late_frames:
+ * true`, a frame that took longer than the interval dropped the deadlines
+ * that passed while it ran. A throttled frame is not a skipped one. */
+inline void set_throttle(Controller *c, uint8_t divisor) { c->set_throttle(divisor); }
+inline uint8_t throttle(const Controller *c) { return c->throttle(); }
+inline uint32_t skipped_frames(const Controller *c) { return c->skipped_frames(); }
+
 /* --- resetting a control ------------------------------------------------------ */
 
 /* Unpins the control and puts it back to what the running effect starts on,
@@ -264,6 +339,85 @@ inline bool effect_uses_background_slot(Controller *c) {
   const Effect *e = c->engine().effect();
   return e != nullptr && effect_uses_color(*e, 1);
 }
+
+/* --- one-shot playback --------------------------------------------------------- *
+ *
+ * One effect for a few seconds, then whatever ran before comes back: the
+ * same effect from its first frame, with every control, the palette and which
+ * of them were pinned exactly as they were. The `wled_fx.play_once`
+ * action is the YAML side.
+ *
+ *   namespace fx = esphome::wled_fx::api;
+ *   fx::OneShot shot = fx::one_shot("PS Fireworks", 3000);
+ *   shot.fade_in_ms = 200;
+ *   shot.fade_out_ms = 600;
+ *   fx::set_one_shot_control(shot, fx::Control::PALETTE, fx::palette_index("Party"));
+ *   fx::play_once(id(my_fx), shot);
+ *
+ * The one-shot starts on its effect's own defaults, not on the controls pinned
+ * for the effect it interrupts, then takes the controls set on it. Its clock
+ * starts on its first rendered frame. The fades scale the whole frame through
+ * the output's brightness table. `until_dark` ends it early once the frame has
+ * been lit and then gone dark, for a particle burst that has burnt out; it
+ * still ends at duration_ms if that never happens.
+ *
+ * A second play_once() while one plays replaces it, and the state from before
+ * the first is what comes back. An effect selected any other way while one
+ * plays ends it, and the selected effect stays. On a display front end or an
+ * LVGL layer that is stopped, play_once() starts it and the end stops it again;
+ * stopping it ends the one-shot. A light effect plays one only while it is the
+ * light's running effect.
+ *
+ * on_done(arg) runs once when the one-shot ends, by time, by going dark, by an
+ * effect change or by end_one_shot(), after the old state is back. Not for a
+ * one-shot that a second call replaced. Nothing here allocates. */
+
+using OneShot = OneShotRequest;
+using OneShotDone = WledFxController::OneShotDone;
+
+/* A request for `duration_ms` of the named effect, with no fades and nothing
+ * else set. An unknown name gives a request play_once() refuses. */
+inline OneShot one_shot(const char *effect, uint32_t duration_ms) {
+  OneShot shot;
+  const int index = EffectRegistry::index_of(effect);
+  shot.effect_index = index < 0 ? SIZE_MAX : static_cast<size_t>(index);
+  shot.duration_ms = duration_ms;
+  return shot;
+}
+
+// Sets one control on the request; the palette takes an ID, checks 0 or 1.
+inline void set_one_shot_control(OneShot &shot, Control control, uint8_t value) {
+  shot.set_control(static_cast<uint16_t>(control), value);
+}
+
+/* Starts it. False, and nothing changes, for an effect this output does not
+ * offer, or before setup, or on a light that is not running this effect. */
+inline bool play_once(Controller *c, const OneShot &shot, OneShotDone on_done = nullptr, void *arg = nullptr) {
+  return c->play_once(shot, on_done, arg);
+}
+inline bool one_shot_active(const Controller *c) { return c->one_shot_active(); }
+// Ends the one playing now; its on_done runs. Nothing when none plays.
+inline void end_one_shot(Controller *c) { c->end_one_shot(); }
+
+/* --- crossfades ----------------------------------------------------------------- *
+ *
+ * With a transition time above 0, an effect change fades from the old effect
+ * to the new one over that time, both animating, instead of cutting. The
+ * `transition:` option sets it in YAML. It needs a second canvas, which setup
+ * allocates once when the time is above 0 then (in PSRAM where there is
+ * some: 32 KB at 128x64, 64 KB at 128x128 or 256x64). A build that starts at
+ * 0 never has one, so set_transition_ms() later only changes how long a fade
+ * is on a build that started above 0; can_transition() says which this is.
+ * 0 at runtime cuts again and keeps the canvas.
+ *
+ * Only an effect change crossfades; a one-shot cuts in and out, with fades of
+ * its own. An effect change during a crossfade starts a new one from the
+ * effect that was fading in. */
+
+inline void set_transition_ms(Controller *c, uint32_t ms) { c->engine().set_transition_ms(ms); }
+inline uint32_t transition_ms(const Controller *c) { return const_cast<Controller *>(c)->engine().transition_ms(); }
+inline bool can_transition(const Controller *c) { return const_cast<Controller *>(c)->engine().can_transition(); }
+inline bool in_transition(const Controller *c) { return const_cast<Controller *>(c)->engine().in_transition(); }
 
 /* --- lifecycle ---------------------------------------------------------------- *
  *
@@ -291,6 +445,26 @@ inline bool running(const Display *d) { return d->running(); }
  * a layer under text it is what keeps the text readable; on a display front
  * end it is a second, independent dimmer. Costs nothing per pixel. */
 inline void set_max_brightness(Display *d, uint8_t max_brightness) { d->set_max_brightness(max_brightness); }
+
+/* The ordered dither on an RGB565 output (the `dither` option): on, a value
+ * below one five bit step lights a share of the pixels in each 4x4 tile
+ * instead of going black. Takes effect from the next frame. An RGB888 output
+ * has nothing to dither and ignores it. */
+inline void set_dither(Display *d, bool dither) { d->set_dither(dither); }
+inline bool dither(const Display *d) { return d->dither(); }
+
+/* The last frame's drive as a share of full white, 0.0 to 1.0, worked out from
+ * the channels as they went out (after gamma and both brightness caps). Times
+ * the panel's full white draw it estimates the LEDs' current; the board's own
+ * idle draw is not in it. power_demand() is the same frame before max_power
+ * scaled it down. */
+inline float power(const Display *d) { return d->power(); }
+inline float power_demand(const Display *d) { return d->power_demand(); }
+
+/* A cap on power(), 0.0 to 1.0; 1.0 is none. A frame over it goes out scaled
+ * down, in the same frame, the way WLED's automatic brightness limiter does. */
+inline void set_max_power(Display *d, float max_power) { d->set_max_power(max_power); }
+inline float max_power(const Display *d) { return d->max_power(); }
 #endif
 
 /* --- the LVGL layer (level 3) ------------------------------------------------

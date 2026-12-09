@@ -16,6 +16,8 @@ records why.
 * WLED's segment model, 32 bit lossless framebuffer, palettes and colour maths
 * All 72 WLED palettes: the dynamic ones, the seven FastLED ones and the 59
   cpt-city gradients
+* Up to four custom palettes built from a list of colours, WLED's custom
+  palettes without the files
 * Effects keyed by name, with their WLED defaults read out of the original
   metadata strings
 * A compile-time allow-list, so a build only carries the effects it uses
@@ -31,6 +33,9 @@ records why.
 * Named controls for a configuration that pins one effect: one entity per
   control that effect uses, called what WLED calls it, and nothing called
   Custom 1
+* One-shot playback: an effect for a few seconds, with fades, then back to
+  exactly what was running
+* Crossfades between effects, both animating, at the cost of a second canvas
 * Per-effect frame timings, so the effects that are slow on a given board can
   be found without reflashing
 * A host simulator that renders every effect to a PNG contact sheet
@@ -82,6 +87,46 @@ records why.
 changing that first line, with four ready to flash test firmwares in
 [examples/hardware-test](examples/hardware-test) and a tour mode that walks
 every effect.
+
+## ESPHome versions
+
+| What | Oldest ESPHome |
+|---|---|
+| The display front end, the light effect and the control entities | 2026.3.0 |
+| The LVGL layer (`lvgl:`) | 2026.5.0 |
+| The audio source (`audio:`) | 2026.5.0 |
+
+There is no upper limit: the current beta and ESPHome's dev branch are built on
+every pull request and every Monday, so a change upstream that breaks wled_fx
+shows up before it is in a release.
+
+Each floor was found by compiling the examples on older releases, not read off
+a changelog. 2026.3.0 is the first release whose actions take the
+`synchronous` argument every `wled_fx.*` action registers with. 2026.5.0 is
+the first with the `ring_buffer` component the audio source reads the
+microphone through, and the first whose `lvgl` package has what the layer
+needs at config time. On an older release, config validation stops with a
+message that names the release the part needs, for example
+`wled_fx needs ESPHome 2026.3.0 or newer, and this is ESPHome 2026.2.4.`
+
+What CI builds, in [esphome-versions.yml](.github/workflows/esphome-versions.yml)
+and the `compile` job in [ci.yml](.github/workflows/ci.yml):
+
+| ESPHome | Examples |
+|---|---|
+| 2026.3.0 | `m1-hub75.yaml`, `strip-esp32.yaml` |
+| 2026.5.0 | `m1-hub75-lvgl-layer.yaml`, `m1-hub75-audio.yaml` |
+| Latest release | every example (the `compile` job) |
+| Current beta, when one is newer than the release | `m1-hub75.yaml`, `m1-hub75-lvgl-layer.yaml`, `strip-esp32.yaml`, `m1-hub75-audio.yaml` |
+| dev | the same four |
+
+The floor builds matter beyond the floor itself: they are the only builds of
+the code paths for releases before 2026.11.0, which changed how
+`draw_pixels_at()` takes a frame and how a microphone hands over its samples.
+Releases between a floor and the latest one are not built. A change that
+raises a floor moves `MIN_ESPHOME`, `MIN_ESPHOME_LVGL` or `MIN_ESPHOME_AUDIO`
+in `components/wled_fx/__init__.py`, the pins in the workflow, this table and
+CHANGELOG.md together.
 
 ## Effects
 
@@ -483,7 +528,8 @@ on the light effect instead.
 | `update_interval` | time | `23ms`; `33ms` on an LVGL layer | one rendered frame per interval, WLED's own 42 fps |
 | `gamma_correct` | 0.1 to 10.0 | `2.2` | this is WLED's `show()` stage: the whole frame on its way to the display, at WLED's own default. Set it to `1.0` for an output that already applies a curve of its own, and see [Gamma and what the panel emits](#gamma-and-what-the-panel-emits) before doing that on a hub75 panel. It is not the gamma effects and the particle renderer do while drawing, which the engine always does with WLED's real tables. See PORTING.md deviation 33 |
 | `effect` | name | first registered | |
-| `palette` | name | effect default | |
+| `palette` | name | effect default | a custom palette's name (`Team` to `Team 4`) works too |
+| `custom_palettes` | list | none | up to four gradients, each `colors:` with 2 to 18 colours. One list for the whole build, on one entry. See [Custom palettes](#custom-palettes) |
 | `speed`, `intensity` | 0 to 255 | effect default | |
 | `custom1`, `custom2` | 0 to 255 | effect default | |
 | `custom3` | 0 to 31 | effect default | |
@@ -493,9 +539,14 @@ on the light effect instead.
 | `optimize` | `speed`, `size` | `speed` | compile this component's own sources at -O2 rather than ESPHome's -Os. One setting for the whole build, so every entry has to agree. See [Performance](#performance) |
 | `canvas_memory` | `auto`, `internal`, `psram` | `auto` | where the canvas and the small per-frame buffers go. One setting for the whole build. See [Performance](#performance) |
 | `loop_interval` | time, `auto`, `never` | `auto` | the main loop interval to ask ESPHome for while the effect runs, so the frame deadline is not rounded up to the next tick. `auto` is a third of `update_interval`, floored at 4 ms, and never longer than what the firmware already has. Stopping puts the old interval back. See [Performance](#performance) |
+| `skip_late_frames` | bool | `false` | when a frame takes longer than the frame interval, drop the deadlines it ran over instead of rendering the next frame on the very next tick. See [Frame pacing](#frame-pacing) |
+| `render_limit` | time, `never` | `never` | the runaway guard: an effect whose render takes longer than this for `render_limit_frames` frames in a row is logged once and replaced by the first effect the output offers. See [Frame pacing](#frame-pacing) |
+| `render_limit_frames` | 1 to 100 | `5` | how many frames in a row over `render_limit` trip the guard. Needs `render_limit` |
 | `autostart` | bool | `true` | start rendering at boot. `false` keeps the loop parked until `wled_fx.start` or `api::start()`. See [Starting and stopping](#starting-and-stopping) |
 | `on_start` / `on_stop` | automation | none | run when the effect starts or stops; with `autostart: true`, `on_start` runs once from setup |
 | `output_format` | `rgb888`, `rgb565` | `rgb888`; `rgb565` with LVGL and hub75 | the pixel format handed to the display. `rgb888` is WLED's own 24 bit output. A build with LVGL and a hub75 display gets `rgb565`, because ESPHome's hub75 driver refuses anything else there; see [Quick start, HUB75 matrix](#quick-start-hub75-matrix) |
+| `dither` | bool | `true` for RGB565 output (an LVGL layer, or `output_format: rgb565`); not allowed for RGB888 | a 4x4 ordered dither on the way into RGB565, so values under one five bit step light a share of the pixels instead of going black. See [Gamma and what the panel emits](#gamma-and-what-the-panel-emits) |
+| `max_power` | percentage | none (`100%`) | a cap on the frame's drive as a share of full white; a frame over it goes out scaled down, the way WLED's automatic brightness limiter does it. See [Power: the estimate and the cap](#power-the-estimate-and-the-cap) |
 
 Every control key here, and on the light effect below, is **pinned**: naming
 `speed:` in YAML keeps that value when the effect changes, and leaving it out
@@ -532,6 +583,8 @@ effects:
       include_1d_effects: true  # only on a matrix, see below
       update_interval: 23ms
       controls: true        # named controls for this pinned effect
+      skip_late_frames: true    # see Frame pacing
+      render_limit: 60ms
       # plus every control key from the table above
 ```
 
@@ -566,12 +619,24 @@ reasonable look and is not WLED's.
 
 **A hub75 panel in an LVGL build** gets RGB565 (see the quick start), and the
 quantisation happens after this stage: red and blue keep five bits, green six.
-With gamma 2.2 that folds every canvas value below 53 (38 for green) into
-black, where the 24 bit path still sends 1 to 7 and the panel shows faint
-embers; slow fades and the particle fire lose their tails. For that build the
-other ordering is the better one: `gamma_correct: 1.0` on `wled_fx` and the
-driver's CIE1931 left on, so the 32 levels are spent on linear values and the
-curve runs on the widened 8 bit value inside the driver.
+With gamma 2.2, plain truncation folds every canvas value below 52 (37 for
+green) into black, where the 24 bit path still sends 1 to 7 and the panel shows
+faint embers; slow fades and the particle fire lose their tails.
+
+So RGB565 output is dithered by default. Before the low bits are dropped, each
+pixel adds a threshold from a 4x4 Bayer matrix, fixed to its place on the
+panel, and a value between two steps lights that share of each 4x4 tile at the
+step above: a red of 3 out of a step of 8 lights 6 pixels in 16. The tile
+keeps the value's average, so a fade goes out as a thinning pattern instead
+of stepping to black, at the cost of a fixed fine grain in the dark parts.
+`dither: false` puts plain truncation back; `api::set_dither()` flips it at
+runtime. It costs a 16 byte table in flash and a little time on the
+conversion; see the pull request that added it for measured numbers.
+
+Without the dither, the other ordering is the better one for that build:
+`gamma_correct: 1.0` on `wled_fx` and the driver's CIE1931 left on, so the 32
+levels are spent on linear values and the curve runs on the widened 8 bit
+value inside the driver.
 
 **A light.** ESPHome owns the output stage of a light, its `gamma_correct`
 defaults to 2.8, and it corrects *after* its own brightness scaling where WLED
@@ -593,6 +658,42 @@ itself after this component has handed over the frame.
 The last row is Matrix's spawn pixel. The effect builds it as
 `gamma8inv(175)` so that the output stage turns it back into 175, which is the
 round trip this table is really about.
+
+### Power: the estimate and the cap
+
+A display front end and an LVGL layer add up every channel of a frame while
+they convert it, after gamma and both brightness caps, so the sum is what the
+panel is driven with. Against full white, three times 255 a pixel, that is the
+frame's drive from 0 to 1: `api::power()` for the last frame, and a sensor for
+the mean over its polling interval.
+
+```yaml
+wled_fx:
+  id: fx
+  display_id: matrix
+  max_power: 40%     # optional; leaving it out is no cap
+
+sensor:
+  - platform: wled_fx
+    wled_fx_id: fx
+    type: power      # percent of full white
+    name: Panel drive
+```
+
+A LED's current follows the share of time it is on, so this share times the
+panel's full white draw estimates the LEDs' current, which is how WLED's
+automatic brightness limiter estimates it from the same channel sum. What it
+does not see: the hub75 driver's own `brightness`, which scales every LED the
+same way, and what the board and the panel draw with every LED off. See the
+pull request that added it for a panel measured against a plug.
+
+`max_power` scales a frame over it down with the brightness WLED's limiter
+picks, `limit * 255 / sum + 1`, in the same frame rather than the next: the
+canvas is converted a second time through a table scaled by that brightness.
+A frame under the cap costs nothing extra. Like WLED's, the result can sit one
+step over the cap, for the `+ 1`. `api::power_demand()` reads the frame before
+the cap; `api::set_max_power()` moves the cap at runtime. A light effect has
+neither: its frame goes through the light, which has its own output stage.
 
 ### Audio reactive effects
 
@@ -807,12 +908,18 @@ text_sensor:
     name: Effect controls
 
 # Microseconds per frame, averaged over the time the current effect has been
-# running, with its first second left out.
+# running, with its first second left out. `type: power` on a display front end
+# or a layer is the frame's drive instead; see Power: the estimate and the cap.
 sensor:
   - platform: wled_fx
     wled_fx_id: fx
     type: render_time  # or output_time
     name: Effect render time
+  # Frame deadlines that passed without a frame, counted since boot.
+  - platform: wled_fx
+    wled_fx_id: fx
+    type: skipped_frames
+    name: Skipped frames
 ```
 
 Colour 1 is also the master, as it is in WLED: its brightness scales the whole
@@ -823,10 +930,10 @@ false` if you want colour 1 to come from this entity rather than from the
 light's own colour.
 
 Actions: `wled_fx.set_effect`, `wled_fx.next_effect`, `wled_fx.set_palette`,
-`wled_fx.set_text`, `wled_fx.set_speed`, `wled_fx.set_intensity`,
+`wled_fx.set_custom_palette` (see [Custom palettes](#custom-palettes)), `wled_fx.set_text`, `wled_fx.set_speed`, `wled_fx.set_intensity`,
 `wled_fx.set_custom1` to `set_custom3`, `wled_fx.set_check1` to `set_check3`,
-`wled_fx.set_color`, and on a display front end `wled_fx.start` and
-`wled_fx.stop`.
+`wled_fx.set_color`, `wled_fx.set_throttle` (see [Frame pacing](#frame-pacing)),
+and on a display front end `wled_fx.start` and `wled_fx.stop`.
 
 ```yaml
 - wled_fx.set_color:
@@ -836,6 +943,53 @@ Actions: `wled_fx.set_effect`, `wled_fx.next_effect`, `wled_fx.set_palette`,
     green: 170
     blue: 0
 ```
+
+### Custom palettes
+
+Up to four palettes can be built from colours, in YAML or at runtime. They are
+WLED's custom palettes: the same 16 entry gradient WLED builds from a palette
+file with the same stops, the same IDs (200 for the first, down to 197), and
+listed after the 72 fixed ones as `Team`, `Team 2`, `Team 3` and `Team 4`. A
+custom palette that was never set is not on any list, so a build without them
+offers the same 72 palettes as before.
+
+```yaml
+wled_fx:
+  id: fx
+  display_id: matrix
+  palette: Team
+  custom_palettes:
+    - colors: ["#0C2340", "#FA4616"]             # Team
+    - colors: ["#C8102E", "#FFB81C", "#FFFFFF"]  # Team 2
+```
+
+Colours are `"#RRGGBB"`, `"RRGGBB"`, or a number such as `0xC8102E`, and are
+spread evenly from one end of the gradient to the other. `custom_palettes` is
+one list for the whole build, written on one entry (a bare entry with nothing
+else is fine); every output and light effect can use them.
+
+To change one while running, for a team picked from Home Assistant or a game
+feed:
+
+```yaml
+- wled_fx.set_custom_palette:
+    id: fx
+    index: 0                          # 0 to 3, Team to Team 4
+    colors: ["#002244", "#69BE28"]
+- wled_fx.set_custom_palette:
+    id: fx
+    index: 1
+    colors: !lambda "return {0x002244, 0x69BE28, 0xA5ACAF};"
+```
+
+The gradient is built once, when it is set; a frame only copies it. An output
+already on that palette shows the new colours from its next frame. A palette
+select lists a new one at its next republish, and Home Assistant only learns a
+new option when it connects again, so set them at boot (in YAML, or an
+`on_boot` action) when the dropdown there should list them. From C++, `api.h`
+has `set_custom_palette()` taking positioned stops, `set_custom_palette_colors()`,
+`clear_custom_palette()` and `custom_palette_id()`. A cleared or unset custom
+palette draws as Party, as on WLED.
 
 ### Named controls for one pinned effect
 
@@ -1014,6 +1168,91 @@ actions. `8ms` keeps exactly what the hand steps did; `auto` would ask for 7 ms
 at the default 23 ms frame. Don't mix the two: `running()` only knows about
 `start()` and `stop()`.
 
+### Playing an effect once
+
+`wled_fx.play_once` plays one effect for a set time, for a score or a doorbell,
+then puts back what was running: the same effect from its first frame, with
+its palette, every control and which of them were pinned exactly as before.
+
+```yaml
+button:
+  - platform: template
+    name: Celebrate
+    on_press:
+      - wled_fx.play_once:
+          id: fx
+          effect: PS Fireworks
+          duration: 6s
+          fade_in: 200ms      # optional, default none
+          fade_out: 500ms     # optional, default none
+          until_dark: true    # optional: end once the last spark is out
+          palette: Party      # optional, like every control below
+          intensity: 180      # speed, custom1 to custom3, check1 to check3 too
+          on_done:
+            - logger.log: "Celebration over"
+```
+
+- The one-shot starts on its own effect's defaults, not on the controls
+  pinned for the effect it interrupts, then takes the ones given here. Every
+  option can be a lambda.
+- Its clock starts on its first rendered frame. The fades scale the whole
+  frame through the brightness table, so they cost nothing between level
+  changes.
+- `until_dark` ends it once the frame has been lit and then stayed dark (no
+  channel above 8) for 3 frames in a row. It still ends at `duration` if that
+  never happens. PS Fireworks at its defaults on a 32x32 output burns out a
+  few frames before 3 s.
+- A second `play_once` while one plays replaces it, and what comes back is the
+  state from before the first. The first one's `on_done` does not run. A
+  second score restarts the celebration rather than being dropped.
+- Picking an effect any other way while one plays (a select, an action, a
+  lambda) ends it and keeps the new effect. A control changed while one plays
+  is dropped when the old state comes back.
+- On a display or LVGL layer that is stopped, `play_once` starts it and the
+  end stops it again, so `on_start` and `on_stop` run around it. `wled_fx.stop`
+  ends a one-shot.
+- On a light effect it plays only while that effect is the light's running
+  effect; otherwise it is refused with a warning in the log.
+- `on_done` runs once however it ends, after the old state is back.
+
+From C++, `api.h` has the same: `one_shot()`, `set_one_shot_control()`,
+`play_once()` with an optional done callback, `one_shot_active()` and
+`end_one_shot()`. `examples/m1-hub75-api.yaml` uses both.
+
+### Crossfading between effects
+
+`transition` fades from one effect to the next instead of cutting. Both keep
+animating while it runs: the old one fades out as the new one fades in.
+
+```yaml
+wled_fx:
+  - id: fx
+    display_id: matrix
+    effect: DNA
+    transition: 1s    # default 0s: an effect change cuts, as before
+```
+
+The light effect takes the same key under `wled_fx:` in `effects:`.
+
+- At 0, the default, nothing changes: no second canvas, no extra work.
+- Above 0, setup allocates a second canvas once and keeps it, in PSRAM where
+  the board has some. That is 4 bytes a pixel: 32 KB at 128x64, 64 KB at
+  128x128 or 256x64. The outgoing effect also keeps a scratch block of its own,
+  which grows once to the largest effect it has run (33 KB for Soap at 128x64)
+  and is reused after that. Nothing is allocated per crossfade.
+- During a crossfade both effects render every frame, so a frame takes the
+  two effects' render times plus the blend. A pair of heavy effects runs
+  slower for the length of the fade.
+- The blend is linear in the effect's own colours, before brightness and
+  gamma, in 256 steps. The midpoint is the two frames averaged.
+- An effect change during a crossfade starts a new one from the effect that
+  was fading in. A one-shot cuts in and out with its own fades, and ends any
+  crossfade that was running.
+- From C++: `set_transition_ms()`, `transition_ms()`, `can_transition()` and
+  `in_transition()` in `api.h`. A build configured at 0 has no second canvas,
+  so setting a time later still cuts; `can_transition()` says which kind of
+  build this is.
+
 ### An effect as an LVGL layer
 
 A firmware whose display belongs to LVGL can put an effect behind (or in
@@ -1128,15 +1367,23 @@ What has been checked:
   so both examples set `double_buffer: false`.
 * Render time per effect at both sizes, on the host, is in
   [docs/EFFECT-COSTS.md](docs/EFFECT-COSTS.md). The median effect takes about
-  5 times as long as at 64x64 (half of them between 4.2 and 6 times at
-  128x128, 5.5 times at 256x64). Device frame rates at these sizes have not
+  4 times as long as at 64x64 (3.9 times at 128x128, half of them between 3.7
+  and 4.0; 4.1 times at 256x64). Device frame rates at these sizes have not
   been measured.
+* A crossfade (`transition_length` above 0) allocates a second canvas at
+  setup: 67,152 B at 128x128 and 68,688 B at 256x64, in PSRAM, plus the
+  outgoing effect's scratch block while one runs. The dither, frame pacing,
+  the power estimate and the custom palettes allocate nothing that grows
+  with the panel. The host tests run the dither, the power estimate and frame
+  pacing at both sizes; a custom palette is a 48 B table at any size.
+
+ESPHome 2026.11.1, built on Linux:
 
 | Build | Flash | Static RAM |
 |---|---:|---:|
-| `m1-hub75.yaml`, 128x64, for comparison | 865,751 B | 109,663 B |
-| `hub75-128x128.yaml` | 864,043 B | 109,599 B |
-| `hub75-256x64.yaml` | 864,039 B | 109,599 B |
+| `m1-hub75.yaml`, 128x64, for comparison | 870,223 B | 110,175 B |
+| `hub75-128x128.yaml` | 868,731 B | 110,111 B |
+| `hub75-256x64.yaml` | 868,727 B | 110,111 B |
 
 ## Performance
 
@@ -1273,6 +1520,57 @@ pixels. A 60 LED strip, or a 16x16 matrix on the light path, renders in
 microseconds and the alternating pattern the frame gate was designed around
 works exactly as intended.
 
+### Frame pacing
+
+Three settings and one action decide what happens when frames do not fit the
+interval. Leaving all of them out is the frame gate as it was before they
+existed.
+
+`skip_late_frames: true` drops the deadlines a slow frame ran over. Without
+it, a frame that takes 30 ms on a 23 ms interval is followed by the next one on
+the very next loop tick, so a slow effect renders back to back and leaves the
+rest of the firmware only the gaps between ticks. With it, the next frame waits
+for the next deadline that has not passed yet: that effect renders every 46 ms
+instead of every 30, and the loop gets 16 ms of every 46 to itself. An effect
+that fits the interval is not affected at all.
+
+`render_limit: 60ms` turns on the runaway guard. An effect whose render alone
+(not the output to the panel) takes longer than that for `render_limit_frames`
+frames in a row, 5 unless set, is logged once with its name and time and
+replaced by the first effect the output offers:
+
+```
+[W][wled_fx]: '<effect>' took 80 ms to render, over the 60 ms limit for 5 frames in a row, switching to 'Fireworks'
+```
+
+The effect select follows the switch. If the slow effect is itself the first
+one offered, there is nothing to switch to: it is logged once and keeps running.
+The guard is off unless set because what is slow depends on the canvas: on a
+128x64 Game Day panel the slowest of its 52 effects, Distortion Waves, averages
+53 ms to render, close enough to 60 that a busy loop could tip it over, and at
+256x64 it would roughly double. Set the limit from the `render_time` sensor on
+your own panel, with room to spare.
+
+`wled_fx.set_throttle` renders one frame every `divisor` intervals until it is
+set back to 1, for when something else needs the CPU for a while, a firmware
+update check or a burst of network traffic:
+
+```yaml
+- wled_fx.set_throttle:
+    id: fx
+    divisor: 2    # half the frame rate; 1 puts it back
+```
+
+Most effects are timed by the clock and keep their speed while throttled, only
+drawing fewer frames; the few that move one step a frame slow down with it.
+Throttled frames are not counted as skipped.
+
+`api::skipped_frames()` and the `skipped_frames` sensor count every frame
+deadline that passed without a frame since boot: the ones `skip_late_frames`
+drops, and the ones the frame gate has always dropped when the loop stalled for
+more than a whole interval. `api::set_throttle()` and `api::throttle()` are the
+action's C++ side.
+
 ### Measuring it
 
 The two per-effect sensors are always compiled in:
@@ -1302,7 +1600,17 @@ ESP32-S3, its host microseconds a frame at 64x64 and 128x64, and the fps a Game
 Day panel holds for the effects it carries, at 64x64 and 128x64. The same
 numbers are in [docs/effect-costs.json](docs/effect-costs.json) for tools.
 `tools/effect_costs.py` writes both, and CI fails when the flash column no
-longer matches the code.
+longer matches the code: an effect added or gone, or an effect's bytes, or the
+own, shared or metadata totals, moved by more than 32 B or 3 percent,
+whichever is larger. Smaller moves are the linker shifting sections when other
+code changes, and the gap between a Windows and a Linux build, so they are
+listed in the log and do not fail. The engine row is listed, not checked: a
+front end change moves it, and each PR measures that with its own compiles.
+To rebuild the table before pushing a change to an effect, compile
+`tools/effect_costs/matrix-s3.yaml` with the ESPHome version the JSON names,
+then run `python tools/effect_costs.py flash --build
+tools/effect_costs/.esphome/build/wfx-costs-s3 --out flash.json` and
+`python tools/effect_costs.py write --flash flash.json`.
 
 ## Calling wled_fx from C++, and what a version bump may change
 
@@ -1331,8 +1639,8 @@ It covers effects by name and index, whether this output offers one, display
 names, palettes by name and ID, the per-effect controls (set, read, unpin so
 the next effect's default comes back, and reset to the running effect's
 default now), the colour slots and which of them the running effect draws
-with, whether it draws a background with colour 2, the profiler, and on a
-display front end start, stop and running. The comments in the header are its
+with, whether it draws a background with colour 2, the profiler, one-shot
+playback, crossfades, and on a display front end start, stop and running. The comments in the header are its
 documentation. `WLED_FX_API_LEVEL` says which calls a build has.
 
 `CHANGELOG.md` states the version promise: a patch or minor release never
@@ -1365,7 +1673,7 @@ cmake --build tools/sim/build
 tools/sim/build/wled_fx_sim --out tools/sim/out
 ```
 
-`--effect NAME`, `--group NAME`, `--palette N`, `--frames N`, `--size WxH`,
+`--effect NAME`, `--group NAME`, `--palette N`, `--team RRGGBB,RRGGBB` (custom palette `Team` from those colours), `--frames N`, `--size WxH`,
 `--map N`, `--speed N`, `--intensity N`, `--text STRING`, `--no-images` and
 `--list` narrow it down. `--speed`, `--intensity` and the `--custom` and
 `--check` options are how a state seen on hardware gets reproduced here, since
@@ -1407,6 +1715,49 @@ proves that count is real with a self-test whose answers are known in advance,
 and checks that an effect change allocates only when the new effect needs a
 bigger scratch block. [docs/MEMORY.md](docs/MEMORY.md) lists everything the
 component does allocate, where it lands and when.
+
+### Rendering from another program
+
+The same CMake project builds `wled_fx_render`, a static library with a plain C
+header, [`tools/sim/render/wled_fx_render.h`](tools/sim/render/wled_fx_render.h),
+so another program can render an effect into its own buffer: any size, the
+controls, the colour slots, a palette or a custom gradient, a seed, a clock,
+and RGB888 or the RGB565 a hub75 panel gets, optionally through the firmware's
+gamma. Another CMake project links it like this:
+
+```cmake
+add_subdirectory(path/to/esphome-wled-fx/tools/sim wled_fx EXCLUDE_FROM_ALL)
+target_link_libraries(my_tool PRIVATE wled_fx::render)
+```
+
+```c
+wled_fx_render_spec spec;
+wled_fx_render_preview_spec(&spec, "Matrix", 128, 64);  /* the gallery's timing */
+spec.format = WLED_FX_RENDER_RGB565;
+void *frames = malloc(wled_fx_render_buffer_bytes(&spec));
+int rc = wled_fx_render(&spec, frames, wled_fx_render_buffer_bytes(&spec));
+```
+
+A render is deterministic, and with `wled_fx_render_preview_spec()` an effect's
+frames are byte for byte the gallery's. CI holds it to that:
+[`tools/sim/render/example`](tools/sim/render/example) is a C program built as a
+separate project, and `tools/sim/check_render_lib.py` compares every frame of
+every effect it renders with `wled_fx_sim --anim`, on a panel, a strip, a team
+gradient, in RGB565, and at 128x128 and 256x64. One process renders one spec at
+a time: the engine's random generator and custom palettes are globals.
+
+### What changed between two releases
+
+`tools/compare_tags.py` builds the golden-frame bench from two git refs and
+lists the effects that draw differently:
+
+```
+python tools/compare_tags.py v0.6.2 HEAD --markdown
+```
+
+Both builds run on the same machine with the same compiler, so a changed hash
+is a code change, not a platform one. `--size` and `--frames` render more than
+the golden file's 40 frames at 64x64, and `--effect` one effect only.
 
 ## Contributing an effect
 

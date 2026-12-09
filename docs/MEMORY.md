@@ -110,6 +110,8 @@ follows the longer side.
 | Effect scratch, largest 2D particle effect (host) | 26,012 PS Fire | 27,292 PS Fire | 27,292 PS Fire | 27,292 PS Fire | same |
 | Effect scratch, Dissolve and Fairytwinkle, 1D effects at 4 B a pixel once a matrix maps them (host, `include_1d_effects: true`) | 16,384 | 32,768 | 65,536 | 65,536 | same |
 | LVGL layer: the LVGL canvas's buffer, w x h x 2, instead of the frame buffer | 8,192 | 16,384 | 32,768 | 32,768 | LVGL's allocator, PSRAM first |
+| Crossfade, `transition_length` above 0: a second canvas with its row scratch and pinwheel table (host, `wled_fx_crossfade_test`) | 17,232 | 34,384 | 67,152 | 68,688 | `platform_alloc()`, PSRAM first, once at setup |
+| Crossfade: the outgoing effect's scratch block, as large as the row for effect scratch above | 26,012 | 33,164 | 65,932 | 66,316 | `platform_alloc()`, PSRAM first |
 | hub75 driver's DMA bit planes, one buffer (esp-hub75 0.3.5, not wled_fx's) | 32,768 | 65,536 | 131,072 | 131,072 | internal DMA RAM, always |
 
 The scratch figures come from the host simulator's largest block per effect,
@@ -131,7 +133,11 @@ with wifi up, so both example configurations set `double_buffer: false`.
 `bit_depth` scales it: 6 bit planes instead of 8 is three quarters of it.
 
 Things that do not scale with the panel: the select arenas, the audio ring
-buffer and FFT task, and the static RAM of the build (the component objects
+buffer and FFT task, the four custom palettes (`Team` to `Team 4`, 48 B each
+in static RAM), the dither, frame pacing and the power estimate (none of the
+three allocates; full white at 16384 pixels sums to 12,533,760, well inside the
+32 bit total, which `wled_fx_output_test` checks at 256x64), and the static RAM
+of the build (the component objects
 are the same size at any panel size; the README's Matrix sizes section has the
 compiled figures).
 

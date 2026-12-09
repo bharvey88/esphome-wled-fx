@@ -7,7 +7,7 @@
   "classes": {
    "shared": 30208,
    "engine": 13422,
-   "own": 101410,
+   "own": 101542,
    "other": 428,
    "meta": 13411
   },
@@ -3603,11 +3603,11 @@
    "kind": "2D",
    "function": "mode_2Dcrazybees",
    "flash_bytes": {
-    "flash": 1036,
-    "own": 984,
+    "flash": 1092,
+    "own": 1040,
     "meta": 52,
     "shared": 43,
-    "with_shared": 1079,
+    "with_shared": 1135,
     "ram": 0
    },
    "host_us": {
@@ -5451,11 +5451,11 @@
    "kind": "2D",
    "function": "mode_particlegalaxy",
    "flash_bytes": {
-    "flash": 743,
-    "own": 664,
+    "flash": 819,
+    "own": 740,
     "meta": 79,
     "shared": 377,
-    "with_shared": 1120,
+    "with_shared": 1196,
     "ram": 0
    },
    "host_us": {

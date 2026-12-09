@@ -112,6 +112,7 @@ CONF_CANVAS_MEMORY = "canvas_memory"
 CONF_LOOP_INTERVAL = "loop_interval"
 CONF_OUTPUT_FORMAT = "output_format"
 CONF_DITHER = "dither"
+CONF_MAX_POWER = "max_power"
 CONF_AUTOSTART = "autostart"
 CONF_ON_START = "on_start"
 CONF_ON_STOP = "on_stop"
@@ -948,6 +949,11 @@ _ENTRY_SCHEMA = cv.Schema(
         # No default: it depends on the output format, which is only known in
         # _final_validate(). See _dither_for().
         cv.Optional(CONF_DITHER): cv.boolean,
+        # A cap on the frame's drive as a share of full white, which a frame
+        # over it is scaled down to the way WLED's automatic brightness limiter
+        # does. No default, for the same reason as loop_interval; leaving it out
+        # is no cap.
+        cv.Optional(CONF_MAX_POWER): cv.percentage,
         # No default, for the same reason as loop_interval; to_code() treats
         # leaving it out as true, which is how the component always behaved.
         cv.Optional(CONF_AUTOSTART): cv.boolean,
@@ -1024,6 +1030,7 @@ def _validate_entry(config):
         CONF_LOOP_INTERVAL,
         CONF_OUTPUT_FORMAT,
         CONF_DITHER,
+        CONF_MAX_POWER,
         CONF_AUTOSTART,
         CONF_ON_START,
         CONF_ON_STOP,
@@ -1686,6 +1693,8 @@ async def to_code(config):
             cg.add(var.set_output_format(OUTPUT_FORMATS[output_format]))
         if _dither_for(None, entry, output_format):
             cg.add(var.set_dither(True))
+        if entry.get(CONF_MAX_POWER, 1.0) < 1.0:
+            cg.add(var.set_max_power(entry[CONF_MAX_POWER]))
         # A display is a matrix, so this front end is always a 2D output.
         cg.add(var.set_layout_2d(True))
         cg.add(

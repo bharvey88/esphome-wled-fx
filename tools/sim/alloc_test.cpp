@@ -20,6 +20,11 @@
 //    allocate once, exactly B's size, and only if B needs more than A did; and
 //    B back to A must allocate nothing at all. Each effect's need is measured
 //    on its own beforehand, on a fresh engine.
+// 4. One-shot playback. Engine::play_once() of PS Fireworks over DNA, with
+//    fades and until_dark, run to its end twenty times at each geometry. The
+//    first frame of the first round may grow the scratch block to PS
+//    Fireworks' size; nothing else may allocate: not play_once(), not a frame,
+//    not the end that puts DNA back.
 //
 // Exit status is the number of failures.
 
@@ -382,7 +387,61 @@ void switch_test(SwitchTotals &totals, const std::vector<Geometry> &geometries) 
   }
 }
 
-/* --- 4. figures for docs/MEMORY.md ----------------------------------------
+/* --- 4. one-shot playback ---------------------------------------------------- */
+
+struct OneShotTotals {
+  int rounds{0};
+  uint64_t late_allocations{0};
+};
+
+void one_shot_test(OneShotTotals &totals, const std::vector<Geometry> &geometries) {
+  constexpr int ROUNDS = 20;
+  printf("One-shot playback: PS Fireworks over DNA, %d rounds a geometry\n", ROUNDS);
+  const size_t dna = static_cast<size_t>(EffectRegistry::index_of("DNA"));
+  for (const auto &geo : geometries) {
+    Engine engine;
+    platform_seed_random(0xC0FFEEu);
+    if (!engine.init(geo.w, geo.h) || !engine.set_effect("DNA")) {
+      check(false, geo.label + ": could not start DNA");
+      continue;
+    }
+    OneShotRequest shot;
+    shot.effect_index = static_cast<size_t>(EffectRegistry::index_of("PS Fireworks"));
+    shot.duration_ms = 600;
+    shot.fade_in_ms = 100;
+    shot.fade_out_ms = 200;
+    shot.until_dark = true;
+    shot.set_control(OVERRIDE_PALETTE, 6);
+    uint32_t now = 1000;
+    run(engine, 4, now);
+    uint64_t late = 0;
+    int ended = 0;
+    for (int round = 0; round < ROUNDS; round++) {
+      // play_once() itself, then every frame, each counted on its own.
+      uint64_t calls = wfsim::count_allocs([&] { engine.play_once(shot); });
+      for (int f = 0; f < 40 && engine.one_shot_active(); f++) {
+        const uint64_t frame_calls = wfsim::count_allocs([&] { engine.render(now); });
+        now += STEP_MS;
+        // Round 0, frame 0 is where PS Fireworks sizes its particle system.
+        if (!(round == 0 && f == 0))
+          calls += frame_calls;
+      }
+      if (engine.take_one_shot_ended())
+        ended++;
+      calls += wfsim::count_allocs([&] { run(engine, 4, now); });
+      late += calls;
+    }
+    totals.rounds += ROUNDS;
+    totals.late_allocations += late;
+    const bool back = engine.effect_index() == dna;
+    char line[200];
+    snprintf(line, sizeof(line), "%s: %d of %d one-shots ended, back on %s, %llu allocation(s) after the first frame",
+             geo.label.c_str(), ended, ROUNDS, back ? "DNA" : "something else", static_cast<unsigned long long>(late));
+    check(ended == ROUNDS && late == 0 && back, line);
+  }
+}
+
+/* --- 5. figures for docs/MEMORY.md ----------------------------------------
  *
  * Not a test. The device keeps a few things on the heap that are sized from
  * the registry, and this prints them from the registry so the document quotes
@@ -450,9 +509,12 @@ int main(int argc, char **argv) {
 
   SwitchTotals totals;
   switch_test(totals, geometries);
+  OneShotTotals one_shots;
+  one_shot_test(one_shots, geometries);
   printf("\n%d effect(s), %d change(s) each way, %d expected to grow the block, %llu allocation(s) seen; "
-         "%d failure(s)\n",
-         totals.effects, totals.pairs, totals.grew, static_cast<unsigned long long>(totals.allocations), failures);
+         "%d one-shot(s), %llu allocation(s) after the first frame; %d failure(s)\n",
+         totals.effects, totals.pairs, totals.grew, static_cast<unsigned long long>(totals.allocations),
+         one_shots.rounds, static_cast<unsigned long long>(one_shots.late_allocations), failures);
   memory_figures();
   return failures;
 }

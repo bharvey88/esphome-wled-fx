@@ -295,8 +295,21 @@ std::vector<uint8_t> scaled(int cw, int ch, int s, bool mx, bool my, int ow, int
   for (size_t i = 0; i < canvas.size(); i++)
     canvas[i] = static_cast<uint32_t>(i);
   std::vector<uint8_t> out(stride * oh, 0xEE);
-  canvas_to_scaled<1>(canvas.data(), cw, ch, s, mx, my, out.data(), ow, oh, stride,
-                      [](uint32_t c, uint8_t *dst) { dst[0] = static_cast<uint8_t>(c); });
+  canvas_to_scaled<1>(canvas.data(), nullptr, 0, cw, ch, s, mx, my, out.data(), ow, oh, stride, false,
+                      [](uint32_t c, uint8_t *dst, int, int) -> uint32_t {
+                        dst[0] = static_cast<uint8_t>(c);
+                        return 0;
+                      });
+  // The per-pixel path, which the dither takes, has to place every pixel the
+  // same way.
+  std::vector<uint8_t> each(stride * oh, 0xEE);
+  canvas_to_scaled<1>(canvas.data(), nullptr, 0, cw, ch, s, mx, my, each.data(), ow, oh, stride, true,
+                      [](uint32_t c, uint8_t *dst, int, int) -> uint32_t {
+                        dst[0] = static_cast<uint8_t>(c);
+                        return 0;
+                      });
+  if (each != out)
+    check(false, "the per-pixel path places pixels as the copying path does");
   return out;
 }
 
@@ -356,6 +369,119 @@ void test_odd_size() {
   check(r.panel.at(64, 32) == r.canvas_px(32, 16), "and the corner pixel is the canvas's last pixel");
 }
 
+/* What one output pixel should be, worked out pixel by pixel from the canvas:
+ * the block it is in, reflected on a mirrored axis past the canvas, blended
+ * with the outgoing canvas when there is one, through the table, dithered by
+ * the output pixel's own position. Adds its channels to `sum`. */
+uint16_t reference_565(const std::vector<uint32_t> &in, const std::vector<uint32_t> *from, uint16_t mix, int cw,
+                       int ch, int s, bool mx, bool my, int ow, int oh, int x, int y, const uint8_t *lut, bool dither,
+                       uint32_t &sum) {
+  const int blocks_w = (ow + s - 1) / s, blocks_h = (oh + s - 1) / s;
+  int bx = x / s, by = y / s;
+  if (mx && bx >= cw)
+    bx = blocks_w - 1 - bx;
+  if (my && by >= ch)
+    by = blocks_h - 1 - by;
+  const size_t i = static_cast<size_t>(by) * cw + bx;
+  const uint32_t c = from != nullptr ? esphome::wled_fx::crossfade_pixel((*from)[i], in[i], mix) : in[i];
+  if (dither)
+    return esphome::wled_fx::to_rgb565_dither(c, lut, esphome::wled_fx::BAYER4[y & 3][x & 3], sum);
+  return esphome::wled_fx::to_rgb565(c, lut, sum);
+}
+
+/* canvas_to_rgb565_scaled() against reference_565() on every output pixel, and
+ * its return against the channel sum over every output pixel, with and without
+ * the dither and a crossfade, on short blocks, mirrors and a padded stride. */
+void test_dither_power_crossfade_converter() {
+  printf("canvas_to_rgb565_scaled() with the dither, the power sum and a crossfade, pixel by pixel\n");
+  uint8_t lut[256];
+  for (int i = 0; i < 256; i++)
+    lut[i] = static_cast<uint8_t>((i * 200) / 255);  // not the identity, so the table is used
+  struct Case {
+    int ow, oh, s;
+    bool mx, my;
+  };
+  const Case cases[] = {{128, 64, 2, false, false}, {65, 33, 2, true, false}, {128, 64, 4, true, true},
+                        {256, 64, 2, false, true},  {30, 18, 4, true, true}};
+  uint32_t seed = 12345;
+  auto next = [&seed]() {
+    seed = seed * 1103515245u + 12345u;
+    return (seed >> 8) & 0xFFFFFFu;
+  };
+  for (const Case &k : cases) {
+    const int cw = esphome::wled_fx::render_length(k.ow, k.s, k.mx);
+    const int ch = esphome::wled_fx::render_length(k.oh, k.s, k.my);
+    std::vector<uint32_t> in(static_cast<size_t>(cw) * ch), from(in.size());
+    for (size_t i = 0; i < in.size(); i++) {
+      in[i] = next();
+      from[i] = next();
+    }
+    const size_t stride = static_cast<size_t>(k.ow) + 3;
+    for (int dither = 0; dither < 2; dither++) {
+      for (int fade = 0; fade < 2; fade++) {
+        const uint16_t mix = fade ? 77 : 0;
+        std::vector<uint16_t> out(stride * k.oh, 0xBEEF);
+        const uint32_t sum = esphome::wled_fx::canvas_to_rgb565_scaled(
+            in.data(), fade ? from.data() : nullptr, mix, cw, ch, k.s, k.mx, k.my, out.data(), k.ow, k.oh, stride, lut,
+            dither == 1);
+        uint32_t want_sum = 0;
+        bool pixels_ok = true, padding_ok = true;
+        for (int y = 0; y < k.oh; y++) {
+          for (int x = 0; x < k.ow; x++) {
+            const uint16_t want = reference_565(in, fade ? &from : nullptr, mix, cw, ch, k.s, k.mx, k.my, k.ow, k.oh,
+                                                x, y, lut, dither == 1, want_sum);
+            pixels_ok = pixels_ok && out[static_cast<size_t>(y) * stride + x] == want;
+          }
+          for (size_t x = k.ow; x < stride; x++)
+            padding_ok = padding_ok && out[static_cast<size_t>(y) * stride + x] == 0xBEEF;
+        }
+        const std::string name = size_name(k.ow, k.oh) + " scale " + std::to_string(k.s) +
+                                 (k.mx ? " mirror x" : "") + (k.my ? " mirror y" : "") +
+                                 (dither ? ", dithered" : "") + (fade ? ", crossfading" : "");
+        check(pixels_ok && padding_ok, name + ": every pixel, padding untouched");
+        check(sum == want_sum, name + ": the power sum covers every output pixel (" + std::to_string(sum) + ")");
+      }
+    }
+  }
+}
+
+/* The display front end at scale 2 with the dither on, the power estimate and
+ * a crossfade running: power() is the share of white over the whole output,
+ * the same as the canvas would give drawn at full size, and the frame is the
+ * blend of the two small canvases. */
+void test_front_end_dither_power_crossfade() {
+  printf("Display front end at 64x32 shown from 32x16: dither, power and a crossfade\n");
+  now_ms = START_MS;
+  platform_seed_random(SEED);
+  Rig &r = make_rig(64, 32, 2, false, false, OutputFormat::RGB565);
+  r.fx.set_dither(true);
+  r.fx.engine().set_transition_ms(2000);
+  r.fx.set_effect_by_name("Soap");
+  r.fx.setup();
+  r.frames(20);
+  r.fx.set_effect_by_name("Plasma Ball");
+  r.frames(10);
+  check(r.fx.engine().in_transition(), "a crossfade is running");
+  const auto &to = r.fx.engine().canvas();
+  const auto &from = r.fx.engine().transition_from();
+  check(from.width() == 32 && from.height() == 16, "the outgoing canvas is the small size too, 32x16");
+  const std::vector<uint32_t> in(to.pixels(), to.pixels() + to.size());
+  const std::vector<uint32_t> old(from.pixels(), from.pixels() + from.size());
+  const uint16_t mix = r.fx.engine().transition_mix();
+  uint8_t lut[256];
+  for (int i = 0; i < 256; i++)
+    lut[i] = static_cast<uint8_t>(i);  // gamma 1.0 at full brightness
+  uint32_t sum = 0;
+  bool ok = true;
+  for (int y = 0; y < 32; y++)
+    for (int x = 0; x < 64; x++)
+      ok = ok && r.panel.at(x, y) == reference_565(in, &old, mix, 32, 16, 2, false, false, 64, 32, x, y, lut, true, sum);
+  check(ok, "every output pixel is the blend, dithered by its own position");
+  const float want = static_cast<float>(sum) / (765.0f * 64 * 32);
+  check(r.fx.power() == want, "power() is the share of white over all 2048 output pixels (" +
+                                  std::to_string(r.fx.power()) + ")");
+}
+
 }  // namespace
 
 int main() {
@@ -372,6 +498,8 @@ int main() {
   test_scale_one_is_unchanged();
   test_edges_by_hand();
   test_odd_size();
+  test_dither_power_crossfade_converter();
+  test_front_end_dither_power_crossfade();
   printf("%d failure(s)\n", failures);
   return failures;
 }

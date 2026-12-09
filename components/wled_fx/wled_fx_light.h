@@ -31,6 +31,9 @@ class WledFxLightEffect : public light::AddressableLightEffect, public WledFxCon
   void apply(light::AddressableLight &it, const Color &current_color) override;
 
  protected:
+  // Only while the light is running this effect.
+  bool one_shot_ready_() const override { return this->ready_; }
+
   int width_{0};
   int height_{0};
   bool serpentine_{false};

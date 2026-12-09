@@ -24,7 +24,11 @@ subcommand each, and a fifth that merges them:
   write   merges whatever it is given into the JSON and the Markdown table,
           keeping the parts it was not given from the JSON already there.
   check   fails if the flash part of the committed JSON no longer matches a
-          fresh build, which is what CI runs.
+          fresh build, which is what CI runs. An effect's numbers may move by
+          --bytes or --percent, whichever is larger, before it fails: layout
+          drift from unrelated code, and between a Windows and a Linux build,
+          stays under that, and a real change to an effect goes over it. The
+          engine and other rows are reported, not checked.
 
 How flash is attributed
 -----------------------
@@ -66,6 +70,7 @@ import collections
 import datetime
 import importlib.util
 import json
+import os
 import pathlib
 import platform
 import re
@@ -870,6 +875,8 @@ def main() -> int:
 
     p = sub.add_parser("check", help="fail if the committed flash columns are stale")
     p.add_argument("--flash", type=pathlib.Path, required=True)
+    p.add_argument("--bytes", type=int, default=32, help="bytes a number may move without failing")
+    p.add_argument("--percent", type=float, default=3.0, help="percent a number may move without failing")
     p.add_argument("--json", type=pathlib.Path, default=JSON_PATH)
     p.add_argument("--md", type=pathlib.Path, default=MD_PATH)
 
@@ -972,27 +979,64 @@ def main() -> int:
         flash = json.loads(args.flash.read_text(encoding="utf-8"))
         fresh = merge(committed, flash, None, {}, {"esphome": committed.get("flash_build", {}).get("esphome")})
         built_on = (committed.get("flash_build") or {}).get("built_on")
-        problems = []
+        problems, drift = [], []
+
+        def compare(label: str, before: dict, after: dict, fields) -> None:
+            # A change inside the tolerance is layout drift: the linker moves a
+            # section a few bytes when unrelated code changes, and Windows and
+            # Linux builds of the same source differ by a few bytes too. It is
+            # reported, not failed. Anything bigger is a real change to the
+            # effect and the table has to be rebuilt.
+            for field in fields:
+                a, b = (before or {}).get(field), (after or {}).get(field)
+                if a == b:
+                    continue
+                if a is None or b is None:
+                    problems.append(f"{label} {field}: committed {a} now {b}")
+                    continue
+                allowed = max(args.bytes, abs(a) * args.percent / 100)
+                (problems if abs(b - a) > allowed else drift).append(
+                    f"{label} {field}: committed {a} now {b} ({b - a:+d} B, allowed {allowed:.0f})"
+                )
+
         old = {e["name"]: e for e in committed["effects"]}
         new = {e["name"]: e for e in fresh["effects"]}
         for name in sorted(set(old) | set(new)):
             if name not in old or name not in new:
                 problems.append(f"{name}: {'new' if name in new else 'gone'}")
-            elif old[name].get("flash_bytes") != new[name].get("flash_bytes"):
-                problems.append(f"{name}: committed {old[name].get('flash_bytes')} now {new[name].get('flash_bytes')}")
-        if (committed.get("flash_build") or {}).get("classes") != (fresh.get("flash_build") or {}).get("classes"):
-            problems.append(
-                f"classes: committed {committed['flash_build'].get('classes')} now {fresh['flash_build']['classes']}"
-            )
+            else:
+                before, after = old[name].get("flash_bytes") or {}, new[name].get("flash_bytes") or {}
+                compare(name, before, after, sorted(set(before) | set(after)))
+        old_classes = (committed.get("flash_build") or {}).get("classes") or {}
+        new_classes = (fresh.get("flash_build") or {}).get("classes") or {}
+        # Only the classes the effects make up are checked. The engine and
+        # other rows are what the front ends cost whatever effects are built,
+        # so a front end change moves them; each PR measures that with its own
+        # compiles, and the rows are brought up to date the next time the
+        # table is written.
+        compare("classes", old_classes, new_classes, ("own", "shared", "meta"))
+        for field in ("engine", "other"):
+            if old_classes.get(field) != new_classes.get(field):
+                drift.append(f"classes {field}: committed {old_classes.get(field)} now {new_classes.get(field)} (not checked)")
         if args.md.is_file() and args.md.read_text(encoding="utf-8") != render_markdown(committed):
             problems.append(f"{args.md} is not what {args.json} renders to")
+        if drift:
+            print(f"{len(drift)} changes inside the tolerance, not failed:")
+            for line in drift[:40]:
+                print("  " + line)
+            if os.environ.get("GITHUB_ACTIONS"):
+                print(f"::notice title=Effect cost table::{len(drift)} flash numbers moved inside the tolerance")
         if problems:
             print(f"{len(problems)} differences from {args.json}:")
             for line in problems[:40]:
                 print("  " + line)
             print(
                 "Regenerate from this run's flash.json in the effect-costs artifact: "
-                "python tools/effect_costs.py write --flash flash.json"
+                "python tools/effect_costs.py write --flash flash.json\n"
+                "Or before pushing, with the ESPHome version in docs/effect-costs.json: "
+                "esphome compile tools/effect_costs/matrix-s3.yaml, then "
+                "python tools/effect_costs.py flash --build tools/effect_costs/.esphome/build/wfx-costs-s3 --out flash.json, "
+                "then the write command above"
             )
             if built_on and built_on != platform.system():
                 print(
@@ -1000,7 +1044,7 @@ def main() -> int:
                     "The same compiler lays the image out a few bytes differently on each, so compare like with like."
                 )
             return 1
-        print(f"{len(new)} effects, flash columns match {args.json}")
+        print(f"{len(new)} effects, flash columns match {args.json} within the tolerance")
         return 0
     return 2
 

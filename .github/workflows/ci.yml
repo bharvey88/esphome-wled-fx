@@ -95,6 +95,11 @@ jobs:
       - name: Stated C++ API, its Game Day fixture, and the promised names
         run: tools/sim/build/wled_fx_api_test
 
+      # "Team" to "Team 4": each gradient against values worked out by hand from
+      # WLED's builder, and nothing listed or renamed until one is set.
+      - name: Custom palettes match WLED's gradient for the same stops
+        run: tools/sim/build/wled_fx_palette_test
+
       # The display front end built for real against stub ESPHome headers:
       # start, frames, stop, start again draws the effect's frame 0, the main
       # loop interval is put back, and reset_control() and
@@ -112,10 +117,41 @@ jobs:
       # The LVGL layer against an LVGL 9 stub: the RGB565 words it writes into
       # the canvas buffer (checked against values worked out by hand), the row
       # stride, the canvas it makes on a page, under and over as child indices,
-      # opacity, and no render, no invalidate and no allocation while hidden,
-      # stopped or switched off.
+      # opacity, no render, no invalidate and no allocation while hidden,
+      # stopped or switched off, and a one-shot on a stopped and a hidden layer.
       - name: LVGL layer, conversion, z-order and the hidden and stopped cases
         run: tools/sim/build/wled_fx_lvgl_test
+
+      # Frame pacing against a simulated clock and a probe effect whose frames
+      # take as long as the test says: the frame times and skip counts of the
+      # old gate and of skip_late_frames worked out by hand, the runaway guard
+      # tripping on exactly the fifth 80 ms frame, throttle 2 halving the frames,
+      # at 64x64, 128x128 and 256x64, and no allocation while any of it runs.
+      - name: Frame pacing, skipped frames, the runaway guard and the throttle
+        run: tools/sim/build/wled_fx_pacing_test
+      # One-shot playback through the display front end: on_done once at frame
+      # 129 of a 3 s one-shot at 43 fps, the effect, controls and pins that come
+      # back (checked against a fresh engine's frame), a second call while one
+      # plays, the fade ramps, until_dark against probe effects, a stopped
+      # display started and stopped again, and nothing allocated across 50 runs.
+      - name: One-shot playback, its end, what comes back and no allocation
+        run: tools/sim/build/wled_fx_one_shot_test
+
+      # Crossfades through the display front end: the midpoint frame of a 1 s
+      # crossfade against the two effects rendered alone and averaged, every
+      # frame of the ramp, RGB565, the default cutting with no second canvas,
+      # a change during a crossfade, a one-shot cutting one, a crossfade on a
+      # custom palette, and nothing allocated across 60 crossfades. Prints the
+      # PSRAM a transition costs at 128x64, 128x128 and 256x64.
+      - name: Crossfades, the midpoint frame and no allocation
+        run: tools/sim/build/wled_fx_crossfade_test
+
+      # The ordered dither into RGB565, against a Bayer matrix and a converter
+      # written out again in the test, the share of lit pixels worked out by
+      # hand, and PS Fire's tail with and without it, at up to 256x64. The power
+      # estimate and its cap, and the dither and power of a custom palette frame.
+      - name: Output stage, the RGB565 dither
+        run: tools/sim/build/wled_fx_output_test
 
       # One hash per effect over every pixel of every frame of a fixed 40 frame
       # run with the host RNG seeded. This is what makes a performance change
@@ -124,6 +160,19 @@ jobs:
       # `wled_fx_bench --write tools/sim/golden.txt` and says so in its message.
       - name: Golden frames, no effect draws anything different
         run: tools/sim/build/wled_fx_bench --check tools/sim/golden.txt
+
+      # The render library (tools/sim/render/wled_fx_render.h) linked by another
+      # CMake project, a plain C program, and its frames against the
+      # simulator's --anim ones, which the gallery is made from: every effect,
+      # every byte, at the preview size, on a strip, on a team gradient, packed
+      # as RGB565, and at the two large panel sizes.
+      - name: Render library, linked from another project, draws the gallery's frames
+        run: |
+          cmake -S tools/sim/render/example -B build-render -G Ninja
+          cmake --build build-render
+          for args in "--size 64x32" "--size 64x1" "--size 64x32 --team 0C2340,FA4616" "--size 64x32 --rgb565" "--size 128x128" "--size 256x64"; do
+            python3 tools/sim/check_render_lib.py --sim tools/sim/build/wled_fx_sim --example build-render/render_example $args
+          done
 
       - name: Comparison metrics agree with synthetic patterns of known velocity
         run: |

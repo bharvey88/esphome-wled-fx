@@ -1412,6 +1412,49 @@ and checks that an effect change allocates only when the new effect needs a
 bigger scratch block. [docs/MEMORY.md](docs/MEMORY.md) lists everything the
 component does allocate, where it lands and when.
 
+### Rendering from another program
+
+The same CMake project builds `wled_fx_render`, a static library with a plain C
+header, [`tools/sim/render/wled_fx_render.h`](tools/sim/render/wled_fx_render.h),
+so another program can render an effect into its own buffer: any size, the
+controls, the colour slots, a palette or a custom gradient, a seed, a clock,
+and RGB888 or the RGB565 a hub75 panel gets, optionally through the firmware's
+gamma. Another CMake project links it like this:
+
+```cmake
+add_subdirectory(path/to/esphome-wled-fx/tools/sim wled_fx EXCLUDE_FROM_ALL)
+target_link_libraries(my_tool PRIVATE wled_fx::render)
+```
+
+```c
+wled_fx_render_spec spec;
+wled_fx_render_preview_spec(&spec, "Matrix", 128, 64);  /* the gallery's timing */
+spec.format = WLED_FX_RENDER_RGB565;
+void *frames = malloc(wled_fx_render_buffer_bytes(&spec));
+int rc = wled_fx_render(&spec, frames, wled_fx_render_buffer_bytes(&spec));
+```
+
+A render is deterministic, and with `wled_fx_render_preview_spec()` an effect's
+frames are byte for byte the gallery's. CI holds it to that:
+[`tools/sim/render/example`](tools/sim/render/example) is a C program built as a
+separate project, and `tools/sim/check_render_lib.py` compares every frame of
+every effect it renders with `wled_fx_sim --anim`, on a panel, a strip, a team
+gradient, in RGB565, and at 128x128 and 256x64. One process renders one spec at
+a time: the engine's random generator and custom palettes are globals.
+
+### What changed between two releases
+
+`tools/compare_tags.py` builds the golden-frame bench from two git refs and
+lists the effects that draw differently:
+
+```
+python tools/compare_tags.py v0.6.2 HEAD --markdown
+```
+
+Both builds run on the same machine with the same compiler, so a changed hash
+is a code change, not a platform one. `--size` and `--frames` render more than
+the golden file's 40 frames at 64x64, and `--effect` one effect only.
+
 ## Contributing an effect
 
 Read `PORTING.md`. It has the exact transform table, the file conventions, how the

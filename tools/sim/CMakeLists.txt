@@ -244,3 +244,21 @@ if(WLED_FX_SANITIZE)
     target_compile_options(wled_fx_lvgl_test PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer -g)
     target_link_options(wled_fx_lvgl_test PRIVATE -fsanitize=address,undefined)
 endif()
+
+# The render library: wled_fx_render.h, a plain C call that renders an effect
+# into a buffer, for another program to link. Same engine, same effects and
+# the simulator's preview timing, so its frames are the gallery's. Another
+# CMake project takes it with add_subdirectory(<this folder> ... EXCLUDE_FROM_ALL)
+# and target_link_libraries(... wled_fx::render); render/example/ is one.
+add_library(wled_fx_render STATIC
+    render/wled_fx_render.cpp
+    ${CMAKE_CURRENT_BINARY_DIR}/groups_generated.cpp
+    ${ENGINE_SOURCES}
+)
+add_library(wled_fx::render ALIAS wled_fx_render)
+target_compile_definitions(wled_fx_render PRIVATE WLED_FX_HOST_BUILD WLED_FX_ALL_EFFECTS)
+target_include_directories(wled_fx_render
+    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/render
+    PRIVATE ${ENGINE_DIR})
+target_compile_options(wled_fx_render PRIVATE -Wall -Wextra -Wno-unused-parameter)
+set_target_properties(wled_fx_render PROPERTIES POSITION_INDEPENDENT_CODE ON)

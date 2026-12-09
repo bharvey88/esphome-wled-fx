@@ -61,6 +61,11 @@ effect looks, which follows upstream WLED.
   `set_custom_palette_colors()`, `clear_custom_palette()` and
   `custom_palette_id()`. A build that sets none lists the same 72 palettes.
   The simulator takes `--team RRGGBB,RRGGBB`.
+- `wled_fx_render`, a static library with a C header
+  (`tools/sim/render/wled_fx_render.h`) that renders an effect on the host into
+  a buffer, RGB888 or RGB565, for another program to link; its frames are the
+  gallery's. `tools/compare_tags.py` lists the effects that draw differently
+  between two git refs.
 
 ## 0.6.2 (2026-11-20)
 

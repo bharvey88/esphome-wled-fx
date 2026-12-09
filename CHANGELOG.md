@@ -53,6 +53,12 @@ effect looks, which follows upstream WLED.
   canvas is hidden, off its page or stopped. `api.h` level 3: `api::Layer`,
   `canvas()`, `set_opacity()`, `apply_z_order()`, and `set_max_brightness()`,
   which a display front end takes too. `examples/m1-hub75-lvgl-layer.yaml`.
+- The ESPHome window, written down and enforced: 2026.3.0 or newer, and
+  2026.5.0 for the LVGL layer and the audio source. An older release is
+  refused by config validation with a message that names the release needed,
+  where it used to fail on a keyword, an import or a missing header. CI builds
+  the examples on each floor, the current beta and ESPHome's dev branch, on
+  every pull request and weekly. README "ESPHome versions".
 
 ## 0.6.2 (2026-11-20)
 

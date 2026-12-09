@@ -10,6 +10,36 @@ import logging
 from pathlib import Path
 import re
 
+from esphome.const import __version__ as ESPHOME_VERSION
+
+
+def _version_tuple(text):
+    """2026.3.0, 2026.3.0b1 and 2026.3.0-dev all read as (2026, 3, 0)."""
+    match = re.match(r"(\d+)\.(\d+)\.(\d+)", text)
+    return tuple(int(part) for part in match.groups()) if match else (0, 0, 0)
+
+
+# The oldest ESPHome each part builds on, found by compiling the examples on
+# each release; .github/workflows/esphome-versions.yml keeps them true and
+# README "ESPHome versions" says what moves them. Older releases are refused
+# here, before the imports and decorators below reach a keyword or a module
+# they do not have and fail with an error that does not say why.
+MIN_ESPHOME = (2026, 3, 0)
+MIN_ESPHOME_AUDIO = (2026, 5, 0)
+MIN_ESPHOME_LVGL = (2026, 5, 0)
+
+
+def _version_text(version):
+    return ".".join(str(part) for part in version)
+
+
+if _version_tuple(ESPHOME_VERSION) < MIN_ESPHOME:
+    raise ImportError(
+        f"wled_fx needs ESPHome {_version_text(MIN_ESPHOME)} or newer, and this "
+        f"is ESPHome {ESPHOME_VERSION}. Update ESPHome, or pin an older "
+        "wled_fx; README \"ESPHome versions\" has the window."
+    )
+
 from esphome import automation
 import esphome.codegen as cg
 # Aliased, every one of them: this package has subpackages called number,
@@ -72,6 +102,27 @@ from .effect_index import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _needs_esphome(minimum, what):
+    """A validator that refuses a block this ESPHome is too old to build.
+
+    It goes first in the block's schema, so an older release gets this rather
+    than a compile error about a header it does not have, or an ImportError
+    from the lvgl package.
+    """
+
+    def validator(value):
+        if _version_tuple(ESPHOME_VERSION) < minimum:
+            raise cv.Invalid(
+                f"{what} needs ESPHome {_version_text(minimum)} or newer, and "
+                f"this is ESPHome {ESPHOME_VERSION}. The display and light "
+                f"front ends build from {_version_text(MIN_ESPHOME)}."
+            )
+        return value
+
+    return validator
+
 
 CODEOWNERS = ["@bharvey88"]
 DOMAIN = "wled_fx"
@@ -770,6 +821,7 @@ AGC_MODES = {"off": 0, "normal": 1, "vivid": 2, "lazy": 3}
 FFT_SCALING_MODES = {"none": 0, "log": 1, "linear": 2, "sqrt": 3}
 
 AUDIO_SCHEMA = cv.All(
+    _needs_esphome(MIN_ESPHOME_AUDIO, "The audio source"),
     cv.Schema(
         {
             cv.GenerateID(CONF_AUDIO_ID): cv.declare_id(WledFxAudioSource),
@@ -871,6 +923,7 @@ def _validate_layer(config):
 
 
 LVGL_LAYER_SCHEMA = cv.All(
+    _needs_esphome(MIN_ESPHOME_LVGL, "The LVGL layer"),
     cv.Schema(
         {
             cv.Optional(CONF_CANVAS_ID): _lvgl_canvas_id,

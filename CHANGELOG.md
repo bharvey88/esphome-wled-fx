@@ -67,6 +67,12 @@ effect looks, which follows upstream WLED.
   scaling a frame over the cap down the way WLED's automatic brightness
   limiter does; no cap unless it is set. `api.h` level 3 gains `power()`,
   `power_demand()`, `set_max_power()` and `max_power()`.
+- The ESPHome window, written down and enforced: 2026.3.0 or newer, and
+  2026.5.0 for the LVGL layer and the audio source. An older release is
+  refused by config validation with a message that names the release needed,
+  where it used to fail on a keyword, an import or a missing header. CI builds
+  the examples on each floor, the current beta and ESPHome's dev branch, on
+  every pull request and weekly. README "ESPHome versions".
 
 ## 0.6.2 (2026-11-20)
 

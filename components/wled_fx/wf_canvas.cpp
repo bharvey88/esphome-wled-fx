@@ -8,7 +8,7 @@
 namespace esphome {
 namespace wled_fx {
 
-bool Canvas::allocate(uint16_t width, uint16_t height) {
+bool Canvas::allocate(uint16_t width, uint16_t height, bool fast) {
   this->release();
   if (width == 0 || height == 0)
     return false;
@@ -17,7 +17,12 @@ bool Canvas::allocate(uint16_t width, uint16_t height) {
   /* The hot buffer of the whole component, so it asks for internal RAM first.
    * platform_alloc_fast() decides whether the board can spare it and says which
    * way it went. */
-  this->buffer_ = static_cast<uint32_t *>(platform_alloc_fast(words * sizeof(uint32_t), &this->internal_));
+  if (fast) {
+    this->buffer_ = static_cast<uint32_t *>(platform_alloc_fast(words * sizeof(uint32_t), &this->internal_));
+  } else {
+    this->buffer_ = static_cast<uint32_t *>(platform_alloc(words * sizeof(uint32_t)));
+    this->internal_ = false;
+  }
   if (this->buffer_ == nullptr)
     return false;
   this->pixels_ = this->buffer_ + CANVAS_GUARD_WORDS;

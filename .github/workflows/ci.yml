@@ -115,6 +115,15 @@ jobs:
       - name: One-shot playback, its end, what comes back and no allocation
         run: tools/sim/build/wled_fx_one_shot_test
 
+      # Crossfades through the display front end: the midpoint frame of a 1 s
+      # crossfade against the two effects rendered alone and averaged, every
+      # frame of the ramp, RGB565, the default cutting with no second canvas,
+      # a change during a crossfade, a one-shot cutting one, and nothing
+      # allocated across 60 crossfades. Prints the PSRAM a transition costs at
+      # 128x64, 128x128 and 256x64.
+      - name: Crossfades, the midpoint frame and no allocation
+        run: tools/sim/build/wled_fx_crossfade_test
+
       # One hash per effect over every pixel of every frame of a fixed 40 frame
       # run with the host RNG seeded. This is what makes a performance change
       # safe to merge: anything that moves a pixel fails here. A commit that

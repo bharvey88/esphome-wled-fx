@@ -73,11 +73,46 @@ inline constexpr uint8_t ONE_SHOT_DARK_LEVEL = 8;
 
 class Engine {
  public:
-  // Allocates the canvas. Call once from setup(). Returns false on failure.
+  /* Allocates the canvas, and the second one a crossfade needs when
+   * set_transition_ms() asked for one. Call once from setup(). Returns false
+   * on failure. */
   bool init(uint16_t width, uint16_t height);
 
-  Canvas &canvas() { return this->canvas_; }
-  Segment &segment() { return this->seg_; }
+  // The running effect's canvas and segment. During a crossfade these are the
+  // incoming effect's; transition_from() is the outgoing one's canvas.
+  Canvas &canvas() { return *this->canvas_; }
+  Segment &segment() { return *this->seg_; }
+
+  /* --- crossfades ---------------------------------------------------------------
+   *
+   * With a transition time above 0, an effect change fades from the old
+   * effect to the new one over that time instead of cutting. Both effects
+   * render every frame of it, each on its own canvas and segment, and the
+   * front end blends the two as it writes the frame out: the old one weighted
+   * 256 - transition_mix(), the new one transition_mix(), out of 256.
+   *
+   * The second canvas and segment are allocated by init(), once, and only when
+   * the time was above 0 then: 0, the default, is today's behaviour and
+   * allocates nothing. Setting a time after init() on an engine that started
+   * at 0 changes nothing until the next init(). A time of 0 after init() cuts
+   * again but keeps the canvas.
+   *
+   * Only set_effect() and set_effect_index() crossfade. A one-shot and the
+   * state it puts back cut, since a one-shot has fades of its own. An effect
+   * change during a crossfade starts a new one from the effect fading in; the
+   * one fading out is dropped. restart_effect() ends one. */
+  void set_transition_ms(uint32_t ms) { this->transition_ms_ = ms; }
+  uint32_t transition_ms() const { return this->transition_ms_; }
+  // Whether init() allocated the second canvas.
+  bool can_transition() const { return this->from_canvas_->is_allocated(); }
+  bool in_transition() const { return this->from_effect_ != nullptr; }
+  /* The outgoing effect's canvas, while in_transition(). Its frame is the one
+   * render() last drew, at the same timestamp as canvas(). */
+  const Canvas &transition_from() const { return *this->from_canvas_; }
+  // The incoming effect's weight, 0 to 256, for the frame render() last drew.
+  uint16_t transition_mix() const { return this->transition_mix_; }
+  // Ends a crossfade now: the incoming effect alone from the next frame.
+  void end_transition() { this->from_effect_ = nullptr; }
 
   const EffectInfo *effect() const { return this->effect_; }
   // Selects by display name. Returns false and leaves the effect alone when the
@@ -126,16 +161,19 @@ class Engine {
    * have them. Leaves the rest of the effect's state alone. */
   void reset_control(uint16_t flags);
 
-  void set_primary_color(uint32_t c) { this->seg_.colors[0] = c; }
-  void set_secondary_color(uint32_t c) { this->seg_.colors[1] = c; }
-  void set_tertiary_color(uint32_t c) { this->seg_.colors[2] = c; }
-  void set_text(const char *text) { this->seg_.text = text != nullptr ? text : ""; }
+  void set_primary_color(uint32_t c) { this->seg_->colors[0] = c; }
+  void set_secondary_color(uint32_t c) { this->seg_->colors[1] = c; }
+  void set_tertiary_color(uint32_t c) { this->seg_->colors[2] = c; }
+  void set_text(const char *text) { this->seg_->text = text != nullptr ? text : ""; }
 
   /* Puts the current effect back to frame zero, the way selecting it again
    * would: the scratch block is kept but marked stale, so the effect reinitialises
    * into it. The light front end calls this when the effect is stopped, so turning
    * the light on starts the animation rather than resuming it mid stride. */
-  void restart_effect() { this->seg_.reset(); }
+  void restart_effect() {
+    this->end_transition();
+    this->seg_->reset();
+  }
 
   // Runs one frame at timestamp now (milliseconds).
   void render(uint32_t now);
@@ -197,8 +235,27 @@ class Engine {
       this->overrides_ &= ~flag;
   }
 
-  Canvas canvas_;
-  Segment seg_;
+  /* Starts a crossfade from the running effect, when one can run: swaps to
+   * the other canvas and segment and carries the user's settings over. The
+   * caller then selects the new effect into it. */
+  void begin_transition_();
+  // Advances a crossfade to `now`, ending it when its time is up.
+  void update_transition_(uint32_t now);
+
+  /* Two of each, for a crossfade; without one only the running effect's
+   * canvas is allocated. The pointers are the running effect's, and the
+   * other pair, which is the outgoing effect's during a crossfade. */
+  Canvas canvases_[2];
+  Segment segments_[2];
+  Canvas *canvas_{&canvases_[0]};
+  Segment *seg_{&segments_[0]};
+  Canvas *from_canvas_{&canvases_[1]};
+  Segment *from_seg_{&segments_[1]};
+  const EffectInfo *from_effect_{nullptr};
+  uint32_t transition_ms_{0};
+  uint32_t transition_start_{0};
+  bool transition_started_{false};
+  uint16_t transition_mix_{256};
   RandomPalette random_palette_;
   const EffectInfo *effect_{nullptr};
   size_t effect_index_{0};

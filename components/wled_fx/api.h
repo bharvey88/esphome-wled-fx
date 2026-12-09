@@ -46,7 +46,8 @@
 // 3: the LVGL layer: Layer, canvas(), set_opacity(), set_max_brightness()
 //    and apply_z_order(). One-shot playback: OneShot, one_shot(),
 //    set_one_shot_control(), play_once(), one_shot_active() and
-//    end_one_shot().
+//    end_one_shot(). Crossfades: set_transition_ms(), transition_ms(),
+//    can_transition() and in_transition().
 #define WLED_FX_API_LEVEL 3
 
 namespace esphome {
@@ -325,6 +326,26 @@ inline bool play_once(Controller *c, const OneShot &shot, OneShotDone on_done = 
 inline bool one_shot_active(const Controller *c) { return c->one_shot_active(); }
 // Ends the one playing now; its on_done runs. Nothing when none plays.
 inline void end_one_shot(Controller *c) { c->end_one_shot(); }
+
+/* --- crossfades ----------------------------------------------------------------- *
+ *
+ * With a transition time above 0, an effect change fades from the old effect
+ * to the new one over that time, both animating, instead of cutting. The
+ * `transition:` option sets it in YAML. It needs a second canvas, which setup
+ * allocates once when the time is above 0 then (in PSRAM where there is
+ * some: 32 KB at 128x64, 64 KB at 128x128 or 256x64). A build that starts at
+ * 0 never has one, so set_transition_ms() later only changes how long a fade
+ * is on a build that started above 0; can_transition() says which this is.
+ * 0 at runtime cuts again and keeps the canvas.
+ *
+ * Only an effect change crossfades; a one-shot cuts in and out, with fades of
+ * its own. An effect change during a crossfade starts a new one from the
+ * effect that was fading in. */
+
+inline void set_transition_ms(Controller *c, uint32_t ms) { c->engine().set_transition_ms(ms); }
+inline uint32_t transition_ms(const Controller *c) { return const_cast<Controller *>(c)->engine().transition_ms(); }
+inline bool can_transition(const Controller *c) { return const_cast<Controller *>(c)->engine().can_transition(); }
+inline bool in_transition(const Controller *c) { return const_cast<Controller *>(c)->engine().in_transition(); }
 
 /* --- lifecycle ---------------------------------------------------------------- *
  *

@@ -106,6 +106,9 @@ wled_fx:
   # through WLED's own 1D to 2D mapping, and this build grows by 59 KB.
   effect: PS Fire
   text: "WLED FX"
+  # Effect changes fade over a second, both effects animating, instead of
+  # cutting. Costs a second canvas, 32 KB of PSRAM at 128x64.
+  transition: 1s
   # Parked until something starts it; the main loop keeps its own interval
   # until then and gets it back on stop.
   autostart: false

@@ -57,5 +57,32 @@ inline void canvas_to_rgb565(const uint32_t *in, int width, int height, uint16_t
   }
 }
 
+/* One pixel of a crossfade: `from` weighted 256 - mix and `to` weighted mix,
+ * out of 256, on all four channels, white included. Two channels at a time in
+ * 16 bit lanes, which cannot carry into each other: each lane's sum is at most
+ * 255 * 256. mix 128 is the two averaged, rounded down. */
+inline uint32_t crossfade_pixel(uint32_t from, uint32_t to, uint16_t mix) {
+  const uint32_t keep = 256u - mix;
+  const uint32_t rb = (((from & 0x00FF00FFu) * keep + (to & 0x00FF00FFu) * mix) >> 8) & 0x00FF00FFu;
+  const uint32_t wg = ((((from >> 8) & 0x00FF00FFu) * keep + ((to >> 8) & 0x00FF00FFu) * mix) >> 8) & 0x00FF00FFu;
+  return rb | (wg << 8);
+}
+
+/* canvas_to_rgb565() of a crossfade: each pixel of `in` blended with the one
+ * at the same place in `from` first. A separate loop, so a frame with no
+ * crossfade pays nothing for it. */
+inline void canvas_to_rgb565(const uint32_t *in, const uint32_t *from, uint16_t mix, int width, int height,
+                             uint16_t *out, size_t out_stride, const uint8_t lut[256]) {
+  if (from == nullptr) {
+    canvas_to_rgb565(in, width, height, out, out_stride, lut);
+    return;
+  }
+  for (int y = 0; y < height; y++) {
+    uint16_t *row = out + static_cast<size_t>(y) * out_stride;
+    for (int x = 0; x < width; x++)
+      row[x] = to_rgb565(crossfade_pixel(*from++, *in++, mix), lut);
+  }
+}
+
 }  // namespace wled_fx
 }  // namespace esphome

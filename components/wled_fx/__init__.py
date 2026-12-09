@@ -127,6 +127,7 @@ CONF_FADE_IN = "fade_in"
 CONF_FADE_OUT = "fade_out"
 CONF_UNTIL_DARK = "until_dark"
 CONF_ON_DONE = "on_done"
+CONF_TRANSITION = "transition"
 
 # update_interval: never is stored as uint32_t max.
 UPDATE_INTERVAL_NEVER = 4294967295
@@ -443,6 +444,9 @@ CONTROL_SCHEMA = {
     cv.Optional(CONF_CHECK2): cv.boolean,
     cv.Optional(CONF_CHECK3): cv.boolean,
     cv.Optional(CONF_TEXT): cv.string,
+    # A crossfade between effects, in milliseconds. 0, the default, cuts, and
+    # allocates nothing; above 0 a second canvas is allocated once at setup.
+    cv.Optional(CONF_TRANSITION): cv.positive_time_period_milliseconds,
 }
 
 # The same keys as plain strings, for the checks that look inside a validated
@@ -459,6 +463,7 @@ _CONTROL_KEYS = (
     CONF_CHECK2,
     CONF_CHECK3,
     CONF_TEXT,
+    CONF_TRANSITION,
 )
 
 # --- named controls ----------------------------------------------------------
@@ -1554,6 +1559,10 @@ async def apply_controls(var, config):
     if CONF_TEXT in config:
         cg.add(var.set_text_value(config[CONF_TEXT]))
     engine = var.engine()
+    # Only above 0: the default writes nothing, so a build without it is the
+    # build it always was.
+    if (transition := config.get(CONF_TRANSITION)) is not None and transition.total_milliseconds > 0:
+        cg.add(engine.set_transition_ms(transition.total_milliseconds))
     if CONF_SPEED in config:
         cg.add(engine.set_speed(config[CONF_SPEED]))
     if CONF_INTENSITY in config:

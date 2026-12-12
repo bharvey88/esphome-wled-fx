@@ -754,9 +754,10 @@ void mode_particleSpringy(Segment &seg) {
   }
   else{
     if (seg.custom3 <= 10) { // periodic pulse: 0-5 apply at start, 6-10 apply at center
-      if (seg.now > seg.step) {
-        int speed = (seg.custom3 > 5) ? (seg.custom3 - 6) : seg.custom3;
-        seg.step = seg.now + 7500 - ((seg.speed << 3) + (speed << 10));
+      int speed = (seg.custom3 > 5) ? (seg.custom3 - 6) : seg.custom3;
+      uint32_t interval = 7500 - ((seg.speed << 3) + (speed << 10));
+      if (seg.now - seg.step >= interval) {
+        seg.step = seg.now;
         int amplitude = 40 + (seg.custom1 >> 2);
         int index = (seg.custom3 > 5) ? (PartSys->usedParticles / 2) : 0; // center or start particle
         PartSys->particles[index].vx += amplitude;

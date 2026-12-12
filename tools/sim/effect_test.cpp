@@ -4,8 +4,9 @@
 // off the end of the canvas". These are the questions that need a specific
 // effect at a specific size over a specific number of frames, and that a still
 // image would not have caught: which way Scrolling Text moves, whether a
-// control the user moved leaks into the next effect, and whether custom3 is
-// really the five bit value the effects treat it as.
+// control the user moved leaks into the next effect, whether custom3 is
+// really the five bit value the effects treat it as, and whether the effects
+// with timers keep going when millis() wraps.
 //
 // Exit status is the number of failures.
 
@@ -1135,7 +1136,101 @@ void test_past_255() {
   check(lit > 0, "PS Galaxy's starfield at 256x64 and speed 255 draws");
 }
 
+// --- the clock wrapping ----------------------------------------------------
+
+/* millis() wraps to zero after 49.7 days. An effect that keeps a deadline as
+ * "now + delay" and waits for "now >= deadline" freezes when the deadline
+ * falls after the last frame before the wrap: the clock comes back round
+ * below it and stays below it for another 49.7 days. WLED fixed this in the
+ * effects below (#5922, #5906) by measuring the time since a step instead.
+ *
+ * Whether a deadline lands in that last gap depends on where the effect's
+ * steps fall against the wrap, so each effect runs across it once for every
+ * millisecond of starting offset over WRAP_SWEEP_MS, longer than any delay the
+ * controls below give it, and must still be moving two seconds after the wrap
+ * in every run. A frame is moving when any pixel's colour differs from the
+ * frame before it. */
+constexpr uint32_t WRAP_SWEEP_MS = 400;
+
+size_t moving_frames(Engine &engine, uint32_t start, int frames, int tail) {
+  uint32_t now = start;
+  std::vector<uint32_t> previous;
+  size_t moving = 0;
+  for (int i = 0; i < frames; i++) {
+    engine.render(now);
+    now += 23;
+    const Canvas &canvas = engine.canvas();
+    std::vector<uint32_t> pixels(canvas.pixels(), canvas.pixels() + canvas.size());
+    if (i >= frames - tail && pixels != previous)
+      moving++;
+    previous = std::move(pixels);
+  }
+  return moving;
+}
+
+void test_clock_wrap() {
+  printf("Clock wrap\n");
+  struct Case {
+    const char *name;
+    int width, height;
+    int speed, intensity, custom1;  // -1 leaves the effect's default
+    const char *text;
+  };
+  const Case cases[] = {
+      {"Android", 64, 1, 0, -1, -1, nullptr},          // 34 ms a step
+      {"Chase Flash", 64, 1, 0, -1, -1, nullptr},      // 129 ms
+      {"Chase Flash Rnd", 64, 1, 0, -1, -1, nullptr},  // 129 ms
+      {"Scanner", 64, 1, 255, -1, 8, nullptr},         // a 200 ms pause at each end
+      {"Tetrix", 64, 1, -1, -1, -1, nullptr},
+      {"Halloween Eyes", 64, 1, -1, -1, -1, nullptr},  // blinks of 8 to 128 ms
+      {"PS Hourglass", 64, 1, 2, -1, -1, nullptr},     // a drop every 200 ms
+      {"PS Springy", 64, 1, -1, -1, -1, nullptr},
+      {"Spaceships", 32, 32, -1, -1, -1, nullptr},
+      {"Blobs", 32, 32, -1, -1, -1, nullptr},
+      {"Scrolling Text", 32, 32, 0, -1, -1, "WLED FX SCROLLING TEXT"},
+  };
+  const int frames = 260;  // 6 s at 23 ms, the wrap after 3
+  const int tail = 87;     // the last 2 s
+  for (const Case &c : cases) {
+    int frozen = 0, runs = 0;
+    size_t control = 0;
+    for (int offset = -1; offset < static_cast<int>(WRAP_SWEEP_MS); offset++) {
+      Engine engine;
+      if (!engine.init(static_cast<uint16_t>(c.width), static_cast<uint16_t>(c.height)) ||
+          !engine.set_effect(c.name)) {
+        check(false, std::string(c.name) + " runs");
+        break;
+      }
+      Segment &seg = engine.segment();
+      if (c.speed >= 0)
+        seg.speed = static_cast<uint8_t>(c.speed);
+      if (c.intensity >= 0)
+        seg.intensity = static_cast<uint8_t>(c.intensity);
+      if (c.custom1 >= 0)
+        seg.custom1 = static_cast<uint8_t>(c.custom1);
+      if (c.text != nullptr)
+        engine.set_text(c.text);
+      // offset -1 is the control, from second one; the others start three
+      // seconds and `offset` milliseconds before the wrap.
+      const uint32_t start = offset < 0 ? 1000u : 0u - 3000u - static_cast<uint32_t>(offset);
+      const size_t moving = moving_frames(engine, start, frames, tail);
+      if (offset < 0) {
+        control = moving;
+        continue;
+      }
+      runs++;
+      if (moving == 0)
+        frozen++;
+    }
+    printf("      %-16s moving frames in the last 2 s from second one: %2u; still moving across the wrap: %d of %d\n",
+           c.name, static_cast<unsigned>(control), runs - frozen, runs);
+    if (control > 0)
+      check(frozen == 0, std::string(c.name) + " keeps going after millis() wraps");
+  }
+}
+
 int main() {
+  test_clock_wrap();
   test_scrolling_text();
   test_control_defaults();
   test_palette_defaults();

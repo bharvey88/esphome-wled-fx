@@ -387,7 +387,7 @@ void mode_halloween_eyes(Segment &seg) {
 
   data.state = static_cast<eyeState>(data.state % eyeState::count);
   unsigned duration = std::max(uint16_t{1u}, data.duration);
-  const uint32_t elapsedTime = seg.now - data.startTime;
+  const uint32_t elapsedTime = std::min<uint32_t>(seg.now - data.startTime, UINT16_MAX);
 
   switch (data.state) {
     case eyeState::initializeOn: {
@@ -454,7 +454,7 @@ void mode_halloween_eyes(Segment &seg) {
       // eyes-on but currently blinking state:
       // - wait until the blink time is over, then switch back to eyes-on
 
-      if (seg.now >= data.blinkEndTime) {
+      if ((int32_t) (seg.now - data.blinkEndTime) >= 0) {
         data.state = eyeState::on;
       }
       break;

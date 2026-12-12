@@ -369,7 +369,8 @@ void mode_colorful(Segment &seg) {
 /*
  * Sec flashes running on prim.
  */
-#define FLASH_COUNT 4
+static constexpr uint32_t FLASH_COUNT = 4;
+static constexpr uint32_t MAX_CHASE_FLASH_DELAY = 10 + (30 * 255 / 2);  // maximum speed-based interval at SEGLEN == 2
 
 #if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_CHASE_FLASH
 void mode_chase_flash(Segment &seg) {
@@ -378,8 +379,9 @@ void mode_chase_flash(Segment &seg) {
     FX_FALLBACK_STATIC;
   unsigned now = seg.now;  // save time for delay calculation
   bool advance = true;
+  uint32_t stepDelta = now - seg.step;  // this wraps until now >= seg.step, ensuring correct timing even with overflow / timebase reset
   unsigned flash_step = seg.aux1 % ((FLASH_COUNT * 2) + 1);
-  if (now < seg.step)
+  if (stepDelta > UINT32_MAX - MAX_CHASE_FLASH_DELAY)
     advance = false;  // limit update rate but render every frame for smooth transitions
   else
     seg.aux1++;
@@ -418,7 +420,8 @@ void mode_chase_flash_random(Segment &seg) {
     FX_FALLBACK_STATIC;
   unsigned now = seg.now;  // save time for delay calculation
   bool advance = true;
-  if (now < seg.step) {
+  uint32_t stepDelta = now - seg.step;  // this wraps until now >= seg.step, ensuring correct timing even with overflow / timebase reset
+  if (stepDelta > UINT32_MAX - MAX_CHASE_FLASH_DELAY) {
     seg.call--;  // revert increment to skip moving the animation forward and just render the same frame again
     advance = false;
   }

@@ -330,10 +330,11 @@ void RandomPalette::step(uint32_t now, uint16_t frame_time_ms) {
   }
 
   const uint32_t frame_time = frame_time_ms > 0 ? frame_time_ms : 1;
-  // Not yet time, or past the window and already arrived. Signed, so the
-  // first test survives the millis() wrap.
+  // Not yet time, or past the window and already arrived. Both measured from
+  // the time they start, so they survive the millis() wrap (WLED #5922 made
+  // upstream's version wrap-safe the same way).
   if (static_cast<int32_t>(now - this->next_blend_) < 0 ||
-      now > this->last_change_ + transition_ms + 2 * frame_time)
+      now - this->last_change_ > transition_ms + 2 * frame_time)
     return;
   const uint32_t transition_frames = frame_time > transition_ms ? 1 : transition_ms / frame_time;
   const uint32_t blends = transition_frames > 255 ? 1 : (255 + (transition_frames >> 1)) / transition_frames;

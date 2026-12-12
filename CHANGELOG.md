@@ -24,6 +24,11 @@ effect looks, which follows upstream WLED.
 
 ## Unreleased (0.7.0)
 
+- Effects keep going when `millis()` wraps after 49.7 days: WLED's fixes
+  from after 16.0.1 (#5922, #5906) in Android, Chase Flash, Chase Flash Rnd,
+  Scanner, Tetrix, Halloween Eyes, PS Hourglass, PS Springy, Spaceships,
+  Blobs and Scrolling Text, and the same for "* Random Cycle". Frames away
+  from the wrap are unchanged. See PORTING.md, 39.
 - `api.h`, the stated C++ surface: effects by name and index, the offered
   check, display names, palettes by name and ID, the per-effect controls with
   set, get and unpin, the colour slots and which of them an effect uses, and

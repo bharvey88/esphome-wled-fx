@@ -1438,3 +1438,23 @@ specified.
     256x64. The port multiplies in 64 bits, which gives the same quotient
     wherever 32 bits did not overflow, so the only frames that change are ones
     where upstream's arithmetic had already gone wrong.
+
+39. **Eleven effects and "* Random Cycle" carry WLED's fix for `millis()`
+    wrapping, which came after 16.0.1.** Android, Chase Flash, Chase Flash Rnd,
+    Scanner, Tetrix, Halloween Eyes, PS Hourglass, PS Springy, Spaceships,
+    Blobs and Scrolling Text kept a deadline as `now + delay` and waited for
+    `now >= deadline`. When the deadline falls after the last frame before
+    `millis()` wraps, at 49.7 days, the clock comes back round below it and the
+    effect waits another 49.7 days: Android, the two Chase Flashes and
+    Scrolling Text stop moving. WLED fixed this on `main` in #5922 (ten
+    effects and the random palette) and #5906 (Scrolling Text) by measuring
+    the time since a step instead, and the bodies here take those changes as
+    they are. The random palette's blend window is measured the same way;
+    `RandomPalette::step()` is the port's own code (see 34), so only its one
+    absolute comparison changed, not upstream's rewrite of the blend.
+
+    Away from the wrap nothing changes: `tools/compare_tags.py` finds every
+    effect drawing the same frames as before over 400 frames. The wrap is
+    tested in `effect_test`, which runs each effect across it from every
+    starting millisecond over 400 ms; before the fix, Android, the Chase
+    Flashes and Scrolling Text froze in 6 to 104 of the 400 runs.

@@ -918,7 +918,7 @@ void mode_tetrix(Segment &seg) {
     // initialize dropping on first call or segment full
     if (seg.call == 0) {
       drop->stack = 0;                // reset brick stack size
-      drop->step = seg.now + 2000;    // start by fading out strip
+      drop->step = seg.now + 2000;    // start by fading out strip note: this can bleed into drop state, but very rare and harmless
       if (seg.check1)
         drop->col = 0;                // use only one color from palette
     }
@@ -965,7 +965,8 @@ void mode_tetrix(Segment &seg) {
 
     if (drop->step > 2) {  // fade strip
       drop->brick = 0;     // reset brick size (no more growing)
-      if (drop->step > seg.now) {
+      const uint32_t remaining = drop->step - seg.now;  // wrap-safe
+      if (remaining > 0 && remaining <= 2000) {
         // allow fading of virtual strip
         for (unsigned i = 0; i < seg_len; i++)
           seg.blend_pixel_color(Segment::index_to_v_strip(i, stripNr), seg.color(1), 25);  // 10% blend

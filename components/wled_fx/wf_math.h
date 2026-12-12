@@ -76,6 +76,9 @@ inline int8_t abs8(int8_t i) { return i < 0 ? -i : i; }
 inline uint8_t lerp8by8(uint8_t a, uint8_t b, uint8_t frac) {
   return a + (((static_cast<int32_t>(b) - static_cast<int32_t>(a)) * (static_cast<int32_t>(frac) + 1)) >> 8);
 }
+inline int16_t lerp16by8(uint16_t a, uint16_t b, uint8_t frac) {
+  return a + (((static_cast<int32_t>(b) - static_cast<int32_t>(a)) * (static_cast<int32_t>(frac) + 1)) >> 8);
+}
 
 // --- waves and easing, derived from FastLED -------------------------------------
 

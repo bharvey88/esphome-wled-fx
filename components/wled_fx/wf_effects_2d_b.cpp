@@ -87,8 +87,8 @@ void mode_2DColoredBursts(Segment &seg) {  // By: ldirko
   if (!seg.is_2d())
     FX_FALLBACK_STATIC;  // not a 2D set-up
 
-  const int cols = seg.width();
-  const int rows = seg.height();
+  const int cols = std::min<int>(seg.width(), 256);  // prevents beatsin8_t parameter rollover when cols or rows > 256
+  const int rows = std::min<int>(seg.height(), 256);
 
   if (seg.call == 0) {
     seg.aux0 = 0;  // start with red hue
@@ -97,25 +97,25 @@ void mode_2DColoredBursts(Segment &seg) {  // By: ldirko
   bool dot = seg.check3;
   bool grad = seg.check1;
 
-  uint8_t numLines = seg.intensity / 16 + 1;
+  unsigned numLines = seg.intensity / 16 + 1;
 
   seg.aux0++;  // hue
   seg.fade_to_black_by(40 - seg.check2 * 8);
   for (size_t i = 0; i < numLines; i++) {
-    uint8_t x1 = beatsin8_t(2 + seg.speed / 16, 0, (cols - 1), seg.now);
-    uint8_t x2 = beatsin8_t(1 + seg.speed / 16, 0, (rows - 1), seg.now);
-    uint8_t y1 = beatsin8_t(5 + seg.speed / 16, 0, (cols - 1), seg.now, 0, i * 24);
-    uint8_t y2 = beatsin8_t(3 + seg.speed / 16, 0, (rows - 1), seg.now, 0, i * 48 + 64);
+    unsigned x1 = beatsin8_t(2 + seg.speed / 16, 0, (cols - 1), seg.now);
+    unsigned x2 = beatsin8_t(1 + seg.speed / 16, 0, (rows - 1), seg.now);
+    unsigned y1 = beatsin8_t(5 + seg.speed / 16, 0, (cols - 1), seg.now, 0, i * 24);
+    unsigned y2 = beatsin8_t(3 + seg.speed / 16, 0, (rows - 1), seg.now, 0, i * 48 + 64);
     uint32_t color = ColorFromPalette(seg.palette_ref(), i * 255 / numLines + (seg.aux0 & 0xFF), 255, LINEARBLEND);
 
-    uint8_t xsteps = abs8(x1 - y1) + 1;
-    uint8_t ysteps = abs8(x2 - y2) + 1;
-    uint8_t steps = xsteps >= ysteps ? xsteps : ysteps;
+    unsigned xsteps = abs(int(x1) - int(y1)) + 1;
+    unsigned ysteps = abs(int(x2) - int(y2)) + 1;
+    unsigned steps = xsteps >= ysteps ? xsteps : ysteps;
     // Draw gradient line
     for (size_t j = 1; j <= steps; j++) {
-      uint8_t rate = j * 255 / steps;
-      uint8_t dx = lerp8by8(x1, y1, rate);
-      uint8_t dy = lerp8by8(x2, y2, rate);
+      uint32_t rate = j * 255 / steps;
+      int dx = lerp16by8(x1, y1, rate);
+      int dy = lerp16by8(x2, y2, rate);
       // seg.set_pixel_color_xy(dx, dy, grad ? color_fade(color, (255-rate), true) : color); // use add_pixel_color_xy
       // for different look
       seg.add_pixel_color_xy(dx, dy, color);  // use set_pixel_color_xy for different look
@@ -124,8 +124,8 @@ void mode_2DColoredBursts(Segment &seg) {  // By: ldirko
     }
 
     if (dot) {  // add white point at the ends of line
-      seg.set_pixel_color_xy(x1, x2, WHITE);
-      seg.set_pixel_color_xy(y1, y2, DARKSLATEGRAY);
+      seg.set_pixel_color_xy(int(x1), int(x2), WHITE);
+      seg.set_pixel_color_xy(int(y1), int(y2), DARKSLATEGRAY);
     }
   }
   seg.blur(seg.custom3 >> 1, seg.check2);
@@ -198,7 +198,8 @@ void mode_2DDNASpiral(Segment &seg) {  // By: ldirko
        * watchdog fires. WLED never sees it because its matrices are narrower.
        * Below 129 columns abs() and abs8() give the same answer for every input
        * this can produce, so this is the same effect everywhere upstream runs
-       * and a working one everywhere else. See PORTING.md. */
+       * and a working one everywhere else. WLED made the same change on main
+       * in #5908. */
       unsigned steps = static_cast<unsigned>(std::abs(x - x1)) + 1;
       bool positive = (x1 >= x);  // direction of drawing
       for (size_t k = 1; k <= steps; k++) {
@@ -705,32 +706,43 @@ void mode_2Dnoise(Segment &seg) {  // By Andrew Tuline
 //     2D Plasma Ball       //
 //////////////////////////////
 void mode_2DPlasmaball(Segment &seg) {  // By: Stepko https://editor.soulmatelights.com/gallery/659-plasm-ball ,
-                                        // Modified by: Andrew Tuline
+                                        // Modified by: Andrew Tuline, optimized by: softhack007
   if (!seg.is_2d())
     FX_FALLBACK_STATIC;  // not a 2D set-up
 
   const int cols = seg.width();
-  const int rows = seg.height();
+  const int rows = std::min<int>(seg.height(), 256);  // effect does not support more than 256 pixel rows
+  uint8_t noisebuf[256];
+
+  unsigned noiseInterval = 30;
+  // scale noise interval down for larger dimensions, so the look stays similar to 28x28
+  const unsigned minDim = std::min(cols, rows);
+  if (minDim > 28) {
+    noiseInterval = (30 * 28 + 15) / minDim;           // scale interval so that 30 * 28 = noiseInterval * minDim
+    noiseInterval = constrain(noiseInterval, 5u, 32u);  // keep the result in a useful range
+  }
 
   seg.fade_to_black_by(seg.custom1 >> 2);
   uint_fast32_t t = (seg.now * 8) / (256 - seg.speed);  // optimized to avoid float
-  for (int i = 0; i < cols; i++) {
-    unsigned thisVal = perlin8(i * 30, t, t);
-    unsigned thisMax = wf_map(thisVal, 0, 255, 0, cols - 1);
-    for (int j = 0; j < rows; j++) {
-      unsigned thisVal_ = perlin8(t, j * 30, t);
-      unsigned thisMax_ = wf_map(thisVal_, 0, 255, 0, rows - 1);
-      int x = (i + thisMax_ - cols / 2);
-      int y = (j + thisMax - cols / 2);
-      int cx = (i + thisMax_);
-      int cy = (j + thisMax);
 
-      seg.add_pixel_color_xy(i, j,
-                             ((x - y > -2) && (x - y < 2)) || ((cols - 1 - x - y) > -2 && (cols - 1 - x - y < 2)) ||
-                                     (cols - cx == 0) || (cols - 1 - cx == 0) ||
-                                     ((rows - cy == 0) || (rows - 1 - cy == 0))
-                                 ? ColorFromPalette(seg.palette_ref(), beat8(5, seg.now), thisVal, LINEARBLEND)
-                                 : uint32_t(CRGB::Black));
+  // cache for inner loop noise, so we avoid calculating the same values for each row
+  for (int j = 0; j < rows; j++)
+    noisebuf[j] = perlin8(t, j * noiseInterval, t);
+
+  for (int i = 0; i < cols; i++) {
+    unsigned colNoise = perlin8(i * noiseInterval, t, t);
+    int yShift = wf_map(colNoise, 0, 255, 0, rows - 1);  // column-driven wobble moves lines vertically
+    for (int j = 0; j < rows; j++) {
+      unsigned rowNoise = noisebuf[j];                     // use cached noise - 50% speedup
+      int xShift = wf_map(rowNoise, 0, 255, 0, cols - 1);  // row-driven wobble moves lines horizontally
+      // position relative to the panel center (plus wobble)
+      int dx = i + xShift - cols;
+      int dy = j + yShift - rows;
+
+      bool isLit = (abs(dx - dy) < 2) || (abs(dx + dy + 1) < 2) || (dx == 0) || (dx == -1) || (dy == 0) || (dy == -1);
+      if (isLit)
+        seg.add_pixel_color_xy(i, j, ColorFromPalette(seg.palette_ref(), beat8(5, seg.now), colNoise,
+                                                      LINEARBLEND));  // optimization: only add non-black pixels
     }
   }
   seg.blur(seg.custom2 >> 5);
@@ -750,28 +762,36 @@ void mode_2DPolarLights(Segment &seg) {  // By: Kostyantyn Matviyevskyy
 
   const int cols = seg.width();
   const int rows = seg.height();
+  const int rows2 = (rows + 1) / 2;
 
   if (seg.call == 0) {
     seg.fill(BLACK);
     seg.step = 0;
   }
 
-  float adjustHeight = (float) wf_map(rows, 8, 32, 28, 12);  // maybe use mapf() ???
-  unsigned adjScale = wf_map(cols, 8, 64, 310, 63);
-  unsigned _scale = wf_map(seg.intensity, 0, 255, 30, adjScale);
-  int _speed = wf_map(seg.speed, 0, 255, 128, 16);
+  // size-based mappings
+  float adjustHeight = (rows > 32) ? 12.0f * 32.0f / rows
+                                   : mapf(std::max(rows, 8), 8, 32, 28, 12);  // scale height inversely for larger matrices
+  unsigned adjustHeight256 = adjustHeight * 256.0f;                          // speedup for in inner loop
 
+  unsigned adjScale = (cols > 64) ? (112 * 64) / cols : wf_map(std::max(cols, 8), 8, 64, 310, 63);  // reduced scaling on larger matrices
+  adjScale = constrain(adjScale, 31u, 310u);  // keep scale in a meaningful range
+  unsigned rowScale = wf_map(seg.intensity, 0, 255, (rows <= 48) ? 30 : 18, adjScale);  // extended range on larger matrices
+  int speedScale = wf_map(seg.speed, 0, 255, (cols <= 48) ? 128 : 196, 16);  // slightly slow down on larger matrices
+
+  unsigned pixelCount = seg.step;
   for (int x = 0; x < cols; x++) {
     for (int y = 0; y < rows; y++) {
-      seg.step++;
-      uint8_t palindex = qsub8(perlin8((seg.step % 2) + x * _scale, y * 16 + seg.step % 16, seg.step / _speed),
-                               fabsf((float) rows / 2.0f - (float) y) * adjustHeight);
+      pixelCount++;
+      uint8_t palindex = qsub8(perlin8((pixelCount % 2) + x * rowScale, y * 16 + pixelCount % 16, pixelCount / speedScale),
+                               unsigned(abs(rows2 - y) * adjustHeight256) >> 8);
       uint8_t palbrightness = palindex;
       if (seg.check1)
         palindex = 255 - palindex;  // flip palette
       seg.set_pixel_color_xy(x, y, seg.color_from_palette(palindex, false, false, 255, palbrightness));
     }
   }
+  seg.step += std::min(768, cols * rows);  // limit speed to match original effect at 32x24
 }  // mode_2DPolarLights()
 #endif
 
@@ -872,9 +892,13 @@ void mode_2DSunradiation(Segment &seg) {  // By: ldirko
   const int cols = seg.width();
   const int rows = seg.height();
 
-  if (!seg.allocate_data(sizeof(uint8_t) * (cols + 2) * (rows + 2)))
+  if (!seg.allocate_data(sizeof(int8_t) * (cols + 2) * (rows + 2)))
     FX_FALLBACK_STATIC;  // allocation failed
-  uint8_t *bump = reinterpret_cast<uint8_t *>(seg.data);
+  int8_t *bump = reinterpret_cast<int8_t *>(seg.data);
+
+  const int minSize = std::min(cols, rows);
+  const int magnify = (minSize <= 32) ? 8 : (minSize < 64) ? 46 : 56;  // original effect used 8
+  int downscale = (minSize > 42) ? (minSize > 63) ? 2 : 3 : 4;  // more detailed bumpmap for larger fixtures  - original effect used 4
 
   if (seg.call == 0) {
     seg.fill(BLACK);
@@ -885,7 +909,7 @@ void mode_2DSunradiation(Segment &seg) {  // By: ldirko
   uint8_t someVal = seg.speed / 4;  // Was 25.
   for (int j = 0; j < (rows + 2); j++) {
     for (int i = 0; i < (cols + 2); i++) {
-      uint8_t col = ((int16_t) perlin8(i * someVal, j * someVal, t) - 127) >> 2;  // about +/- 32
+      int8_t col = ((int16_t) perlin8(i * someVal, j * someVal, t) - 127) / downscale;
       bump[index++] = col;
     }
   }
@@ -897,12 +921,12 @@ void mode_2DSunradiation(Segment &seg) {  // By: ldirko
     int vlx = -(cols / 2 + 1);
     for (int x = 0; x < cols; x++) {
       ++vlx;
-      int nx = bump[x + yindex + 1] - bump[x + yindex - 1];
-      int ny = bump[x + yindex + (cols + 2)] - bump[x + yindex - (cols + 2)];
-      unsigned difx = abs8(vlx * 7 - nx);
-      unsigned dify = abs8(vly * 7 - ny);
+      int nx = int(bump[x + yindex + 1]) - int(bump[x + yindex - 1]);
+      int ny = int(bump[x + yindex + (cols + 2)]) - int(bump[x + yindex - (cols + 2)]);
+      unsigned difx = std::min(abs(vlx * 7 - nx), 255);  // abs8 does not work for numbers >127
+      unsigned dify = std::min(abs(vly * 7 - ny), 255);
       int temp = difx * difx + dify * dify;
-      int col = 255 - temp / 8;  // 8 its a size of effect
+      int col = 255 - temp / magnify;  // size adjusts to matrix dimensions
       if (col < 0)
         col = 0;
       seg.set_pixel_color_xy(x, y, HeatColor(col / (3.0f - (float) (seg.intensity) / 128.f)));
@@ -1004,7 +1028,7 @@ void mode_2Dspaceships(Segment &seg) {  //// Space ships by stepko (c)05.02.21
 /////////////////////////
 //// Crazy bees by stepko (c)12.02.21 [https://editor.soulmatelights.com/gallery/651-crazy-bees], adapted by Blaz
 /// Kristan (AKA blazoncek), improved by @dedehai
-constexpr int MAX_BEES = 5;
+constexpr int MAX_BEES = 8;
 void mode_2Dcrazybees(Segment &seg) {
   if (!seg.is_2d())
     FX_FALLBACK_STATIC;  // not a 2D set-up
@@ -1015,19 +1039,15 @@ void mode_2Dcrazybees(Segment &seg) {
 
   uint8_t n = std::min(MAX_BEES, (rows * cols) / 256 + 1);
 
-  /* One change from upstream (PORTING.md, deviation 38): random8(0, lim)
-   * takes an 8 bit limit, so a 256 pixel side wraps to 0 and every bee lands
-   * in column 0. There one plain random8() covers 0 to 255 and draws the same
-   * one number from the generator; below 256 this is upstream's call. */
   typedef struct Bee {
-    uint8_t posX, posY, aimX, aimY, hue;
-    int8_t deltaX, deltaY, signX, signY, error;
-    static uint8_t coord(Prng &prng, uint16_t lim) { return lim > 255 ? prng.random8() : prng.random8(0, lim); }
+    uint16_t posX, posY, aimX, aimY;
+    int16_t deltaX, deltaY, signX, signY, error;
+    uint8_t hue;
     void aimed(uint16_t w, uint16_t h) {
       // prng.setSeed(millis());
       Prng &prng = fx_prng();  // a local class cannot reach the enclosing scope's reference
-      aimX = coord(prng, w);
-      aimY = coord(prng, h);
+      aimX = prng.random16(0, w);
+      aimY = prng.random16(0, h);
       hue = prng.random8();
       deltaX = abs(aimX - posX);
       deltaY = abs(aimY - posY);
@@ -1043,15 +1063,17 @@ void mode_2Dcrazybees(Segment &seg) {
 
   if (seg.call == 0) {
     prng.set_seed(seg.now);
+    seg.step = unsigned(seg.now - 1024);  // triggers immediate redraw without waiting
     for (size_t i = 0; i < n; i++) {
-      bee[i].posX = bee_t::coord(prng, cols);
-      bee[i].posY = bee_t::coord(prng, rows);
+      bee[i].posX = prng.random16(0, cols);
+      bee[i].posY = prng.random16(0, rows);
       bee[i].aimed(cols, rows);
     }
   }
 
-  if (seg.now > seg.step) {
-    seg.step = seg.now + (FRAMETIME * 16 / ((seg.speed >> 4) + 1));
+  unsigned waitTime = (FRAMETIME * 16 / ((seg.speed >> 4) + 1));  // use time difference to prevent freeze when time jumps
+  if (unsigned(seg.now - seg.step) >= waitTime) {  // also catches now < step (timebase jump or rollover)
+    seg.step = seg.now;
     seg.fade_to_black_by(32 + ((seg.check1 * seg.intensity) / 25));
     seg.blur(seg.intensity / (2 + seg.check1 * 9), seg.check1);
     for (size_t i = 0; i < n; i++) {
@@ -1115,6 +1137,7 @@ void mode_2Dghostrider(Segment &seg) {
   if (seg.aux0 != cols || seg.aux1 != rows) {
     seg.aux0 = cols;
     seg.aux1 = rows;
+    seg.step = unsigned(seg.now - 1024);  // triggers immediate redraw without waiting
     lighter->angleSpeed = hw_random8(0, 20) - 10;
     lighter->gAngle = hw_random16();
     lighter->Vspeed = 5;
@@ -1128,8 +1151,9 @@ void mode_2Dghostrider(Segment &seg) {
     }
   }
 
-  if (seg.now > seg.step) {
-    seg.step = seg.now + 1024 / (cols + rows);
+  unsigned waitTime = std::max(2, 1024 / (cols + rows));  // use time difference to prevent freeze when time jumps
+  if (unsigned(seg.now - seg.step) >= waitTime) {         // also catches now < step (timebase jump or rollover)
+    seg.step = seg.now;
 
     seg.fade_to_black_by((seg.speed >> 2) + 64);
 
@@ -1355,8 +1379,8 @@ void mode_2Dplasmarotozoom(Segment &seg) {
     float u1 = i * kosinus;
     float v1 = i * sinus;
     for (int j = 0; j < rows; j++) {
-      uint8_t u = abs8(u1 - j * sinus) % cols;
-      uint8_t v = abs8(v1 + j * kosinus) % rows;
+      size_t u = abs(int(u1 - j * sinus)) % cols;
+      size_t v = abs(int(v1 + j * kosinus)) % rows;
       seg.set_pixel_color_xy(i, j, seg.color_from_palette(plasma[v * cols + u], false, seg.palette_solid_wrap(), 255));
     }
   }

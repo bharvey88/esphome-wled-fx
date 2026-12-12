@@ -193,6 +193,8 @@ void mode_2Dscrollingtext(Segment &seg) {
   const int glyphWidth = isRotated ? fontHeight : fontWidth;
   const int glyphHeight = isRotated ? fontWidth : fontHeight;
   int totalTextWidth = numberOfChars * (glyphWidth + letterSpacing) - letterSpacing;
+  const uint32_t scrollInterval = wf_map(seg.speed, 0, 255, 250, 50);
+  const bool scrollStepDue = seg.now - seg.step >= scrollInterval;
 
   // y-offset calculation
   int yoffset = wf_map(seg.intensity, 0, 255, -rows / 2, rows / 2);
@@ -209,7 +211,7 @@ void mode_2Dscrollingtext(Segment &seg) {
   }
 
   // scroll step (aux0 is current scrolling offset)
-  if (seg.step < seg.now) {
+  if (scrollStepDue) {
     if (totalTextWidth > cols) {
       if (seg.check3) {  // reverse direction
         if (seg.aux0 == 0)
@@ -223,7 +225,7 @@ void mode_2Dscrollingtext(Segment &seg) {
       seg.aux0 = (cols + totalTextWidth) / 2;  // text fits, position it at the center
     }
     ++seg.aux1 &= 0xFF;  // color shift
-    seg.step = seg.now + wf_map(seg.speed, 0, 255, 250, 50);
+    seg.step = seg.now;
   }
 
   seg.fade_out(255 - (seg.custom1 >> 4));  // trail

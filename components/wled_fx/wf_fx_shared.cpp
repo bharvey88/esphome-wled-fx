@@ -153,9 +153,22 @@ void mode_gravcenter_base(Segment &seg, unsigned mode) {
   } else if (mode == 2) {  // Gravimeter
     for (int i = 0; i < tempsamp; i++) {
       uint8_t index = perlin8(i * segmentSampleAvg + seg.now, 5000 + i * segmentSampleAvg);
-      seg.set_pixel_color(i, color_blend(seg.color(1),
-                                         seg.color_from_palette(index, false, seg.palette_solid_wrap(), 0),
-                                         uint8_t(segmentSampleAvg * 8)));
+      int16_t blend = int16_t(segmentSampleAvg * 8.0f);
+      int16_t overflow = 0;
+      if (blend > 255) {
+        overflow = blend - 255;
+        blend = 255;
+      }
+      CRGBW color = color_blend(seg.color(1), seg.color_from_palette(index, false, seg.palette_solid_wrap(), 0),
+                                uint8_t(blend));
+      if (overflow > 0) {
+        CRGBW addColor = fast_color_scale(color.color32, overflow);
+        color.r += addColor.r;
+        color.g += addColor.g;
+        color.b += addColor.b;
+        color.w += addColor.w;  // note: we want colors to overflow so cant use color_add()
+      }
+      seg.set_pixel_color(i, color.color32);
     }
     if (gravcen->topLED > 0) {
       seg.set_pixel_color(gravcen->topLED, seg.color_from_palette(seg.now, false, seg.palette_solid_wrap(), 0));

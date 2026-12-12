@@ -255,7 +255,7 @@ void mode_running_random(Segment &seg) {
   uint16_t PRNG16 = seg.aux0;
 
   unsigned z = it % zoneSize;
-  bool nzone = (!z && it != seg.aux1);
+  bool nzone = (!z && (it & 0xFFFF) != seg.aux1);
   for (int i = seg_len - 1; i >= 0; i--) {
     if (nzone || z >= zoneSize) {
       unsigned lastrand = PRNG16 >> 8;
@@ -274,7 +274,7 @@ void mode_running_random(Segment &seg) {
     z++;
   }
 
-  seg.aux1 = it;
+  seg.aux1 = it & 0xFFFF;
 }
 #endif
 

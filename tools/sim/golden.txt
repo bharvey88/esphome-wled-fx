@@ -184,7 +184,7 @@ Swirl	9255eeed9dad63d4
 Waverly	7f247de29f720015
 Gravcenter	ba63da9aace1b16d
 Gravcentric	d349a8c463423aa7
-Gravimeter	d0962132e83eb5af
+Gravimeter	d290c8b8be99dc2a
 Juggles	3edff2d1f86fdd2f
 Matripix	83e04d9322d68d52
 Midnoise	ff59ade1bcbe6443

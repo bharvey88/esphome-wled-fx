@@ -4,8 +4,10 @@
 // off the end of the canvas". These are the questions that need a specific
 // effect at a specific size over a specific number of frames, and that a still
 // image would not have caught: which way Scrolling Text moves, whether a
-// control the user moved leaks into the next effect, and whether custom3 is
-// really the five bit value the effects treat it as.
+// control the user moved leaks into the next effect, whether custom3 is
+// really the five bit value the effects treat it as, whether Stream holds
+// still within a step after an hour, and whether Gravimeter brightens with
+// the volume all the way up.
 //
 // Exit status is the number of failures.
 
@@ -20,6 +22,7 @@
 #include "../../components/wled_fx/wf_math.h"
 #include "../../components/wled_fx/wf_palettes.h"
 #include "../../components/wled_fx/wf_particle.h"
+#include "../../components/wled_fx/wf_audio.h"
 #include "../../components/wled_fx/wf_registry.h"
 
 using namespace esphome::wled_fx;
@@ -1135,7 +1138,91 @@ void test_past_255() {
   check(lit > 0, "PS Galaxy's starfield at 256x64 and speed 255 draws");
 }
 
+// --- Stream past 65535 steps ------------------------------------------------
+
+/* Stream keeps its step counter in 32 bits and remembers the last one in the
+ * 16 bit aux1. Once the counter passes 65535, which at full speed is 27
+ * minutes in, the two never compare equal again, and every frame that lands on
+ * the start of a zone starts another one: the stream jumps ahead on frames
+ * where it should hold. WLED #5739 compares the low 16 bits. Two frames 1 ms
+ * apart within one step must be the same picture. */
+void test_stream_past_16_bits() {
+  printf("Stream past 65535 steps\n");
+  for (uint32_t step : {1000u, 70000u, 1000000u}) {
+    Engine engine;
+    if (!engine.init(64, 1) || !engine.set_effect("Stream")) {
+      check(false, "Stream runs");
+      return;
+    }
+    Segment &seg = engine.segment();
+    seg.speed = 255;      // a step every 25 ms
+    seg.intensity = 255;  // zones one pixel long, so every step starts one
+    const uint32_t start = step * 25;
+    engine.render(start - 25);  // the step before
+    engine.render(start);
+    std::vector<uint32_t> a(engine.canvas().pixels(), engine.canvas().pixels() + engine.canvas().size());
+    engine.render(start + 1);
+    std::vector<uint32_t> b(engine.canvas().pixels(), engine.canvas().pixels() + engine.canvas().size());
+    check(a == b, "step " + std::to_string(step) + ": a second frame inside the step draws the same picture");
+  }
+}
+
+// --- Gravimeter at full volume -----------------------------------------------
+
+/* Gravimeter blends each lit pixel from colour 2 towards the palette by
+ * eight times the volume. Past 255 that number used to be cut to eight bits,
+ * so a sound just loud enough to pass 255 dropped back to an almost black
+ * blend: 264 became 8 of 255. WLED #5893 holds the blend at 255 and adds what
+ * is left over on top (letting the channels wrap past 255 on purpose, which is
+ * upstream's look, so brightness is not checked any higher than this). Fed a
+ * steady volume, the lit pixels just past a blend of 255 must stay about as
+ * bright as just below it. */
+struct SteadyAudio : AudioSource {
+  AudioData d;
+  const AudioData &data() const override { return d; }
+  bool has_data() const override { return true; }
+};
+
+double gravimeter_brightness(float volume) {
+  SteadyAudio audio;
+  audio.d.volume_smth = volume;
+  audio.d.volume_raw = static_cast<uint16_t>(volume);
+  set_audio_source(&audio);
+  Engine engine;
+  double mean = 0;
+  if (engine.init(64, 1) && engine.set_effect("Gravimeter")) {
+    engine.segment().intensity = 255;
+    uint32_t now = 1000;
+    run(engine, 20, now);
+    const Canvas &c = engine.canvas();
+    double sum = 0;
+    int lit = 0;
+    for (size_t i = 0; i < c.size(); i++) {
+      const uint32_t p = c.get(i);
+      const int v = ((p >> 16) & 0xFF) + ((p >> 8) & 0xFF) + (p & 0xFF);
+      if (v > 0) {
+        sum += v;
+        lit++;
+      }
+    }
+    mean = lit > 0 ? sum / lit : 0;
+  }
+  set_audio_source(nullptr);
+  return mean;
+}
+
+void test_gravimeter_loud() {
+  printf("Gravimeter at full volume\n");
+  // With intensity 255 the blend is volume * 2: 124 gives 248, 132 gives 264.
+  const double below = gravimeter_brightness(124.0f);
+  const double above = gravimeter_brightness(132.0f);
+  printf("      mean of the lit pixels' channels: %.0f at a blend of 248, %.0f at 264\n", below, above);
+  check(below > 0 && above >= 0.9 * below, "just past a blend of 255 the pixels stay as bright as just below it");
+}
+
 int main() {
+  test_stream_past_16_bits();
+  test_gravimeter_loud();
   test_scrolling_text();
   test_control_defaults();
   test_palette_defaults();

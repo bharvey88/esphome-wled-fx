@@ -972,7 +972,8 @@ specified.
    is one canvas and one segment; ESPHome's `partition` component already covers
    splitting a strip, and the light layer already owns brightness. `reverse`,
    `mirror`, `transpose` and friends are not implemented either; the display front
-   end's pixel mapping and the light front end's `serpentine` cover the real cases.
+   end's pixel mapping and the light front end's `serpentine` and `transform` cover
+   the real cases.
 
 3. ~~`M12_S_PINWHEEL` is not implemented.~~ **Closed before the parallel batches
    started.** All five mapping modes now work. Upstream sizes its two Bresenham

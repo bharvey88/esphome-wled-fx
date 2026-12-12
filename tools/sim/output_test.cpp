@@ -1,6 +1,6 @@
 // Tests for the output stage (wf_output.h and WledFxDisplay::write_frame_()):
-// the ordered dither on the way into RGB565, and the frame's power estimate and
-// its cap.
+// the ordered dither on the way into RGB565, the frame's power estimate and
+// its cap, and where each pixel goes on a matrix wired as one strip.
 //
 // Expected values do not come from the code under test:
 //   - the gamma 2.2 values are worked out from WLED's formula,
@@ -13,7 +13,11 @@
 //     sum over d = 0..n-1 of floor((v + d) / n) = v;
 //   - power readings are channel sums over 765 a pixel, added up by hand in
 //     the comments, and the cap's brightness is WLED's formula,
-//     limit * 255 / sum + 1 (BusManager::applyABL()), worked through by hand.
+//     limit * 255 / sum + 1 (BusManager::applyABL()), worked through by hand;
+//   - the matrix wiring is checked against WLED's own walk of a panel
+//     (WS2812FX::setUpMatrix(), wled00/FX_2Dfcn.cpp), written out again here:
+//     it goes from LED to pixel where the component goes from pixel to LED,
+//     and against small layouts drawn by hand.
 //
 // WledFxDisplay is built for real, from wled_fx.cpp with USE_DISPLAY, against
 // the stubs in esphome_stub/, as in lifecycle_test.cpp.
@@ -574,6 +578,98 @@ void bench(int w, int h) {
  * pixel, the power reading is the canvas's channels summed by hand, and every
  * pixel lies inside the box the two team colours span, so the gradient really
  * is the one set here. */
+/* --- matrix wiring ------------------------------------------------------- */
+
+struct Wiring {
+  bool serpentine, swap_xy, mirror_x, mirror_y;
+};
+
+std::string describe(const Wiring &wiring, int w, int h) {
+  return num(w) + "x" + num(h) + (wiring.serpentine ? " serpentine" : " progressive") +
+         (wiring.swap_xy ? " swap_xy" : "") + (wiring.mirror_x ? " mirror_x" : "") +
+         (wiring.mirror_y ? " mirror_y" : "");
+}
+
+/* WLED's walk of one panel, LED by LED, giving the canvas pixel each one lights:
+ * vertical = swap_xy, rightStart = mirror_x, bottomStart = mirror_y. */
+std::vector<int> wled_panel(const Wiring &wiring, int w, int h) {
+  std::vector<int> table(static_cast<size_t>(w) * h, -1);
+  const unsigned along = wiring.swap_xy ? h : w;   // WLED's h: LEDs in one line
+  const unsigned across = wiring.swap_xy ? w : h;  // WLED's v: how many lines
+  int pix = 0;
+  for (unsigned j = 0; j < across; j++) {
+    for (unsigned i = 0; i < along; i++) {
+      unsigned y = (wiring.swap_xy ? wiring.mirror_x : wiring.mirror_y) ? across - j - 1 : j;
+      unsigned x = (wiring.swap_xy ? wiring.mirror_y : wiring.mirror_x) ? along - i - 1 : i;
+      x = wiring.serpentine && j % 2 ? along - x - 1 : x;
+      const unsigned index = (wiring.swap_xy ? x : y) * w + (wiring.swap_xy ? y : x);
+      table[index] = pix++;
+    }
+  }
+  return table;
+}
+
+void test_matrix_against_wled(int w, int h) {
+  printf("\nmatrix wiring, %dx%d, all 16 settings against WLED's panel walk\n", w, h);
+  for (int bits = 0; bits < 16; bits++) {
+    const Wiring wiring{(bits & 1) != 0, (bits & 2) != 0, (bits & 4) != 0, (bits & 8) != 0};
+    const std::vector<int> expected = wled_panel(wiring, w, h);
+    std::vector<bool> seen(expected.size(), false);
+    bool same = true, once = true;
+    for (int y = 0; y < h; y++) {
+      for (int x = 0; x < w; x++) {
+        const int32_t led =
+            wf::matrix_index(x, y, w, h, wiring.serpentine, wiring.swap_xy, wiring.mirror_x, wiring.mirror_y);
+        if (led < 0 || led >= w * h) {
+          once = false;
+          continue;
+        }
+        if (seen[led])
+          once = false;
+        seen[led] = true;
+        if (led != expected[static_cast<size_t>(y) * w + x])
+          same = false;
+      }
+    }
+    check(same && once, describe(wiring, w, h) + ": every pixel on WLED's LED, each LED once");
+  }
+}
+
+/* Layouts drawn by hand, 3 wide and 2 high, LED numbers in picture order. */
+void test_matrix_by_hand() {
+  printf("\nmatrix wiring, 3x2 by hand\n");
+  struct Case {
+    Wiring wiring;
+    int leds[6];  // row 0 left to right, then row 1
+  };
+  const Case cases[] = {
+      // rows from the top left, the light front end before transform existed
+      {{false, false, false, false}, {0, 1, 2, 3, 4, 5}},
+      {{true, false, false, false}, {0, 1, 2, 5, 4, 3}},
+      // first LED top right, snaking along the rows
+      {{true, false, true, false}, {2, 1, 0, 3, 4, 5}},
+      // first LED bottom left, snaking along the rows
+      {{true, false, false, true}, {5, 4, 3, 0, 1, 2}},
+      // columns from the top left: down, then down again
+      {{false, true, false, false}, {0, 2, 4, 1, 3, 5}},
+      // columns from the top left, snaking: down, up, down
+      {{true, true, false, false}, {0, 3, 4, 1, 2, 5}},
+      // columns from the top right, snaking (the Zillominee, 35x25)
+      {{true, true, true, false}, {4, 3, 0, 5, 2, 1}},
+      // columns from the bottom right, snaking
+      {{true, true, true, true}, {5, 2, 1, 4, 3, 0}},
+  };
+  for (const Case &c : cases) {
+    bool ok = true;
+    for (int y = 0; y < 2; y++)
+      for (int x = 0; x < 3; x++)
+        if (wf::matrix_index(x, y, 3, 2, c.wiring.serpentine, c.wiring.swap_xy, c.wiring.mirror_x,
+                             c.wiring.mirror_y) != c.leds[y * 3 + x])
+          ok = false;
+    check(ok, describe(c.wiring, 3, 2));
+  }
+}
+
 void test_team_palette(int w, int h) {
   printf("The Palette effect on the custom palette Team, %dx%d, RGB565 dithered\n", w, h);
   const uint32_t team[2] = {0x0C2340, 0xFA4616};
@@ -637,6 +733,11 @@ int main(int argc, char **argv) {
   test_power_cap(256, 64);
   test_team_palette(128, 64);
   test_team_palette(128, 128);
+  test_matrix_by_hand();
+  test_matrix_against_wled(3, 2);
+  test_matrix_against_wled(16, 16);
+  test_matrix_against_wled(35, 25);
+  test_matrix_against_wled(1, 7);
   printf("\n%d failure(s)\n", failures);
   return failures;
 }

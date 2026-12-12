@@ -581,6 +581,10 @@ effects:
       width: 16             # for a matrix wired as one strip
       height: 16
       serpentine: true
+      transform:            # optional, how the strip runs; see below
+        swap_xy: false
+        mirror_x: false
+        mirror_y: false
       use_light_color: true # the light's own colour becomes segment colour 1
       include_1d_effects: true  # only on a matrix, see below
       update_interval: 23ms
@@ -595,6 +599,35 @@ effects:
 this a 2D output, with everything that follows from it in
 [Which effects an output offers](#which-effects-an-output-offers), and giving
 neither makes it a 1D one.
+
+By default the first LED is at the top left of the picture, as seen from the
+front, and the strip runs along the rows; `serpentine: true` turns every other
+row round. `transform` covers the other ways a matrix gets wired, in the words
+ESPHome's displays use for the same thing:
+
+| Key | Default | Meaning | WLED's 2D setting |
+|-----|---------|---------|-------------------|
+| `swap_xy` | `false` | the strip runs along the columns | Vertical |
+| `mirror_x` | `false` | the first LED is on the right | Start: right |
+| `mirror_y` | `false` | the first LED is at the bottom | Start: bottom |
+
+`mirror_x` and `mirror_y` name a corner of the picture whichever way the strip
+runs, and `serpentine` then turns every other column round instead of every
+other row. A panel wired in columns from the top right, snaking:
+
+```yaml
+      width: 35
+      height: 25
+      serpentine: true
+      transform:
+        swap_xy: true
+        mirror_x: true
+```
+
+`transform` needs a `width` and a `height`; a strip with neither refuses it.
+It only moves where each pixel goes, so it costs nothing per frame. The
+display front end's `mirror:` is a different thing: it reflects half of the
+picture onto the other half.
 
 Each `wled_fx:` entry in a light's `effects:` list owns a canvas of its own, and
 keeps it once it has run, so two of them on one light hold two canvases. Turning

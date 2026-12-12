@@ -2,7 +2,8 @@
 
 /* The last stage of a frame on its way out of the engine: the output table and
  * the conversion of the 32 bit canvas into the 16 bit RGB565 words a display
- * driver or an LVGL canvas takes.
+ * driver or an LVGL canvas takes, and the place of each pixel on a matrix the
+ * light front end drives as one strip.
  *
  * Framework free, so the host tests run exactly the code the firmware runs.
  * Original work for this repository; nothing here comes from WLED. */
@@ -279,6 +280,35 @@ inline uint32_t canvas_to_rgb565_scaled(const uint32_t *in, const uint32_t *from
                                memcpy(dst, &v, sizeof(v));
                                return channels;
                              });
+}
+
+/* --- matrix wiring ---------------------------------------------------------
+ *
+ * Where canvas pixel (x, y) sits on a matrix wired as one strip, for the light
+ * front end. The canvas is width x height with (0, 0) at the top left, as the
+ * picture is seen from the front. With no transform the first LED is at the top
+ * left and the strip runs along the rows, which is what the light front end has
+ * always done. The transform gives the other seven ways to wire it:
+ *
+ *   swap_xy   the strip runs along the columns instead of the rows
+ *   mirror_x  the first LED is on the right
+ *   mirror_y  the first LED is at the bottom
+ *
+ * and serpentine turns every other row (or column) round, so the strip snakes.
+ * Together they say what WLED's 2D panel settings say ("vertical", "start at
+ * the right", "start at the bottom", "serpentine"); the corner names a corner
+ * of the picture whichever way the strip runs. */
+inline int32_t matrix_index(int x, int y, int width, int height, bool serpentine, bool swap_xy, bool mirror_x,
+                            bool mirror_y) {
+  const int px = mirror_x ? width - 1 - x : x;
+  const int py = mirror_y ? height - 1 - y : y;
+  // One line of LEDs is a row, or a column with swap_xy.
+  const int line = swap_xy ? px : py;
+  const int length = swap_xy ? height : width;
+  int along = swap_xy ? py : px;
+  if (serpentine && (line & 1))
+    along = length - 1 - along;
+  return static_cast<int32_t>(line) * length + along;
 }
 
 }  // namespace wled_fx

@@ -24,6 +24,12 @@ effect looks, which follows upstream WLED.
 
 ## Unreleased (0.7.0)
 
+- WLED's fixes for large panels from after 16.0.1 (#5908): Colored Bursts
+  and Rotozoomer use the whole panel from 128 columns up, Polar Lights,
+  Sun Radiation and Metaballs scale to the panel, Crazy Bees works in 16
+  bits with up to 8 bees, GEQ keeps its peaks on the panel. Plasma Ball
+  takes WLED's rework (#5907). These effects look different from v0.6.2,
+  on purpose; see PORTING.md, 40.
 - `api.h`, the stated C++ surface: effects by name and index, the offered
   check, display names, palettes by name and ID, the per-effect controls with
   set, get and unpin, the colour slots and which of them an effect uses, and

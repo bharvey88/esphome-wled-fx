@@ -1415,20 +1415,16 @@ specified.
     255 on 32 rows, which is about what upstream gives a 30 pixel strip. 1D is
     unchanged.
 
-38. **Crazy Bees and PS Galaxy work on a 256 pixel side, which WLED never
-    builds.** WLED's `setUpMatrix()` refuses a matrix wider or taller than 255,
-    so a 256x64 canvas has no upstream behaviour to keep; these changes keep
-    upstream's wherever it has one and make the effect work past it.
+38. **PS Galaxy works on a 256 pixel side, which WLED never builds.** WLED's
+    `setUpMatrix()` refuses a matrix wider or taller than 255, so a 256x64
+    canvas has no upstream behaviour to keep; this keeps upstream's wherever it
+    has one and makes the effect work past it.
 
-    Crazy Bees picks every position with `random8(0, lim)`, whose limit is
-    eight bits: 256 becomes 0 and every bee lands in column 0, so on a 256x64
-    canvas 2 of 256 columns ever light. At 256 the port draws one plain
-    `random8()` instead, which is the same single number from the generator
-    and covers 0 to 255, and below 256 it calls `random8(0, lim)` as upstream
-    does. Its deltas and error term stay upstream's `int8_t`. They wrap on a
-    flight longer than 127 pixels, which is upstream's behaviour from 129 to
-    255, and the bees still reach every column there and at 256 (checked on
-    the simulator over 3000 frames), so they are left alone.
+    Crazy Bees was the other effect here: `random8(0, lim)` takes an eight bit
+    limit, so at 256 every bee landed in column 0, and the port drew one plain
+    `random8()` there instead. WLED rewrote the bees in 16 bits on `main`
+    (#5908) and that rewrite is taken as it is (see 40), so Crazy Bees no
+    longer differs from upstream.
 
     PS Galaxy's starfield mode multiplies the speed factor by the offset from
     the centre in 32 bits. The speed factor grows with the distance from the
@@ -1438,3 +1434,28 @@ specified.
     256x64. The port multiplies in 64 bits, which gives the same quotient
     wherever 32 bits did not overflow, so the only frames that change are ones
     where upstream's arithmetic had already gone wrong.
+
+40. **Ten 2D effects carry WLED's fixes for large panels, and Plasma Ball its
+    rework, which came after 16.0.1.** WLED #5908 (from issue #5903, partly
+    backported from WLED-MM) and #5907, on `main`, taken as they are:
+
+    - Colored Bursts and Rotozoomer use the whole panel from 128 columns up,
+      where eight bit coordinates had cut them short;
+    - Polar Lights is rescaled for panels larger than 48x24 and keeps its look
+      below, and its time step is capped at what a 32x24 panel takes;
+    - Sun Radiation reads its bump map as signed, where a byte against an
+      `int8_t` was undefined behaviour, and grows its sun on large panels;
+    - Metaballs calibrates its distance to the panel above 32 and 48 pixels;
+    - Crazy Bees works in 16 bits and allows up to 8 bees, where it had 5;
+    - GEQ starts from a cleared panel and keeps its peak marks inside it;
+    - Crazy Bees and Ghost Rider measure their step from the last one, as in
+      39, and draw at once on their first frame;
+    - DNA Spiral's endless loop from 128 columns up was already fixed here
+      the same way (`abs()` for `abs8()`); only its comment changed;
+    - Plasma Ball (#5907) works on any size up to 256 rows, scales its noise
+      for panels over 28 pixels, and computes each row's noise once a frame.
+
+    At 64x64 `tools/compare_tags.py` finds Crazy Bees, GEQ, Metaballs, Plasma
+    Ball, Polar Lights and Sun Radiation changed and the other 217 effects the
+    same; at 256x64 Colored Bursts and Rotozoomer join them. `golden.txt`
+    changes for those six.

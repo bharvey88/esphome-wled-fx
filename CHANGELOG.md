@@ -24,6 +24,10 @@ effect looks, which follows upstream WLED.
 
 ## Unreleased (0.7.0)
 
+- WLED's fixes for Stream (#5739), which jumped ahead after 27 minutes at
+  full speed, and Gravimeter (#5893), which went almost black when the
+  sound got loud. Gravimeter looks different from v0.6.2 at high volume,
+  on purpose; see PORTING.md, 41.
 - `api.h`, the stated C++ surface: effects by name and index, the offered
   check, display names, palettes by name and ID, the per-effect controls with
   set, get and unpin, the colour slots and which of them an effect uses, and

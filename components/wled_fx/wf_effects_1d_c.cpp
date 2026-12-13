@@ -255,8 +255,10 @@ void mode_larson_scanner(Segment &seg) {
   const unsigned pixels = seg_len / speed;                             // how many pixels to advance per frame
 
   seg.fade_out(255 - seg.intensity);
+  uint32_t delay = seg.custom1 * 25;  // multiply by 25ms
 
-  if (seg.step > seg.now)
+  const uint32_t remaining = seg.step - seg.now;  // wrap-safe
+  if (remaining < delay)
     return;  // we have a pause
 
   unsigned index = seg.aux1 + pixels;
@@ -274,7 +276,7 @@ void mode_larson_scanner(Segment &seg) {
     seg.aux1 = 0;          // reset position
     // set delay
     if (seg.aux0 || seg.check2)
-      seg.step = seg.now + seg.custom1 * 25;  // multiply by 25ms
+      seg.step = seg.now + delay;
     else
       seg.step = 0;
 

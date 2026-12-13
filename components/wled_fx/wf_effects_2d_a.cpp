@@ -120,6 +120,7 @@ void mode_2Dmetaballs(Segment &seg) {
   // and one Lissajou function
   int x1 = beatsin8_t(23 * speed, 0, cols - 1, seg.now);
   int y1 = beatsin8_t(28 * speed, 0, rows - 1, seg.now);
+  int baseDist = (std::max(cols, rows) <= 32) ? 1000 : (std::max(cols, rows) <= 48) ? 1800 : 4800;  // use larger distance calibration for big panels
 
   for (int y = 0; y < rows; y++) {
     for (int x = 0; x < cols; x++) {
@@ -138,7 +139,7 @@ void mode_2Dmetaballs(Segment &seg) {
       dist += sqrt32_bw((dx * dx) + (dy * dy));
 
       // inverse result
-      int color = dist ? 1000 / dist : 255;
+      int color = dist ? baseDist / dist : 255;
 
       // map color between thresholds
       if (color > 0 && color < 60) {
@@ -193,6 +194,8 @@ void mode_2Dscrollingtext(Segment &seg) {
   const int glyphWidth = isRotated ? fontHeight : fontWidth;
   const int glyphHeight = isRotated ? fontWidth : fontHeight;
   int totalTextWidth = numberOfChars * (glyphWidth + letterSpacing) - letterSpacing;
+  const uint32_t scrollInterval = wf_map(seg.speed, 0, 255, 250, 50);
+  const bool scrollStepDue = seg.now - seg.step >= scrollInterval;
 
   // y-offset calculation
   int yoffset = wf_map(seg.intensity, 0, 255, -rows / 2, rows / 2);
@@ -209,7 +212,7 @@ void mode_2Dscrollingtext(Segment &seg) {
   }
 
   // scroll step (aux0 is current scrolling offset)
-  if (seg.step < seg.now) {
+  if (scrollStepDue) {
     if (totalTextWidth > cols) {
       if (seg.check3) {  // reverse direction
         if (seg.aux0 == 0)
@@ -223,7 +226,7 @@ void mode_2Dscrollingtext(Segment &seg) {
       seg.aux0 = (cols + totalTextWidth) / 2;  // text fits, position it at the center
     }
     ++seg.aux1 &= 0xFF;  // color shift
-    seg.step = seg.now + wf_map(seg.speed, 0, 255, 250, 50);
+    seg.step = seg.now;
   }
 
   seg.fade_out(255 - (seg.custom1 >> 4));  // trail

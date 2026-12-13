@@ -434,7 +434,7 @@ void mode_particleFireworks1D(Segment &seg) {
       PartSys->sources[0].maxLife = seg.check2 ? 700 : 240;   // exhaust particle life
       PartSys->sources[0].source.x = seg.aux0 * PartSys->maxX;  // start from bottom or top
       // set speed such that the rocket explodes in frame
-      uint32_t speed = sqrt((gravity * ((PartSys->maxX >> 2) + hw_random16(PartSys->maxX >> 1))) >> 4);
+      uint32_t speed = sqrtf((gravity * ((PartSys->maxX >> 2) + hw_random16(PartSys->maxX >> 1))) >> 4);
       PartSys->sources[0].source.vx = std::min<uint32_t>(speed, 127);
       PartSys->sources[0].source.ttl = 4000;
       PartSys->sources[0].sat = 30;                           // low saturation exhaust

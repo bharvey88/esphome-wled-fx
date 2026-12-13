@@ -24,6 +24,9 @@ effect looks, which follows upstream WLED.
 
 ## Unreleased (0.7.0)
 
+- PacMan keeps moving when `millis()` wraps after 49.7 days; it stopped on
+  every wrap, in WLED too. Crazy Bees, Ghost Rider and PacMan join the wrap
+  test. See PORTING.md, 42.
 - Effects keep going when `millis()` wraps after 49.7 days: WLED's fixes
   from after 16.0.1 (#5922, #5906) in Android, Chase Flash, Chase Flash Rnd,
   Scanner, Tetrix, Halloween Eyes, PS Hourglass, PS Springy, Spaceships,

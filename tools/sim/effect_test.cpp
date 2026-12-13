@@ -1185,12 +1185,17 @@ void test_clock_wrap() {
       {"Chase Flash Rnd", 64, 1, 0, -1, -1, nullptr},  // 129 ms
       {"Scanner", 64, 1, 255, -1, 8, nullptr},         // a 200 ms pause at each end
       {"Tetrix", 64, 1, -1, -1, -1, nullptr},
-      {"Halloween Eyes", 64, 1, -1, -1, -1, nullptr},  // blinks of 8 to 128 ms
+      {"Halloween Eyes", 64, 1, 1, 0, -1, nullptr},    // on 128 ms, off 128 to 256
       {"PS Hourglass", 64, 1, 2, -1, -1, nullptr},     // a drop every 200 ms
       {"PS Springy", 64, 1, -1, -1, -1, nullptr},
       {"Spaceships", 32, 32, -1, -1, -1, nullptr},
       {"Blobs", 32, 32, -1, -1, -1, nullptr},
       {"Scrolling Text", 32, 32, 0, -1, -1, "WLED FX SCROLLING TEXT"},
+      // Crazy Bees and Ghost Rider take the same fix in WLED #5908; PacMan's
+      // counter is this port's own fix (PORTING.md, 42).
+      {"Crazy Bees", 32, 32, 0, -1, -1, nullptr},  // 368 ms a step
+      {"Ghost Rider", 32, 32, -1, -1, -1, nullptr},
+      {"PacMan", 64, 1, -1, -1, -1, nullptr},
   };
   const int frames = 260;  // 6 s at 23 ms, the wrap after 3
   const int tail = 87;     // the last 2 s

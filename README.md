@@ -626,9 +626,9 @@ other row. A panel wired in columns from the top right, snaking:
 ```
 
 `transform` needs a `width` and a `height`; a strip with neither refuses it.
-It only moves where each pixel goes, so it costs nothing per frame. The
-display front end's `mirror:` is a different thing: it reflects half of the
-picture onto the other half.
+It only moves where each pixel goes: a few comparisons a pixel and no memory.
+The display front end's `mirror:` is a different thing: it reflects half of
+the picture onto the other half.
 
 Each `wled_fx:` entry in a light's `effects:` list owns a canvas of its own, and
 keeps it once it has run, so two of them on one light hold two canvases. Turning

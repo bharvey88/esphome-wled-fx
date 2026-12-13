@@ -572,12 +572,6 @@ void bench(int w, int h) {
   printf("%dx%d: plain %.1f us, dithered %.1f us a frame (%u)\n", w, h, best[0], best[1], sink & 1);
 }
 
-/* The Palette effect on the custom palette "Team" (0C2340 to FA4616), RGB565
- * with the dither on and gamma 1.0. The output stage takes a canvas whatever
- * palette drew it: every word is the reference converter's on the canvas
- * pixel, the power reading is the canvas's channels summed by hand, and every
- * pixel lies inside the box the two team colours span, so the gradient really
- * is the one set here. */
 /* --- matrix wiring ------------------------------------------------------- */
 
 struct Wiring {
@@ -670,6 +664,12 @@ void test_matrix_by_hand() {
   }
 }
 
+/* The Palette effect on the custom palette "Team" (0C2340 to FA4616), RGB565
+ * with the dither on and gamma 1.0. The output stage takes a canvas whatever
+ * palette drew it: every word is the reference converter's on the canvas
+ * pixel, the power reading is the canvas's channels summed by hand, and every
+ * pixel lies inside the box the two team colours span, so the gradient really
+ * is the one set here. */
 void test_team_palette(int w, int h) {
   printf("The Palette effect on the custom palette Team, %dx%d, RGB565 dithered\n", w, h);
   const uint32_t team[2] = {0x0C2340, 0xFA4616};

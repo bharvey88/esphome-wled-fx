@@ -1435,6 +1435,26 @@ specified.
     wherever 32 bits did not overflow, so the only frames that change are ones
     where upstream's arithmetic had already gone wrong.
 
+39. **Eleven effects and "* Random Cycle" carry WLED's fix for `millis()`
+    wrapping, which came after 16.0.1.** Android, Chase Flash, Chase Flash Rnd,
+    Scanner, Tetrix, Halloween Eyes, PS Hourglass, PS Springy, Spaceships,
+    Blobs and Scrolling Text kept a deadline as `now + delay` and waited for
+    `now >= deadline`. When the deadline falls after the last frame before
+    `millis()` wraps, at 49.7 days, the clock comes back round below it and the
+    effect waits another 49.7 days: Android, the two Chase Flashes and
+    Scrolling Text stop moving. WLED fixed this on `main` in #5922 (ten
+    effects and the random palette) and #5906 (Scrolling Text) by measuring
+    the time since a step instead, and the bodies here take those changes as
+    they are. The random palette's blend window is measured the same way;
+    `RandomPalette::step()` is the port's own code (see 34), so only its one
+    absolute comparison changed, not upstream's rewrite of the blend.
+
+    Away from the wrap nothing changes: `tools/compare_tags.py` finds every
+    effect drawing the same frames as before over 400 frames. The wrap is
+    tested in `effect_test`, which runs each effect across it from every
+    starting millisecond over 400 ms; before the fix, Android, the Chase
+    Flashes and Scrolling Text froze in 6 to 104 of the 400 runs.
+
 40. **Ten 2D effects carry WLED's fixes for large panels, and Plasma Ball its
     rework, which came after 16.0.1.** WLED #5908 (from issue #5903, partly
     backported from WLED-MM) and #5907, on `main`, taken as they are:
@@ -1459,3 +1479,21 @@ specified.
     Ball, Polar Lights and Sun Radiation changed and the other 217 effects the
     same; at 256x64 Colored Bursts and Rotozoomer join them. `golden.txt`
     changes for those six.
+
+41. **Stream and Gravimeter carry WLED's fixes from after 16.0.1.**
+    - Stream (#5739) counts its steps in 32 bits and remembered the last one
+      in the 16 bit `aux1`. Past 65535 steps, 27 minutes in at full speed,
+      the two never compared equal again and every frame on the start of a
+      zone began another, so the stream jumped ahead where it should hold. It
+      now compares the low 16 bits. Nothing changes in the first 65535 steps.
+    - Gravimeter (#5893) blends each lit pixel by eight times the volume and
+      cut the result to eight bits, so a sound just loud enough to pass 255
+      fell back to an almost black blend (264 became 8). It now holds the
+      blend at 255 and adds what is left over on top, letting the channels
+      wrap past 255 as upstream intends.
+
+    `effect_test` covers both: two frames inside one step after 70000 steps
+    must match, and the lit pixels at a blend of 264 must stay about as bright
+    as at 248. Before the fixes both failed (the second fell from 330 to 17).
+    `tools/compare_tags.py` finds Gravimeter changed and the other 222
+    effects the same over 400 frames; its `golden.txt` line changes.

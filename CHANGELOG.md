@@ -24,6 +24,15 @@ effect looks, which follows upstream WLED.
 
 ## Unreleased (0.7.0)
 
+- Effects keep going when `millis()` wraps after 49.7 days: WLED's fixes
+  from after 16.0.1 (#5922, #5906) in Android, Chase Flash, Chase Flash Rnd,
+  Scanner, Tetrix, Halloween Eyes, PS Hourglass, PS Springy, Spaceships,
+  Blobs and Scrolling Text, and the same for "* Random Cycle". Frames away
+  from the wrap are unchanged. See PORTING.md, 39.
+- WLED's fixes for Stream (#5739), which jumped ahead after 27 minutes at
+  full speed, and Gravimeter (#5893), which went almost black when the
+  sound got loud. Gravimeter looks different from v0.6.2 at high volume,
+  on purpose; see PORTING.md, 41.
 - WLED's fixes for large panels from after 16.0.1 (#5908): Colored Bursts
   and Rotozoomer use the whole panel from 128 columns up, Polar Lights,
   Sun Radiation and Metaballs scale to the panel, Crazy Bees works in 16

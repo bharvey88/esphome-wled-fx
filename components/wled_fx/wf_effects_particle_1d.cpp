@@ -705,7 +705,8 @@ void mode_particleHourglass(Segment &seg) {
   }
 
   if (seg.aux1 == 0) {          // countdown passed, run
-    if (seg.now >= seg.step) {  // drop a particle
+    const uint32_t remaining = seg.step - seg.now;      // wrap-safe
+    if (remaining == 0 || remaining > 25500) {           // timer expired or stale; 25500 = max delay (speed: 255 * 100)
       // set next drop time
       if (seg.check3 && *direction)     // fast reset
         seg.step = seg.now + 100;       // drop one particle every 100ms

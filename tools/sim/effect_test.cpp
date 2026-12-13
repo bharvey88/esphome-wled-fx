@@ -4,8 +4,11 @@
 // off the end of the canvas". These are the questions that need a specific
 // effect at a specific size over a specific number of frames, and that a still
 // image would not have caught: which way Scrolling Text moves, whether a
-// control the user moved leaks into the next effect, and whether custom3 is
-// really the five bit value the effects treat it as.
+// control the user moved leaks into the next effect, whether custom3 is
+// really the five bit value the effects treat it as, whether the effects
+// with timers keep going when millis() wraps, whether Stream holds still
+// within a step after an hour, and whether Gravimeter brightens with the
+// volume all the way up.
 //
 // Exit status is the number of failures.
 
@@ -20,6 +23,7 @@
 #include "../../components/wled_fx/wf_math.h"
 #include "../../components/wled_fx/wf_palettes.h"
 #include "../../components/wled_fx/wf_particle.h"
+#include "../../components/wled_fx/wf_audio.h"
 #include "../../components/wled_fx/wf_registry.h"
 
 using namespace esphome::wled_fx;
@@ -1135,7 +1139,185 @@ void test_past_255() {
   check(lit > 0, "PS Galaxy's starfield at 256x64 and speed 255 draws");
 }
 
+// --- the clock wrapping ----------------------------------------------------
+
+/* millis() wraps to zero after 49.7 days. An effect that keeps a deadline as
+ * "now + delay" and waits for "now >= deadline" freezes when the deadline
+ * falls after the last frame before the wrap: the clock comes back round
+ * below it and stays below it for another 49.7 days. WLED fixed this in the
+ * effects below (#5922, #5906) by measuring the time since a step instead.
+ *
+ * Whether a deadline lands in that last gap depends on where the effect's
+ * steps fall against the wrap, so each effect runs across it once for every
+ * millisecond of starting offset over WRAP_SWEEP_MS, longer than any delay the
+ * controls below give it, and must still be moving two seconds after the wrap
+ * in every run. A frame is moving when any pixel's colour differs from the
+ * frame before it. */
+constexpr uint32_t WRAP_SWEEP_MS = 400;
+
+size_t moving_frames(Engine &engine, uint32_t start, int frames, int tail) {
+  uint32_t now = start;
+  std::vector<uint32_t> previous;
+  size_t moving = 0;
+  for (int i = 0; i < frames; i++) {
+    engine.render(now);
+    now += 23;
+    const Canvas &canvas = engine.canvas();
+    std::vector<uint32_t> pixels(canvas.pixels(), canvas.pixels() + canvas.size());
+    if (i >= frames - tail && pixels != previous)
+      moving++;
+    previous = std::move(pixels);
+  }
+  return moving;
+}
+
+void test_clock_wrap() {
+  printf("Clock wrap\n");
+  struct Case {
+    const char *name;
+    int width, height;
+    int speed, intensity, custom1;  // -1 leaves the effect's default
+    const char *text;
+  };
+  const Case cases[] = {
+      {"Android", 64, 1, 0, -1, -1, nullptr},          // 34 ms a step
+      {"Chase Flash", 64, 1, 0, -1, -1, nullptr},      // 129 ms
+      {"Chase Flash Rnd", 64, 1, 0, -1, -1, nullptr},  // 129 ms
+      {"Scanner", 64, 1, 255, -1, 8, nullptr},         // a 200 ms pause at each end
+      {"Tetrix", 64, 1, -1, -1, -1, nullptr},
+      {"Halloween Eyes", 64, 1, -1, -1, -1, nullptr},  // blinks of 8 to 128 ms
+      {"PS Hourglass", 64, 1, 2, -1, -1, nullptr},     // a drop every 200 ms
+      {"PS Springy", 64, 1, -1, -1, -1, nullptr},
+      {"Spaceships", 32, 32, -1, -1, -1, nullptr},
+      {"Blobs", 32, 32, -1, -1, -1, nullptr},
+      {"Scrolling Text", 32, 32, 0, -1, -1, "WLED FX SCROLLING TEXT"},
+  };
+  const int frames = 260;  // 6 s at 23 ms, the wrap after 3
+  const int tail = 87;     // the last 2 s
+  for (const Case &c : cases) {
+    int frozen = 0, runs = 0;
+    size_t control = 0;
+    for (int offset = -1; offset < static_cast<int>(WRAP_SWEEP_MS); offset++) {
+      Engine engine;
+      if (!engine.init(static_cast<uint16_t>(c.width), static_cast<uint16_t>(c.height)) ||
+          !engine.set_effect(c.name)) {
+        check(false, std::string(c.name) + " runs");
+        break;
+      }
+      Segment &seg = engine.segment();
+      if (c.speed >= 0)
+        seg.speed = static_cast<uint8_t>(c.speed);
+      if (c.intensity >= 0)
+        seg.intensity = static_cast<uint8_t>(c.intensity);
+      if (c.custom1 >= 0)
+        seg.custom1 = static_cast<uint8_t>(c.custom1);
+      if (c.text != nullptr)
+        engine.set_text(c.text);
+      // offset -1 is the control, from second one; the others start three
+      // seconds and `offset` milliseconds before the wrap.
+      const uint32_t start = offset < 0 ? 1000u : 0u - 3000u - static_cast<uint32_t>(offset);
+      const size_t moving = moving_frames(engine, start, frames, tail);
+      if (offset < 0) {
+        control = moving;
+        continue;
+      }
+      runs++;
+      if (moving == 0)
+        frozen++;
+    }
+    printf("      %-16s moving frames in the last 2 s from second one: %2u; still moving across the wrap: %d of %d\n",
+           c.name, static_cast<unsigned>(control), runs - frozen, runs);
+    if (control > 0)
+      check(frozen == 0, std::string(c.name) + " keeps going after millis() wraps");
+  }
+}
+
+// --- Stream past 65535 steps ------------------------------------------------
+
+/* Stream keeps its step counter in 32 bits and remembers the last one in the
+ * 16 bit aux1. Once the counter passes 65535, which at full speed is 27
+ * minutes in, the two never compare equal again, and every frame that lands on
+ * the start of a zone starts another one: the stream jumps ahead on frames
+ * where it should hold. WLED #5739 compares the low 16 bits. Two frames 1 ms
+ * apart within one step must be the same picture. */
+void test_stream_past_16_bits() {
+  printf("Stream past 65535 steps\n");
+  for (uint32_t step : {1000u, 70000u, 1000000u}) {
+    Engine engine;
+    if (!engine.init(64, 1) || !engine.set_effect("Stream")) {
+      check(false, "Stream runs");
+      return;
+    }
+    Segment &seg = engine.segment();
+    seg.speed = 255;      // a step every 25 ms
+    seg.intensity = 255;  // zones one pixel long, so every step starts one
+    const uint32_t start = step * 25;
+    engine.render(start - 25);  // the step before
+    engine.render(start);
+    std::vector<uint32_t> a(engine.canvas().pixels(), engine.canvas().pixels() + engine.canvas().size());
+    engine.render(start + 1);
+    std::vector<uint32_t> b(engine.canvas().pixels(), engine.canvas().pixels() + engine.canvas().size());
+    check(a == b, "step " + std::to_string(step) + ": a second frame inside the step draws the same picture");
+  }
+}
+
+// --- Gravimeter at full volume -----------------------------------------------
+
+/* Gravimeter blends each lit pixel from colour 2 towards the palette by
+ * eight times the volume. Past 255 that number used to be cut to eight bits,
+ * so a sound just loud enough to pass 255 dropped back to an almost black
+ * blend: 264 became 8 of 255. WLED #5893 holds the blend at 255 and adds what
+ * is left over on top (letting the channels wrap past 255 on purpose, which is
+ * upstream's look, so brightness is not checked any higher than this). Fed a
+ * steady volume, the lit pixels just past a blend of 255 must stay about as
+ * bright as just below it. */
+struct SteadyAudio : AudioSource {
+  AudioData d;
+  const AudioData &data() const override { return d; }
+  bool has_data() const override { return true; }
+};
+
+double gravimeter_brightness(float volume) {
+  SteadyAudio audio;
+  audio.d.volume_smth = volume;
+  audio.d.volume_raw = static_cast<uint16_t>(volume);
+  set_audio_source(&audio);
+  Engine engine;
+  double mean = 0;
+  if (engine.init(64, 1) && engine.set_effect("Gravimeter")) {
+    engine.segment().intensity = 255;
+    uint32_t now = 1000;
+    run(engine, 20, now);
+    const Canvas &c = engine.canvas();
+    double sum = 0;
+    int lit = 0;
+    for (size_t i = 0; i < c.size(); i++) {
+      const uint32_t p = c.get(i);
+      const int v = ((p >> 16) & 0xFF) + ((p >> 8) & 0xFF) + (p & 0xFF);
+      if (v > 0) {
+        sum += v;
+        lit++;
+      }
+    }
+    mean = lit > 0 ? sum / lit : 0;
+  }
+  set_audio_source(nullptr);
+  return mean;
+}
+
+void test_gravimeter_loud() {
+  printf("Gravimeter at full volume\n");
+  // With intensity 255 the blend is volume * 2: 124 gives 248, 132 gives 264.
+  const double below = gravimeter_brightness(124.0f);
+  const double above = gravimeter_brightness(132.0f);
+  printf("      mean of the lit pixels' channels: %.0f at a blend of 248, %.0f at 264\n", below, above);
+  check(below > 0 && above >= 0.9 * below, "just past a blend of 255 the pixels stay as bright as just below it");
+}
+
 int main() {
+  test_clock_wrap();
+  test_stream_past_16_bits();
+  test_gravimeter_loud();
   test_scrolling_text();
   test_control_defaults();
   test_palette_defaults();

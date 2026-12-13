@@ -1458,3 +1458,21 @@ specified.
     tested in `effect_test`, which runs each effect across it from every
     starting millisecond over 400 ms; before the fix, Android, the Chase
     Flashes and Scrolling Text froze in 6 to 104 of the 400 runs.
+
+41. **Stream and Gravimeter carry WLED's fixes from after 16.0.1.**
+    - Stream (#5739) counts its steps in 32 bits and remembered the last one
+      in the 16 bit `aux1`. Past 65535 steps, 27 minutes in at full speed,
+      the two never compared equal again and every frame on the start of a
+      zone began another, so the stream jumped ahead where it should hold. It
+      now compares the low 16 bits. Nothing changes in the first 65535 steps.
+    - Gravimeter (#5893) blends each lit pixel by eight times the volume and
+      cut the result to eight bits, so a sound just loud enough to pass 255
+      fell back to an almost black blend (264 became 8). It now holds the
+      blend at 255 and adds what is left over on top, letting the channels
+      wrap past 255 as upstream intends.
+
+    `effect_test` covers both: two frames inside one step after 70000 steps
+    must match, and the lit pixels at a blend of 264 must stay about as bright
+    as at 248. Before the fixes both failed (the second fell from 330 to 17).
+    `tools/compare_tags.py` finds Gravimeter changed and the other 222
+    effects the same over 400 frames; its `golden.txt` line changes.

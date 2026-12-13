@@ -57,8 +57,9 @@ void mode_android(Segment &seg) {
   uint32_t *counter = reinterpret_cast<uint32_t *>(seg.data);
   unsigned size = seg.aux1 >> 1;      // upper 15 bit
   unsigned shrinking = seg.aux1 & 0x01;  // lowest bit
-  if (seg.now >= seg.step) {
-    seg.step = seg.now + 3 + ((8 * (uint32_t) (255 - seg.speed)) / seg_len);
+  uint32_t wait = 3 + ((8 * (uint32_t) (255 - seg.speed)) / seg_len);
+  if (seg.now - seg.step >= wait) {
+    seg.step = seg.now;
     if (size > (seg.intensity * seg_len) / 255)
       shrinking = 1;
     else if (size < 2)

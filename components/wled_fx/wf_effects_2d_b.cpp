@@ -966,8 +966,8 @@ void mode_2Dspaceships(Segment &seg) {  //// Space ships by stepko (c)05.02.21
   const int cols = seg.width();
   const int rows = seg.height();
 
-  uint32_t tb = seg.now >> 12;  // every ~4s
-  if (tb > seg.step) {
+  uint32_t tb = seg.now >> 12;  // every ~4s (2^12 is ~4096 ms)
+  if (((seg.step - tb) & 0xFFFFF) > 3) {
     int dir = ++seg.aux0;
     dir += (int) hw_random8(3) - 1;
     if (dir > 7)
@@ -976,7 +976,7 @@ void mode_2Dspaceships(Segment &seg) {  //// Space ships by stepko (c)05.02.21
       seg.aux0 = 7;
     else
       seg.aux0 = dir;
-    seg.step = tb + hw_random8(4);
+    seg.step = (tb + hw_random8(4)) & 0xFFFFF;
   }
 
   seg.fade_to_black_by(wf_map(seg.speed, 0, 255, 248, 16));
@@ -1220,10 +1220,11 @@ void mode_2Dfloatingblobs(Segment &seg) {
   }
 
   seg.fade_to_black_by((seg.custom2 >> 3) + 1);
+  bool colorTick = (seg.step - seg.now) > 2000;  // true = timer expired or stale
 
   // Bounce balls around
   for (size_t i = 0; i < Amount; i++) {
-    if (seg.step < seg.now)
+    if (colorTick)
       blob->color[i] += 4;  // slowly change color
     // change radius if needed
     if (blob->grow[i]) {
@@ -1279,7 +1280,7 @@ void mode_2Dfloatingblobs(Segment &seg) {
   }
   seg.blur(seg.custom1 >> 2);
 
-  if (seg.step < seg.now)
+  if (colorTick)
     seg.step = seg.now + 2000;  // change colors every 2 seconds
 }
 #endif

@@ -5,9 +5,9 @@
   "esphome": "2026.11.1",
   "built_on": "Linux",
   "classes": {
-   "shared": 30208,
+   "shared": 30204,
    "engine": 20002,
-   "own": 101542,
+   "own": 101974,
    "other": 457,
    "meta": 13411
   },
@@ -2899,11 +2899,11 @@
    "kind": "2D",
    "function": "mode_2Dmetaballs",
    "flash_bytes": {
-    "flash": 725,
-    "own": 700,
+    "flash": 773,
+    "own": 748,
     "meta": 25,
     "shared": 84,
-    "with_shared": 809,
+    "with_shared": 857,
     "ram": 0
    },
    "host_us": {
@@ -2963,11 +2963,11 @@
    "kind": "2D",
    "function": "mode_2DBlackHole",
    "flash_bytes": {
-    "flash": 702,
-    "own": 592,
+    "flash": 698,
+    "own": 588,
     "meta": 110,
     "shared": 28,
-    "with_shared": 730,
+    "with_shared": 726,
     "ram": 0
    },
    "host_us": {
@@ -2995,11 +2995,11 @@
    "kind": "2D",
    "function": "mode_2DColoredBursts",
    "flash_bytes": {
-    "flash": 662,
-    "own": 584,
+    "flash": 674,
+    "own": 596,
     "meta": 78,
     "shared": 25,
-    "with_shared": 687,
+    "with_shared": 699,
     "ram": 0
    },
    "host_us": {
@@ -3347,11 +3347,11 @@
    "kind": "2D",
    "function": "mode_2DPlasmaball",
    "flash_bytes": {
-    "flash": 414,
-    "own": 372,
+    "flash": 478,
+    "own": 436,
     "meta": 42,
     "shared": 117,
-    "with_shared": 531,
+    "with_shared": 595,
     "ram": 0
    },
    "host_us": {
@@ -3379,11 +3379,11 @@
    "kind": "2D",
    "function": "mode_2DPolarLights",
    "flash_bytes": {
-    "flash": 421,
-    "own": 364,
+    "flash": 705,
+    "own": 648,
     "meta": 57,
-    "shared": 81,
-    "with_shared": 502,
+    "shared": 89,
+    "with_shared": 794,
     "ram": 0
    },
    "host_us": {
@@ -3507,11 +3507,11 @@
    "kind": "2D",
    "function": "mode_2DSunradiation",
    "flash_bytes": {
-    "flash": 590,
-    "own": 544,
+    "flash": 654,
+    "own": 608,
     "meta": 46,
     "shared": 78,
-    "with_shared": 668,
+    "with_shared": 732,
     "ram": 0
    },
    "host_us": {
@@ -3603,11 +3603,11 @@
    "kind": "2D",
    "function": "mode_2Dcrazybees",
    "flash_bytes": {
-    "flash": 1092,
-    "own": 1040,
+    "flash": 1020,
+    "own": 968,
     "meta": 52,
     "shared": 43,
-    "with_shared": 1135,
+    "with_shared": 1063,
     "ram": 0
    },
    "host_us": {
@@ -3635,11 +3635,11 @@
    "kind": "2D",
    "function": "mode_2Dghostrider",
    "flash_bytes": {
-    "flash": 880,
-    "own": 840,
+    "flash": 892,
+    "own": 852,
     "meta": 40,
     "shared": 200,
-    "with_shared": 1080,
+    "with_shared": 1092,
     "ram": 0
    },
    "host_us": {
@@ -3731,11 +3731,11 @@
    "kind": "2D",
    "function": "mode_2Dplasmarotozoom",
    "flash_bytes": {
-    "flash": 686,
-    "own": 640,
+    "flash": 670,
+    "own": 624,
     "meta": 46,
     "shared": 84,
-    "with_shared": 770,
+    "with_shared": 754,
     "ram": 0
    },
    "host_us": {
@@ -3894,8 +3894,8 @@
     "flash": 85,
     "own": 16,
     "meta": 69,
-    "shared": 414,
-    "with_shared": 499,
+    "shared": 412,
+    "with_shared": 497,
     "ram": 0
    },
    "host_us": {
@@ -3915,8 +3915,8 @@
     "flash": 626,
     "own": 548,
     "meta": 78,
-    "shared": 81,
-    "with_shared": 707,
+    "shared": 80,
+    "with_shared": 706,
     "ram": 0
    },
    "host_us": {
@@ -3954,11 +3954,11 @@
    "kind": "2D audio",
    "function": "mode_2DGEQ",
    "flash_bytes": {
-    "flash": 623,
-    "own": 516,
+    "flash": 671,
+    "own": 564,
     "meta": 107,
     "shared": 35,
-    "with_shared": 658,
+    "with_shared": 706,
     "ram": 0
    },
    "host_us": {
@@ -4080,11 +4080,11 @@
    "kind": "2D audio",
    "function": "mode_2DFunkyPlank",
    "flash_bytes": {
-    "flash": 467,
-    "own": 412,
+    "flash": 463,
+    "own": 408,
     "meta": 55,
     "shared": 32,
-    "with_shared": 499,
+    "with_shared": 495,
     "ram": 0
    },
    "host_us": {
@@ -4122,11 +4122,11 @@
    "kind": "0D+1D audio",
    "function": "mode_rocktaves",
    "flash_bytes": {
-    "flash": 480,
-    "own": 440,
+    "flash": 476,
+    "own": 436,
     "meta": 40,
     "shared": 78,
-    "with_shared": 558,
+    "with_shared": 554,
     "ram": 0
    },
    "host_us": {
@@ -4398,8 +4398,8 @@
     "flash": 87,
     "own": 16,
     "meta": 71,
-    "shared": 414,
-    "with_shared": 501,
+    "shared": 412,
+    "with_shared": 499,
     "ram": 0
    },
    "host_us": {
@@ -4419,8 +4419,8 @@
     "flash": 88,
     "own": 16,
     "meta": 72,
-    "shared": 414,
-    "with_shared": 502,
+    "shared": 412,
+    "with_shared": 500,
     "ram": 0
    },
    "host_us": {
@@ -4440,8 +4440,8 @@
     "flash": 87,
     "own": 16,
     "meta": 71,
-    "shared": 414,
-    "with_shared": 501,
+    "shared": 412,
+    "with_shared": 499,
     "ram": 0
    },
    "host_us": {
@@ -4503,8 +4503,8 @@
     "flash": 486,
     "own": 420,
     "meta": 66,
-    "shared": 56,
-    "with_shared": 542,
+    "shared": 55,
+    "with_shared": 541,
     "ram": 0
    },
    "host_us": {
@@ -4545,8 +4545,8 @@
     "flash": 466,
     "own": 404,
     "meta": 62,
-    "shared": 56,
-    "with_shared": 522,
+    "shared": 55,
+    "with_shared": 521,
     "ram": 0
    },
    "host_us": {
@@ -4776,8 +4776,8 @@
     "flash": 1133,
     "own": 1072,
     "meta": 61,
-    "shared": 101,
-    "with_shared": 1234,
+    "shared": 100,
+    "with_shared": 1233,
     "ram": 0
    },
    "host_us": {

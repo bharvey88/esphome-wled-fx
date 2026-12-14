@@ -525,14 +525,25 @@ void mode_meteor(Segment &seg) {
   if (!seg.allocate_data(seg_len))
     FX_FALLBACK_STATIC;  // allocation failed
   const bool meteorSmooth = seg.check3;
+  const bool slow = seg.check2;
   uint8_t *trail = seg.data;
 
   const unsigned meteorSize = 1 + seg_len / 20;  // 5%
+  // custom3 is not exposed as a slider; it doubles as a one-time init flag (default c3=1 in metadata).
+  // Legacy configs predating the "# of Meteors" control may carry a leftover custom1 value, which would
+  // render an unexpected meteor count. If custom3 is not 1, treat the config as legacy: reset custom1 to
+  // 0 (single meteor) and mark custom3=1 so this migration runs only once.
+  if (seg.custom3 != 1) {
+    seg.custom1 = 0;
+    seg.custom3 = 1;
+  }
+  // clamp to seg_len so meteors get distinct start indices on very short segments (avoids duplicates)
+  const unsigned numMeteors = std::min((unsigned) (1 + (seg.custom1 >> 5)), seg_len);  // 1..8 meteors
   uint16_t meteorstart;
   if (meteorSmooth)
     meteorstart = wf_map((seg.step >> 6 & 0xFF), 0, 255, 0, seg_len - 1);
   else {
-    unsigned counter = seg.now * ((seg.speed >> 2) + 8);
+    unsigned counter = seg.now * (slow ? (seg.speed >> 4) + 1 : (seg.speed >> 2) + 8);
     meteorstart = (counter * seg_len) >> 16;
   }
 
@@ -564,27 +575,30 @@ void mode_meteor(Segment &seg) {
     }
   }
 
-  // draw meteor
-  for (unsigned j = 0; j < meteorSize; j++) {
-    unsigned index = (meteorstart + j) % seg_len;
-    if (meteorSmooth) {
-      trail[index] = max;
-      uint32_t col = seg.check1 ? seg.color_from_palette(index, true, false, 0, trail[index])
-                                : seg.color_from_palette(trail[index], false, true, 255);
-      seg.set_pixel_color(index, col);
-    } else {
-      int idx = 255;
-      int i = trail[index] = max;
-      if (!seg.check1) {
-        i = wf_map(index, 0, seg_len, 0, max);
-        idx = 0;
+  // draw meteor(s), evenly spaced along the strip
+  for (unsigned m = 0; m < numMeteors; m++) {
+    unsigned start = (meteorstart + m * seg_len / numMeteors) % seg_len;
+    for (unsigned j = 0; j < meteorSize; j++) {
+      unsigned index = (start + j) % seg_len;
+      if (meteorSmooth) {
+        trail[index] = max;
+        uint32_t col = seg.check1 ? seg.color_from_palette(index, true, false, 0, trail[index])
+                                  : seg.color_from_palette(trail[index], false, true, 255);
+        seg.set_pixel_color(index, col);
+      } else {
+        int idx = 255;
+        int i = trail[index] = max;
+        if (!seg.check1) {
+          i = wf_map(index, 0, seg_len, 0, max);
+          idx = 0;
+        }
+        uint32_t col = seg.color_from_palette(i, false, false, idx, 255);  // full brightness
+        seg.set_pixel_color(index, col);
       }
-      uint32_t col = seg.color_from_palette(i, false, false, idx, 255);  // full brightness
-      seg.set_pixel_color(index, col);
     }
   }
 
-  seg.step += seg.speed + 1;
+  seg.step += (slow ? seg.speed >> 3 : seg.speed) + 1;
 }
 #endif
 
@@ -1193,7 +1207,7 @@ const EffectInfo ENTRIES[] = {
     {"Fairy@!,# of flashers;!,!;!", mode_fairy},
 #endif
 #if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_METEOR
-    {"Meteor@!,Trail,,,,Gradient,,Smooth;;!;1", mode_meteor},
+    {"Meteor@!,Trail,# of Meteors,,,Gradient,Slow,Smooth;;!;1;c1=0,c3=1", mode_meteor},
 #endif
 #if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_TRI_FADE
     {"Tri Fade@!;1,2,3;!", mode_tricolor_fade},

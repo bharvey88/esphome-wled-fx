@@ -7,8 +7,8 @@
 // control the user moved leaks into the next effect, whether custom3 is
 // really the five bit value the effects treat it as, whether the effects
 // with timers keep going when millis() wraps, whether Stream holds still
-// within a step after an hour, and whether Gravimeter brightens with the
-// volume all the way up.
+// within a step after an hour, whether Gravimeter brightens with the
+// volume all the way up, and what Meteor's and PS Hourglass's new options do.
 //
 // Exit status is the number of failures.
 
@@ -1351,11 +1351,100 @@ void test_color_fade_video() {
   check(dropped == 0, "a lit channel on its own stays lit (" + std::to_string(dropped) + " cases)");
 }
 
+// --- Meteor: number of meteors and Slow ----------------------------------------
+
+/* WLED #5758 gives Meteor a "# of Meteors" slider (custom1, 1 to 8 meteors
+ * spread evenly along the strip) and a Slow checkbox (check2), and makes
+ * custom3, which has no slider, a one-time flag: a value other than 1 is read
+ * as a configuration from before the slider and puts custom1 back to 0.
+ *
+ * On the first frame the trail buffer is still empty, so only the meteors
+ * themselves are lit: meteorSize pixels each, 1 + 160 / 20 = 9 here. And
+ * without Smooth a meteor's position is a function of the clock alone, so two
+ * first frames at two times say how far it went in between. */
+size_t meteor_first_frame(int custom1, int custom3, bool slow, uint32_t now, int &first_lit) {
+  Engine engine;
+  first_lit = -1;
+  if (!engine.init(160, 1) || !engine.set_effect("Meteor"))
+    return 0;
+  Segment &seg = engine.segment();
+  seg.custom1 = static_cast<uint8_t>(custom1);
+  if (custom3 >= 0)
+    seg.custom3 = static_cast<uint8_t>(custom3);
+  seg.check2 = slow;
+  engine.render(now);
+  const Frame f = capture(engine.canvas());
+  size_t lit = 0;
+  for (size_t i = 0; i < f.lit.size(); i++) {
+    if (!f.lit[i])
+      continue;
+    if (first_lit < 0)
+      first_lit = static_cast<int>(i);
+    lit++;
+  }
+  return lit;
+}
+
+void test_meteor_options() {
+  printf("Meteor options\n");
+  const EffectDefaults d = effect_defaults(*EffectRegistry::find("Meteor"));
+  check(d.custom1 == 0 && d.custom3 == 1, "the metadata defaults are c1=0 and c3=1");
+
+  int first = 0;
+  const size_t one = meteor_first_frame(0, -1, false, 1000, first);
+  const size_t eight = meteor_first_frame(255, -1, false, 1000, first);
+  const size_t legacy = meteor_first_frame(255, 16, false, 1000, first);
+  printf("      lit on the first frame: %u at c1=0, %u at c1=255, %u at c1=255 with c3=16\n",
+         static_cast<unsigned>(one), static_cast<unsigned>(eight), static_cast<unsigned>(legacy));
+  check(one == 9, "one meteor by default");
+  check(eight == 8 * one, "eight meteors at the top of the slider");
+  check(legacy == one, "a custom3 other than 1 puts the meteor count back to one");
+
+  int fast_a = 0, fast_b = 0, slow_a = 0, slow_b = 0;
+  meteor_first_frame(0, -1, false, 1000, fast_a);
+  meteor_first_frame(0, -1, false, 1500, fast_b);
+  meteor_first_frame(0, -1, true, 1000, slow_a);
+  meteor_first_frame(0, -1, true, 1500, slow_b);
+  printf("      pixels moved in 500 ms at speed 128: %d, %d with Slow\n", fast_b - fast_a, slow_b - slow_a);
+  check(fast_b > fast_a && slow_b > slow_a && 3 * (slow_b - slow_a) < fast_b - fast_a,
+        "Slow moves the meteor at under a third of the speed");
+}
+
+// --- PS Hourglass fill mode -----------------------------------------------------
+
+/* WLED #5890: PS Hourglass at intensity 0 starts empty and fills the strip
+ * from one end, each particle dropped in from just outside it. Before, an
+ * intensity of 0 was one particle sitting in place from the first frame, and
+ * the first frame did not even initialise it, because the setting tracker
+ * starts at 0 too. */
+void test_hourglass_fill() {
+  printf("PS Hourglass fill mode\n");
+  Engine engine;
+  if (!engine.init(64, 1) || !engine.set_effect("PS Hourglass")) {
+    check(false, "PS Hourglass runs");
+    return;
+  }
+  engine.segment().intensity = 0;
+  uint32_t now = 1000;
+  const Bounds start = bounds_of(run(engine, 1, now));
+  const Frame later = run(engine, 435, now);  // 10 s, a drop every 500 ms
+  std::string strip;
+  for (uint8_t on : later.lit)
+    strip += on ? '#' : '.';
+  printf("      lit on the first frame: %u; after 10 s: %s\n", static_cast<unsigned>(start.count), strip.c_str());
+  check(start.empty(), "the strip starts empty");
+  // The drops still falling are lit too; what has landed is a solid run from
+  // pixel 0, about one particle in two dropped by now.
+  check(strip.find('.') >= 8, "and fills up from the bottom");
+}
+
 int main() {
   test_clock_wrap();
   test_stream_past_16_bits();
   test_gravimeter_loud();
   test_color_fade_video();
+  test_meteor_options();
+  test_hourglass_fill();
   test_scrolling_text();
   test_control_defaults();
   test_palette_defaults();

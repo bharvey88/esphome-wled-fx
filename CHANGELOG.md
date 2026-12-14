@@ -30,6 +30,10 @@ effect looks, which follows upstream WLED.
   that fade pixels one at a time, such as Colortwinkles, DNA Spiral,
   Popcorn audio and GEQ 3D, look slightly different from v0.6.2, on
   purpose.
+- WLED's new options from after 16.0.1: Meteor gets "# of Meteors" (1 to 8,
+  spread along the strip) and Slow (#5758), and PS Hourglass at intensity 0
+  becomes a fill mode, the strip starting empty and filling from one end
+  (#5890). At their defaults both look as before.
 - PacMan keeps moving when `millis()` wraps after 49.7 days; it stopped on
   every wrap, in WLED too. Crazy Bees, Ghost Rider and PacMan join the wrap
   test. See PORTING.md, 42.

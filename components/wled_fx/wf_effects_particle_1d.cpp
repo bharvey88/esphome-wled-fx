@@ -620,14 +620,15 @@ void mode_particleHourglass(Segment &seg) {
   PartSys->updateSystem();  // update system properties (dimensions and data pointers)
   settingTracker = reinterpret_cast<uint32_t *>(PartSys->PSdataEnd);  // assign data pointer
   direction = reinterpret_cast<bool *>(PartSys->PSdataEnd + 4);       // assign data pointer
-  PartSys->setUsedParticles(1 + ((seg.intensity * 255) >> 8));
+  const bool fillMode = seg.intensity == 0;  // fill mode drops the particle from outside, filling up the strip
+  PartSys->setUsedParticles(fillMode ? 255 : 1 + ((seg.intensity * 255) >> 8));
   PartSys->setMotionBlur(seg.custom2);  // enable motion blur
   PartSys->setGravity(wf_map(seg.custom3, 0, 31, 1, 30));
   PartSys->enableParticleCollisions(true, 64);  // hardness value (found by experimentation on different settings)
 
   uint32_t colormode = seg.custom1 >> 5;  // 0-7
 
-  if (seg.intensity != *settingTracker) {  // initialize
+  if (seg.call == 0 || seg.intensity != *settingTracker) {  // initialize
     *settingTracker = seg.intensity;
     for (uint32_t i = 0; i < PartSys->usedParticles; i++) {
       PartSys->particleFlags[i].reversegrav = true;  // resting particles dont fall
@@ -699,7 +700,10 @@ void mode_particleHourglass(Segment &seg) {
       PartSys->particleFlags[i].collide = true;
       PartSys->particleFlags[i].perpetual = true;
       PartSys->particles[i].ttl = 260;
-      PartSys->particles[i].x = calcTargetPos(i);
+      if (fillMode)
+        PartSys->particles[i].x = PartSys->maxX << 2;  // place far outside, we bring them in when dropped
+      else
+        PartSys->particles[i].x = calcTargetPos(i);
       PartSys->particleFlags[i].fixed = true;
     }
   }
@@ -715,7 +719,12 @@ void mode_particleHourglass(Segment &seg) {
       if (seg.aux0 < PartSys->usedParticles) {
         PartSys->particleFlags[seg.aux0].reversegrav = *direction;  // let this particle fall or rise
         PartSys->particleFlags[seg.aux0].fixed = false;             // unpin
-      } else {                                                      // overflow
+        if (fillMode) {
+          int dropPosition = PartSys->particleFlags[seg.aux0].reversegrav ? -5 * PS_P_RADIUS_1D
+                                                                           : PartSys->maxX + 5 * PS_P_RADIUS_1D;
+          PartSys->particles[seg.aux0].x = dropPosition;  // place just outside the strip so particle moves into view
+        }
+      } else {  // last particle has been dropped
         *direction = !(*direction);                                 // flip direction
         // set restart countdown, make it short if auto start is unchecked
         seg.aux1 = (seg.check2) * seg.length() + 100;

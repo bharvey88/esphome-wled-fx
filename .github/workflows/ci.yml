@@ -329,7 +329,7 @@ jobs:
           python-version: "3.13"
 
       - name: Install ESPHome
-        run: pip install "esphome==2026.11.1" pillow
+        run: pip install "esphome==2026.11.3" pillow
 
       - name: Layers under and over the widgets, in the picture LVGL drew
         run: |

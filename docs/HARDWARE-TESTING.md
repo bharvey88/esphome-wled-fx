@@ -467,6 +467,10 @@ effect it logs `[tour] PROFILE DONE` and stops. All 223 effects at 5 seconds
 each is about twenty minutes, a little more because two slow-paced effects,
 Sunrise and PS Galaxy, are given six times the dwell.
 
+Each effect is profiled with its own palette, or Default when its metadata names
+none. A normal effect change keeps whatever palette was running in that case, so
+without this the numbers for those effects would depend on the one before them.
+
 Each line looks like this:
 
 ```

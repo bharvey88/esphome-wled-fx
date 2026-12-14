@@ -29,6 +29,10 @@ effect looks, which follows upstream WLED.
   select without custom palettes saves 288 B of internal RAM, and an effect
   select's list (4 B an effect) moves into its name arena, which is PSRAM
   when there is any. Older ESPHome keeps the copy. See docs/MEMORY.md.
+- WLED's new options from after 16.0.1: Meteor gets "# of Meteors" (1 to 8,
+  spread along the strip) and Slow (#5758), and PS Hourglass at intensity 0
+  becomes a fill mode, the strip starting empty and filling from one end
+  (#5890). At their defaults both look as before.
 - PacMan keeps moving when `millis()` wraps after 49.7 days; it stopped on
   every wrap, in WLED too. Crazy Bees, Ghost Rider and PacMan join the wrap
   test. See PORTING.md, 42.

@@ -46,7 +46,9 @@ light:
     name: Strip
     pin: GPIO16
     num_leds: 60
-    rgb_order: GRB
+    # channel_colors needs ESPHome 2026.8.0 or newer. On an older release
+    # write rgb_order: GRB instead, which 2027.3.0 removes.
+    channel_colors: GRB
     chipset: WS2812
     # ESPHome's light default is 2.8, WLED's output gamma is 2.2. See
     # strip-esp32.yaml for what this does and does not match.

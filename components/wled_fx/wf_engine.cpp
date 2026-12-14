@@ -60,7 +60,7 @@ void Engine::apply_effect_defaults_() {
   this->seg_->default_palette = d.default_palette;
   // Upstream resets the mapping mode when the metadata does not name one, and
   // leaves the sound simulation alone.
-  this->seg_->map1d2d = d.map1d2d >= 0 ? static_cast<uint8_t>(d.map1d2d) : M12_PIXELS;
+  this->seg_->map1d2d = d.map1d2d >= 0 ? static_cast<uint8_t>(d.map1d2d) : static_cast<uint8_t>(M12_PIXELS);
   if (d.sound_sim >= 0)
     this->seg_->sound_sim = static_cast<uint8_t>(d.sound_sim);
 }

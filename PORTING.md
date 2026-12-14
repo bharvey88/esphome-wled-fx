@@ -1498,3 +1498,18 @@ specified.
     as at 248. Before the fixes both failed (the second fell from 330 to 17).
     `tools/compare_tags.py` finds Gravimeter changed and the other 222
     effects the same over 400 frames; its `golden.txt` line changes.
+
+42. **PacMan's frame counter survives `millis()` wrapping, which upstream's
+    does not.** The effect counts frames in `aux1` and takes its timing from
+    that count: `if (now > step) { step = now; aux1++; }`. `step` holds the
+    last time seen, so when `millis()` wraps at 49.7 days the new time is far
+    below it and the counter stops for another 49.7 days, on every wrap, not
+    only on an unlucky frame. The port compares with `!=`, which is the same
+    test at every other moment. WLED `main` still has `>` as of 2026-12-13.
+
+    `effect_test` runs PacMan across the wrap with the eleven effects of 39,
+    and Crazy Bees and Ghost Rider from 40: before the change PacMan kept
+    moving in 69 of 400 runs, after it in all 400. `golden.txt` is unchanged.
+
+    PS Fireworks 1D also takes WLED #5925's `sqrtf` for a double precision
+    `sqrt` on the rocket's launch speed; its frames are unchanged.

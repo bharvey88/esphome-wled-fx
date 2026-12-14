@@ -716,7 +716,9 @@ void mode_pacman(Segment &seg) {
     character[numGhosts + 1].pos = seg_len - 1;  // Last power dot at end
   }
 
-  if (seg.now > seg.step) {
+  // != where upstream has >, which stops this counter for 49.7 days once
+  // millis() wraps: step holds the last time seen, far above the new one.
+  if (seg.now != seg.step) {
     seg.step = seg.now;
     seg.aux1++;
   }

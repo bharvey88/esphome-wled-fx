@@ -1319,10 +1319,43 @@ void test_gravimeter_loud() {
   check(below > 0 && above >= 0.9 * below, "just past a blend of 255 the pixels stay as bright as just below it");
 }
 
+// --- color_fade, video ----------------------------------------------------------
+
+/* The "video" fade every fade_to_black_by() uses keeps a dominant channel from
+ * reaching zero. Before WLED #5897 it did that by OR-ing 1 into the rounded
+ * result, which can only make an odd number and so could brighten a channel:
+ * 2 faded by 254 came out 3. A fade must never make any channel brighter, and
+ * must leave a lit dominant channel lit. */
+void test_color_fade_video() {
+  printf("color_fade, video\n");
+  int brighter = 0, dropped = 0;
+  uint32_t example = 0;
+  for (int shift : {0, 8, 16, 24}) {
+    for (uint32_t v = 1; v < 256; v++) {
+      const uint32_t c = v << shift;
+      for (int amount = 1; amount < 255; amount++) {
+        const uint32_t out = (color_fade(c, static_cast<uint8_t>(amount), true) >> shift) & 0xFF;
+        if (out > v) {
+          if (brighter++ == 0)
+            example = (v << 8) | static_cast<uint32_t>(amount);
+        }
+        if (out == 0)
+          dropped++;
+      }
+    }
+  }
+  if (brighter > 0)
+    printf("      first case: %u faded by %u\n", static_cast<unsigned>(example >> 8),
+           static_cast<unsigned>(example & 0xFF));
+  check(brighter == 0, "no channel comes out brighter (" + std::to_string(brighter) + " cases)");
+  check(dropped == 0, "a lit channel on its own stays lit (" + std::to_string(dropped) + " cases)");
+}
+
 int main() {
   test_clock_wrap();
   test_stream_past_16_bits();
   test_gravimeter_loud();
+  test_color_fade_video();
   test_scrolling_text();
   test_control_defaults();
   test_palette_defaults();

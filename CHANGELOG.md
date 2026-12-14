@@ -24,6 +24,11 @@ effect looks, which follows upstream WLED.
 
 ## Unreleased (0.7.0)
 
+- The effect and palette selects point at their option lists instead of
+  having ESPHome copy them, on ESPHome 2026.11.0 and later: a palette
+  select without custom palettes saves 288 B of internal RAM, and an effect
+  select's list (4 B an effect) moves into its name arena, which is PSRAM
+  when there is any. Older ESPHome keeps the copy. See docs/MEMORY.md.
 - PacMan keeps moving when `millis()` wraps after 49.7 days; it stopped on
   every wrap, in WLED too. Crazy Bees, Ghost Rider and PacMan join the wrap
   test. See PORTING.md, 42.

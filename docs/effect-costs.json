@@ -2,7 +2,7 @@
  "about": "Per-effect costs for wled_fx. Written by tools/effect_costs.py; docs/EFFECT-COSTS.md says what each column means.",
  "flash_build": {
   "config": "tools/effect_costs/matrix-s3.yaml",
-  "esphome": "2026.11.1",
+  "esphome": "2026.11.3",
   "built_on": "Linux",
   "classes": {
    "shared": 30204,

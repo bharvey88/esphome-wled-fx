@@ -127,7 +127,7 @@ Phased Noise	71993839d1d24f68
 Color Clouds	0f1dfb78568c28d7
 Slow Transition	439d499a18230383
 Matrix	f573e0ae8646b636
-Metaballs	71f83a5e21845d52
+Metaballs	45ff3ccb0b2ff622
 Scrolling Text	444351fe063b0383
 Black Hole	0243fb8b1754e264
 Colored Bursts	c8765c25d06ea126
@@ -141,15 +141,15 @@ Hiphotic	0d2597c569d2be3b
 Julia	9536cf84797b7af5
 Lissajous	acde75129e40b727
 Noise2D	b9da52b329d19c56
-Plasma Ball	e8ff84d6461d2d77
-Polar Lights	b1ae180b033a7a83
+Plasma Ball	c8c912cb7636fafb
+Polar Lights	f0ab7ab5923cb883
 Pulser	5e4943beccb657d9
 Sindots	dc0db74d848f4686
 Squared Swirl	ecbd3dfad383f9ee
-Sun Radiation	aca057b6f5196b83
+Sun Radiation	0125e62880390783
 Tartan	47d1fc1b8ad042b3
 Spaceships	9ecb382fd6fdd050
-Crazy Bees	b019c5614df7b843
+Crazy Bees	892393f4279410fb
 Ghost Rider	f67de9b2e908367c
 Blobs	179b8a3febab5370
 Drift Rose	d8147e033a74cb66
@@ -161,7 +161,7 @@ Waving Cell	3d88b223405891cf
 Gravfreq	6951664a8cf42055
 Freqwave	56a88b95f65406e2
 Freqmatrix	985f81a75f715c6e
-GEQ	01bd7021316b9c07
+GEQ	0098244f20dbb867
 Waterfall	03464c677610b093
 Freqpixels	c01e9e86ab689e83
 Noisemove	e8490e6070729567

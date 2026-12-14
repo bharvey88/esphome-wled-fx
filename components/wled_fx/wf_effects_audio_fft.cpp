@@ -177,10 +177,14 @@ void mode_2DGEQ(Segment &seg) { // By Will Tatam. Code reduction by Ewoud Wijma.
   AudioData &audio = seg.audio();
   uint8_t *fftResult = audio.fft_result;
 
-  if (seg.call == 0) for (int i=0; i<cols; i++) previousBarHeight[i] = 0;
+  if (seg.call == 0) {
+    for (int i=0; i<cols; i++) previousBarHeight[i] = 0;
+    seg.fill(BLACK);
+    seg.step = 0;
+  }
 
   bool rippleTime = false;
-  if (seg.now - seg.step >= (256U - seg.intensity)) {
+  if (unsigned(seg.now - seg.step) >= (256U - seg.intensity)) {
     seg.step = seg.now;
     rippleTime = true;
   }
@@ -199,18 +203,20 @@ void mode_2DGEQ(Segment &seg) { // By Will Tatam. Code reduction by Ewoud Wijma.
     }
     band = constrain(band, 0, 15);
     unsigned colorIndex = band * 17;
-    int barHeight  = wf_map(fftResult[band], 0, 255, 0, rows); // do not subtract -1 from rows here
+    unsigned barHeight  = wf_map(fftResult[band], 0, 255, 0, rows); // do not subtract -1 from rows here
+    if (barHeight > unsigned(rows)) barHeight = rows;                // map() can overshoot
     if (barHeight > previousBarHeight[x]) previousBarHeight[x] = barHeight; //drive the peak up
 
     uint32_t ledColor = BLACK;
-    for (int y=0; y < barHeight; y++) {
+    for (int y=0; y < int(barHeight); y++) {
       if (seg.check1) //color_vertical / color bars toggle
         colorIndex = wf_map(y, 0, rows-1, 0, 255);
 
       ledColor = seg.color_from_palette(colorIndex, false, seg.palette_solid_wrap(), 0);
       seg.set_pixel_color_xy(x, rows-1 - y, ledColor);
     }
-    if (previousBarHeight[x] > 0)
+    if ((seg.intensity < 255) && (previousBarHeight[x] > 0) && (previousBarHeight[x] < rows))  // avoid flickering, hide ripple when decay=255
+      //ledColor = seg.color_from_palette(colorIndex, false, seg.palette_solid_wrap(), 0); // uncomment to avoid black peak pixel
       seg.set_pixel_color_xy(x, rows - previousBarHeight[x], (seg.color(2) != BLACK) ? seg.color(2) : ledColor);
 
     if (rippleTime && previousBarHeight[x]>0) previousBarHeight[x]--;    //delay/ripple effect

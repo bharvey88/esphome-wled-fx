@@ -73,8 +73,9 @@ records why.
   as it does in WLED, and Game Of Life loses spaceship detection above about
   16384 pixels with coprime dimensions. Both degrade to a duller animation
   rather than misbehaving. Two effects broke outright on a 256 pixel side,
-  which WLED never builds, and are fixed here: Crazy Bees and PS Galaxy
-  (PORTING.md, deviation 38). See [Matrix sizes](#matrix-sizes).
+  which WLED never builds, and are fixed here: PS Galaxy (PORTING.md,
+  deviation 38) and Crazy Bees, with WLED's own later fix (deviation 40).
+  See [Matrix sizes](#matrix-sizes).
 * **No transition or preset model.** ESPHome owns both: the light's own
   transitions apply on top of the light front end. Brightness and blanking are
   the Colour 1 light, which is WLED's own arrangement, and the display front end
@@ -1357,7 +1358,9 @@ What has been checked:
 * WLED refuses a matrix side over 255, so 256x64 is past anything WLED
   builds. Crazy Bees put every bee in column 0 there, and PS Galaxy's star
   field overflowed a 32 bit product from 128 columns up at full speed; both
-  are fixed, and WLED's behaviour is unchanged at every size WLED builds.
+  are fixed. PS Galaxy keeps WLED's behaviour at every size WLED builds;
+  Crazy Bees, with eight others, takes WLED's own later fixes for large
+  panels (PORTING.md, deviation 40).
 * Both examples compile on an ESP32-S3 with ESPHome 2026.11.1. The panel
   size changes neither flash nor static RAM, because every buffer that grows
   with it is allocated at boot. Those are about 245 KB at 16384 pixels, most

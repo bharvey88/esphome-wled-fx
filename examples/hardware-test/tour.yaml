@@ -94,6 +94,14 @@ script:
             index = wledfx_hwtest::step(ctrl, filter, current, delta);
           }
           ctrl->engine().set_effect_index(index);
+          // An effect change keeps the palette that was running when the
+          // effect's metadata names none, so a profile run would time each of
+          // those effects with whatever palette the one before it left behind
+          // (Pacifica alone goes from 33 ms to 58 ms a frame). Put the
+          // effect's own palette back, Default when it names none, so the
+          // numbers do not depend on the order of the run.
+          if (id(tour_profile))
+            ctrl->engine().reset_control(esphome::wled_fx::OVERRIDE_PALETTE);
           // The engine was moved behind the platforms' backs, so ask the
           // select, number and switch entities to republish. They follow the
           // engine, so Effect and Palette track the tour from here on.

@@ -103,9 +103,11 @@ script:
           // A 1D effect on a panel reaches it through WLED's own 1D to 2D
           // mapping and looks like a short line crawling along a long strip,
           // which is right and surprising. Say which ones those are.
-          const std::string group =
-              std::string(wledfx_hwtest::group_of(index)) +
-              (wledfx_hwtest::strip_only_on_panel(ctrl, index) ? " (strip effect, mapped)" : "");
+          // Built with append rather than operator+ on a temporary: GCC 14
+          // reports a false -Wfree-nonheap-object on the latter.
+          std::string group = wledfx_hwtest::group_of(index);
+          if (wledfx_hwtest::strip_only_on_panel(ctrl, index))
+            group += " (strip effect, mapped)";
           const unsigned position = (unsigned) wledfx_hwtest::position(ctrl, filter, index);
           ESP_LOGI("tour", "[tour] %u/%u \"%s\" group=%s",
                    position, (unsigned) wledfx_hwtest::count(ctrl, filter), name.c_str(), group.c_str());

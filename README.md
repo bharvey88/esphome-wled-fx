@@ -1138,18 +1138,18 @@ Pinning also decides what gets compiled: with no `effects:` list of its own, a
 build whose every output is pinned carries that one effect and nothing else.
 Measured on `examples/m1-matrix-named.yaml` against the same configuration with
 the generic entity set and every effect a 64x64 panel offers, both ESP32-S3
-esp-idf builds, ESPHome 2026.11.1:
+esp-idf builds, ESPHome 2026.11.3, built on Linux:
 
 | Build | Flash | RAM |
 |---|---:|---:|
-| Pinned to Matrix, named controls | 801,039 | 109,735 |
-| Pinned to Matrix, generic entities | 809,775 | 110,487 |
-| All 64 matrix effects, generic entities | 880,159 | 110,583 |
+| Pinned to Matrix, named controls | 808,883 | 110,271 |
+| Pinned to Matrix, generic entities | 819,427 | 111,199 |
+| All 64 matrix effects, generic entities | 890,511 | 111,295 |
 
-So the six named entities are **8,736 bytes** of flash and **752 bytes** of
+So the six named entities are **10,544 bytes** of flash and **928 bytes** of
 RAM less than the seventeen generic ones they replace, and compiling Matrix
-alone instead of the 64 a panel offers is another **70,384 bytes**: **79,120
-bytes**, about 77 KB, between the two ends. The canvas is sized from the panel
+alone instead of the 64 a panel offers is another **71,084 bytes**: **81,628
+bytes**, about 80 KB, between the two ends. The canvas is sized from the panel
 rather than from the effect list, so the 96 bytes of RAM between the last two
 rows is the registry tables and nothing else.
 
@@ -1347,16 +1347,17 @@ Nothing pauses LVGL, so `lvgl.pause` / `lvgl.resume` in `on_start` /
 `on_stop` are not needed and would stop the layer being seen at all.
 `examples/m1-hub75-lvgl-layer.yaml` is a full configuration.
 
-What it costs, measured on an ESP32-S3 with ESPHome 2026.11.1, a 128x64
-HUB75 panel and one LVGL page with a label (the example's configuration):
+What it costs, measured on an ESP32-S3 with ESPHome 2026.11.3, built on
+Linux, a 128x64 HUB75 panel and one LVGL page with a label (the example's
+configuration):
 
 | build | flash | static RAM |
 |---|---:|---:|
-| LVGL page, no wled_fx | 931,555 | 108,895 |
-| wled_fx through `display_id`, same page | 1,028,023 | 110,295 |
-| wled_fx as a layer on the page | 1,034,719 | 110,335 |
+| LVGL page, no wled_fx | 931,583 | 108,895 |
+| wled_fx through `display_id`, same page | 1,037,619 | 110,943 |
+| wled_fx as a layer on the page | 1,045,651 | 110,975 |
 
-So the layer costs 6,696 bytes of flash and 40 bytes of static RAM over the
+So the layer costs 8,032 bytes of flash and 32 bytes of static RAM over the
 display front end, most of it LVGL's own canvas and image widgets, which a
 configuration without a layer leaves out. At run time a 128x64 layer holds
 the engine's 32 bit canvas (32 KB, `canvas_memory` decides where) and the
@@ -1394,7 +1395,7 @@ What has been checked:
   are fixed. PS Galaxy keeps WLED's behaviour at every size WLED builds;
   Crazy Bees, with eight others, takes WLED's own later fixes for large
   panels (PORTING.md, deviation 40).
-* Both examples compile on an ESP32-S3 with ESPHome 2026.11.1. The panel
+* Both examples compile on an ESP32-S3 with ESPHome 2026.11.3. The panel
   size changes neither flash nor static RAM, because every buffer that grows
   with it is allocated at boot. Those are about 245 KB at 16384 pixels, most
   of it the canvas and frame buffer in PSRAM and the hub75 driver's 131 KB DMA
@@ -1415,13 +1416,13 @@ What has been checked:
   with the panel. The host tests run the dither, the power estimate and frame
   pacing at both sizes; a custom palette is a 48 B table at any size.
 
-ESPHome 2026.11.1, built on Linux:
+ESPHome 2026.11.3, built on Linux:
 
 | Build | Flash | Static RAM |
 |---|---:|---:|
-| `m1-hub75.yaml`, 128x64, for comparison | 870,223 B | 110,175 B |
-| `hub75-128x128.yaml` | 868,731 B | 110,111 B |
-| `hub75-256x64.yaml` | 868,727 B | 110,111 B |
+| `m1-hub75.yaml`, 64x64, for comparison | 873,519 B | 110,183 B |
+| `hub75-128x128.yaml` | 872,019 B | 110,119 B |
+| `hub75-256x64.yaml` | 872,015 B | 110,119 B |
 
 ## Performance
 

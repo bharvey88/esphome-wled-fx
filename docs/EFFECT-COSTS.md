@@ -7,7 +7,7 @@ Regenerate with the commands in the header of that script.
 
 - **Flash**: bytes an effect takes in the image, measured on an ESP32-S3 build of
   `tools/effect_costs/matrix-s3.yaml` (all 223 effects, `optimize: speed`, the default),
-  ESPHome 2026.11.1, built on Linux by CI. Its own function, its literal pool, the helpers,
+  ESPHome 2026.11.3, built on Linux by CI. Its own function, its literal pool, the helpers,
   tables and strings only it reaches, its metadata string and its eight byte registry entry.
   This is what an `effects:` allow-list gives back for leaving it out while the effects that
   share its helpers stay in.

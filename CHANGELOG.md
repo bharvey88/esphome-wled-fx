@@ -24,6 +24,10 @@ effect looks, which follows upstream WLED.
 
 ## Unreleased (0.7.0)
 
+- WLED's new options from after 16.0.1: Meteor gets "# of Meteors" (1 to 8,
+  spread along the strip) and Slow (#5758), and PS Hourglass at intensity 0
+  becomes a fill mode, the strip starting empty and filling from one end
+  (#5890). At their defaults both look as before.
 - PacMan keeps moving when `millis()` wraps after 49.7 days; it stopped on
   every wrap, in WLED too. Crazy Bees, Ghost Rider and PacMan join the wrap
   test. See PORTING.md, 42.

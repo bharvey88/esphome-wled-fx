@@ -90,14 +90,13 @@ void WledFxLightEffect::apply(light::AddressableLight &it, const Color &current_
   // The master brightness, and a one-shot's fade on top of it.
   const uint8_t brightness = this->frame_brightness_();
   for (int y = 0; y < this->height_; y++) {
-    const bool flip = this->serpentine_ && (y & 1);
     for (int x = 0; x < this->width_; x++) {
       const size_t at = static_cast<size_t>(x) + static_cast<size_t>(y) * this->width_;
       uint32_t c = canvas.get(at);
       if (from != nullptr)
         c = crossfade_pixel(from[at], c, mix);
-      const int column = flip ? (this->width_ - 1 - x) : x;
-      const int32_t index = y * this->width_ + column;
+      const int32_t index = matrix_index(x, y, this->width_, this->height_, this->serpentine_, this->swap_xy_,
+                                         this->mirror_x_, this->mirror_y_);
       if (index >= size)
         continue;
       if (brightness != 255) {

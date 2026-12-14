@@ -86,7 +86,9 @@ light:
           name: WLED FX
           # Turn the one strip into a canvas. `serpentine: true` matches the
           # usual boustrophedon wiring; set it to false for a progressive panel
-          # and every other row will stop being mirrored.
+          # and every other row will stop being mirrored. A panel whose first
+          # LED is not at the top left, or that runs in columns, also needs
+          # `transform:` (swap_xy, mirror_x, mirror_y); see the README.
           width: ${matrix_width}
           height: ${matrix_height}
           serpentine: true

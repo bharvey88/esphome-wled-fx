@@ -39,6 +39,10 @@ effect looks, which follows upstream WLED.
   bits with up to 8 bees, GEQ keeps its peaks on the panel. Plasma Ball
   takes WLED's rework (#5907). These effects look different from v0.6.2,
   on purpose; see PORTING.md, 40.
+- `transform:` on the light effect (`swap_xy`, `mirror_x`, `mirror_y`): a
+  matrix wired as one strip can now start in any corner and run along the
+  columns, the eight layouts WLED's 2D settings describe, with or without
+  `serpentine`. Without it nothing changes.
 - `api.h`, the stated C++ surface: effects by name and index, the offered
   check, display names, palettes by name and ID, the per-effect controls with
   set, get and unpin, the colour slots and which of them an effect uses, and

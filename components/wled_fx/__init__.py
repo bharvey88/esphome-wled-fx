@@ -67,13 +67,17 @@ from esphome.const import (
     CONF_ID,
     CONF_INITIAL_STATE,
     CONF_MICROPHONE,
+    CONF_MIRROR_X,
+    CONF_MIRROR_Y,
     CONF_MODE,
     CONF_NAME,
     CONF_OUTPUT_ID,
     CONF_PLATFORM,
     CONF_RED,
     CONF_STATE,
+    CONF_SWAP_XY,
     CONF_TEXT,
+    CONF_TRANSFORM,
     CONF_TYPE,
     CONF_UPDATE_INTERVAL,
     CONF_WEB_SERVER,
@@ -1989,6 +1993,13 @@ LIGHT_EFFECT_SCHEMA = cv.Schema(
         cv.Optional(CONF_WIDTH): cv.positive_not_null_int,
         cv.Optional(CONF_HEIGHT): cv.positive_not_null_int,
         cv.Optional(CONF_SERPENTINE, default=False): cv.boolean,
+        cv.Optional(CONF_TRANSFORM): cv.Schema(
+            {
+                cv.Optional(CONF_SWAP_XY, default=False): cv.boolean,
+                cv.Optional(CONF_MIRROR_X, default=False): cv.boolean,
+                cv.Optional(CONF_MIRROR_Y, default=False): cv.boolean,
+            }
+        ),
         cv.Optional(CONF_USE_LIGHT_COLOR, default=True): cv.boolean,
         cv.Optional(CONF_INCLUDE_1D_EFFECTS, default=False): cv.boolean,
         cv.Optional(
@@ -2025,6 +2036,13 @@ def _validate_light_effect(config):
             "already a one dimensional strip, so it offers them all. Remove "
             "the option, or give the effect a 'width' and a 'height'.",
             path=[CONF_INCLUDE_1D_EFFECTS],
+        )
+    if CONF_TRANSFORM in config and not two_dimensional:
+        raise cv.Invalid(
+            f"'{CONF_TRANSFORM}' says how a matrix is wired. This light effect "
+            "is a one dimensional strip; give it a 'width' and a 'height' to "
+            "make it a matrix.",
+            path=[CONF_TRANSFORM],
         )
     _check_effect_fits(config, two_dimensional, include_1d)
     _expand_controls(
@@ -2315,6 +2333,14 @@ async def wled_fx_light_effect_to_code(config, effect_id):
     var = cg.new_Pvariable(config.get(CONF_ID, effect_id), config[CONF_NAME])
     cg.add(var.set_dimensions(config.get(CONF_WIDTH, 0), config.get(CONF_HEIGHT, 0)))
     cg.add(var.set_serpentine(config[CONF_SERPENTINE]))
+    if (transform := config.get(CONF_TRANSFORM)) is not None:
+        cg.add(
+            var.set_transform(
+                transform[CONF_SWAP_XY],
+                transform[CONF_MIRROR_X],
+                transform[CONF_MIRROR_Y],
+            )
+        )
     cg.add(var.set_use_light_color(config[CONF_USE_LIGHT_COLOR]))
     cg.add(var.set_layout_2d(_light_effect_is_2d(config)))
     cg.add(var.set_include_1d_effects(config[CONF_INCLUDE_1D_EFFECTS]))

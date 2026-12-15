@@ -24,11 +24,6 @@ effect looks, which follows upstream WLED.
 
 ## Unreleased (0.7.0)
 
-- The effect and palette selects point at their option lists instead of
-  having ESPHome copy them, on ESPHome 2026.11.0 and later: a palette
-  select without custom palettes saves 288 B of internal RAM, and an effect
-  select's list (4 B an effect) moves into its name arena, which is PSRAM
-  when there is any. Older ESPHome keeps the copy. See docs/MEMORY.md.
 - WLED's new options from after 16.0.1: Meteor gets "# of Meteors" (1 to 8,
   spread along the strip) and Slow (#5758), and PS Hourglass at intensity 0
   becomes a fill mode, the strip starting empty and filling from one end

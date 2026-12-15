@@ -24,12 +24,6 @@ effect looks, which follows upstream WLED.
 
 ## Unreleased (0.7.0)
 
-- WLED's fix for `color_fade()` from after 16.0.1 (#5897): the "video"
-  fade behind `fade_pixel_color()` could brighten a channel (2 faded by
-  193 came out 3) and let a dim dominant channel drop to black. Effects
-  that fade pixels one at a time, such as Colortwinkles, DNA Spiral,
-  Popcorn audio and GEQ 3D, look slightly different from v0.6.2, on
-  purpose.
 - WLED's new options from after 16.0.1: Meteor gets "# of Meteors" (1 to 8,
   spread along the strip) and Slow (#5758), and PS Hourglass at intensity 0
   becomes a fill mode, the strip starting empty and filling from one end

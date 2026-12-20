@@ -51,11 +51,12 @@ class WledFxSelect : public select::Select, public Component, public Parented<Wl
   void dump_config() override;
   float get_setup_priority() const override { return setup_priority::LATE; }
 
-  /* Keeps the choice across a reboot instead of taking the effect's own default
-   * palette again. See the same option on WledFxNumber for why it is off unless
-   * a configuration asks for it. The stored value is the position in the option
-   * list, so a build whose option list changed falls back to whatever the
-   * engine has rather than to something arbitrary. */
+  /* Keeps the choice across a reboot instead of taking the configured effect, or
+   * the effect's own default palette, again. See the same option on WledFxNumber
+   * for why it is off unless a configuration asks for it. The stored value is a
+   * hash of the option's name, not its position: an update that adds an effect
+   * moves the ones after it, and a name that is gone falls back to whatever the
+   * engine has. */
   void set_restore_value(bool restore) { this->restore_ = restore; }
 
  protected:

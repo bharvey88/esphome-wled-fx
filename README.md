@@ -61,11 +61,11 @@ records why.
 * **The control entities do not restore across a reboot by default.** A
   `select`, `number` or `switch` publishes what the YAML and the effect metadata
   say, so a change made from Home Assistant is lost on restart. Pin the value in
-  YAML, or set it from an `on_boot` automation. The `switch` platform does take
-  ESPHome's `restore_mode`, defaulting to `DISABLED` because the engine owns the
-  checkmark; set it to something else and the switch drives the engine at boot
-  instead. [Named controls](#named-controls-for-one-pinned-effect) take
-  `restore_value: true` for the same thing on a slider and on the palette.
+  YAML, or set `restore_value: true` on a `select` or a `number` to bring back
+  the last value set through that entity. A `switch` takes ESPHome's
+  `restore_mode` for the same thing, defaulting to `DISABLED` because the engine
+  owns the checkmark. [Named controls](#named-controls-for-one-pinned-effect)
+  take `restore_value: true` too.
 * **Panels wider than 180 pixels hit upstream's own arithmetic.** A handful of
   2D effects hold a coordinate or a scale factor in 8 or 16 bits, which is
   upstream's code unchanged and is fine to the 256x64 and 128x128 this has
@@ -911,12 +911,17 @@ select:
     # named for what it is, holding the mapped ones. While an effect outside
     # its scope is running, a select holds its last value.
     scope: all        # or panel, strip
+    # `true` brings back the last choice made here after a reboot, instead of
+    # the effect in the YAML or the effect's own palette. With two effect
+    # selects, set it on one of them only.
+    restore_value: false
 
 number:
   - platform: wled_fx
     wled_fx_id: fx
     type: speed       # intensity, custom1, custom2, custom3
     name: Speed       # the range is fixed by the type, 0 to 255 or 0 to 31
+    restore_value: false  # or true, as on the select
 
 switch:
   - platform: wled_fx

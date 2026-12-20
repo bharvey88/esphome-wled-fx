@@ -5,6 +5,7 @@ from esphome.const import CONF_ID, CONF_TYPE
 
 from .. import (
     NUMBER_TYPES,
+    CONF_RESTORE_VALUE,
     CONF_WLED_FX_ID,
     SLIDER_MAXIMUM,
     WledFxController,
@@ -21,6 +22,7 @@ _ENTRY_SCHEMA = (
         {
             cv.GenerateID(CONF_WLED_FX_ID): cv.use_id(WledFxController),
             cv.Required(CONF_TYPE): cv.one_of(*NUMBER_TYPES, lower=True),
+            cv.Optional(CONF_RESTORE_VALUE, default=False): cv.boolean,
         }
     )
     .extend(cv.COMPONENT_SCHEMA)
@@ -38,3 +40,5 @@ async def to_code(config):
     )
     await cg.register_component(var, config)
     await cg.register_parented(var, config[CONF_WLED_FX_ID])
+    if config[CONF_RESTORE_VALUE]:
+        cg.add(var.set_restore_value(True))

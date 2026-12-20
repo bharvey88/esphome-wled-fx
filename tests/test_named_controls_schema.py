@@ -238,6 +238,40 @@ def test_restore_value_reaches_the_entities(tmp_path):
     assert "restore_mode: RESTORE_DEFAULT_ON" in output
 
 
+def test_restore_value_on_the_generic_platforms(tmp_path):
+    def entities(option):
+        return run_config(
+            tmp_path,
+            DISPLAY,
+            f"""
+            wled_fx:
+              id: fx
+              display_id: matrix
+            select:
+              - platform: wled_fx
+                wled_fx_id: fx
+                type: effect
+                name: Effect
+                {option}
+            number:
+              - platform: wled_fx
+                wled_fx_id: fx
+                type: speed
+                name: Speed
+                {option}
+            """,
+        )
+
+    ok, output = entities("restore_value: true")
+    assert ok, output
+    assert output.count("restore_value: true") == 2
+
+    # Off unless asked for: the engine owns these values.
+    ok, output = entities("")
+    assert ok, output
+    assert output.count("restore_value: false") == 2
+
+
 def test_web_server_sorting_reaches_the_entities(tmp_path):
     # Forwarded to the entity's own schema rather than redeclared here, so the
     # fields are whatever the installed ESPHome supports and it is ESPHome that

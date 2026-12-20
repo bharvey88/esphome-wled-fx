@@ -682,6 +682,9 @@ not: at half brightness a buffer value of 128 reaches a WLED strip as 28
 (`gamma2.2(128) * 128/255`) and an ESPHome strip as 5 (`gamma2.8(64)`). There
 is no setting that fixes the ordering, because the light applies the curve
 itself after this component has handed over the frame.
+The light effect has no `gamma_correct` of its own: it takes the light's, which
+also applies to anything else drawn on that light, such as ESPHome's
+`addressable_light` display.
 
 | engine buffer | WLED, and this display front end at 2.2 | display front end at 1.0 | light at ESPHome's 2.8 |
 |---:|---:|---:|---:|

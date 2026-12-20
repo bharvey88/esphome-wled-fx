@@ -127,6 +127,7 @@ Phased Noise	71993839d1d24f68
 Color Clouds	0f1dfb78568c28d7
 Slow Transition	439d499a18230383
 Xmas Twinkle	ade82f258db2555c
+Morse Code	155c7a61234875a3
 Matrix	f573e0ae8646b636
 Metaballs	45ff3ccb0b2ff622
 Scrolling Text	444351fe063b0383

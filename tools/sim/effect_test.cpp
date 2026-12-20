@@ -9,7 +9,7 @@
 // with timers keep going when millis() wraps, whether Stream holds still
 // within a step after an hour, whether Gravimeter brightens with the
 // volume all the way up, what Meteor's and PS Hourglass's new options do, and
-// whether Xmas Twinkle does what its controls say.
+// whether Xmas Twinkle and Morse Code do what their controls say.
 //
 // Exit status is the number of failures.
 
@@ -393,14 +393,14 @@ void test_palette_defaults() {
     }
     printf("  %zu effects declare a palette, %zu leave it alone\n", declared, silent);
     /* Stock WLED 16.0.1 declares `pal=` on 59 of its 216 metadata strings, and
-     * this build on 63 of 224, the extras being WLED-MM effects; the effects
+     * this build on 63 of 225, the extras being WLED-MM effects; the effects
      * taken from WLED after 16.0.1 declare none. Round 2
      * reported "104 of 223 declare pal=" and "112 of 216 reset the palette".
      * Those came from a device readback taken during a capture run, where the
      * palette an effect inherits is whatever the effect before it left, so
      * they count carried-over values and not declarations. The behaviour is
      * real and was reproduced on the device directly; the counts are not. */
-    check(declared == 63 && silent == 161, "the counts are upstream's 59 plus the four MM effects");
+    check(declared == 63 && silent == 162, "the counts are upstream's 59 plus the four MM effects");
   }
 
   // si and m12 are the other two keys upstream only applies when present.
@@ -1056,7 +1056,7 @@ void test_output_availability() {
   }
   printf("      %zu registered, panel %zu, strip %zu, panel with the opt-in %zu\n", total, panel, strip,
          panel_opt);
-  check(total == 224, "224 effects are registered");
+  check(total == 225, "225 effects are registered");
   check(panel == 64, "a 2D output offers 64 effects, which is what the tour's Panel group walks");
   check(panel_opt == total, "include_1d_effects offers every one of them, which is why Panel is needed");
   check(panel + strip >= total, "every effect runs on at least one shape");
@@ -1199,6 +1199,7 @@ void test_clock_wrap() {
       {"Ghost Rider", 32, 32, -1, -1, -1, nullptr},
       {"PacMan", 64, 1, -1, -1, -1, nullptr},
       {"Xmas Twinkle", 64, 1, -1, -1, -1, nullptr},
+      {"Morse Code", 64, 1, -1, -1, -1, nullptr},
   };
   const int frames = 260;  // 6 s at 23 ms, the wrap after 3
   const int tail = 87;     // the last 2 s
@@ -1493,6 +1494,51 @@ void test_xmas_twinkle() {
   check(glow.dim, "and with Glow up it fades");
 }
 
+// --- Morse Code -------------------------------------------------------------
+
+/* The strip against the code written out by hand: a dot is one pixel, a dash
+ * three, with one dark pixel inside a letter, three between letters and seven
+ * between words. The message ends on 14 dark pixels, the last letter's three
+ * and eleven more. Drawn before the first step, so pixel 0 is the start. */
+void test_morse_code() {
+  printf("Morse Code\n");
+  const auto draw = [](const char *text, bool punctuation, bool end) {
+    std::string strip;
+    Engine engine;
+    if (!engine.init(200, 1) || !engine.set_effect("Morse Code")) {
+      check(false, "Morse Code runs");
+      return strip;
+    }
+    engine.set_text(text);
+    engine.set_check2(punctuation);
+    engine.set_check3(end);
+    engine.render(1);
+    for (size_t x = 0; x < 200; x++)
+      strip += (engine.canvas().get(x) & 0x00FFFFFFu) != 0 ? '#' : '.';
+    return strip;
+  };
+  const std::string gap = "..";  // after the dark pixel that ends every element
+  const std::string s = "#.#.#." + gap, o = "###.###.###." + gap, e = "#." + gap, t = "###." + gap;
+  const std::string tail(11, '.');
+  const auto starts = [](const std::string &strip, const std::string &with) {
+    return strip.compare(0, with.size(), with) == 0;
+  };
+
+  const std::string sos = s + o + s + tail;
+  printf("      SOS: %s\n", draw("SOS", true, false).substr(0, sos.size()).c_str());
+  check(starts(draw("SOS", true, false), sos + sos), "SOS is dots, dashes, dots, and repeats along the strip");
+  check(draw("sos", true, false) == draw("SOS", true, false), "lower case is the same");
+  check(starts(draw("E T", true, false), e + "...." + t + tail), "a space is seven dark pixels");
+  const std::string comma = "###.###.#.#.###.###." + gap;
+  check(starts(draw("E,T", true, false), e + comma + t + tail), "punctuation is sent with Check 2 on");
+  check(starts(draw("E,T", false, false), e + t + tail), "and left out with it off");
+  check(starts(draw("E", true, true), e + "#.###.#.###.#." + gap + tail), "Check 3 ends the message with .-.-.");
+  check(starts(draw("E\xC3\xA9T", true, false), e + t + tail), "a character with no code is skipped");
+  check(draw("", true, false) == draw("I Love WLED!", true, false), "an empty text sends WLED's own");
+  const std::string longest(2000, '0');
+  check(!draw(longest.c_str(), true, false).empty(), "a text past the 1023 pixel pattern is cut, not overrun");
+}
+
 int main() {
   test_clock_wrap();
   test_stream_past_16_bits();
@@ -1501,6 +1547,7 @@ int main() {
   test_meteor_options();
   test_hourglass_fill();
   test_xmas_twinkle();
+  test_morse_code();
   test_scrolling_text();
   test_control_defaults();
   test_palette_defaults();

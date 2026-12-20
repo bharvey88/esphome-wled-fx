@@ -88,6 +88,7 @@ Metaballs
 Meteor
 Meteor Smooth
 Midnoise
+Morse Code
 Multi Comet
 Multi Comet audio
 Noise 1

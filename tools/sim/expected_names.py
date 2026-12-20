@@ -56,6 +56,7 @@ MM_EXCLUSIVES = [
 # release that has it in FX.cpp.
 EXTRA_EFFECTS = {
     "Xmas Twinkle": "WLED #5928, d20d259",
+    "Morse Code": "WLED #5898, a46a3e0",
 }
 
 DATA = re.compile(r'static const char (_data_\w+)\[\] PROGMEM = "([^"]*)"')

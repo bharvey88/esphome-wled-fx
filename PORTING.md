@@ -1522,3 +1522,7 @@ specified.
     against it and drop them from that list.
 
     - Xmas Twinkle (#5928) is the upstream body.
+    - Morse Code (#5898) reads the `text:` option, where WLED reads the
+      segment's name, and does not cut it at 64 characters; the pattern still
+      stops at 1023 pixels. Characters go through `unsigned char` before
+      `<cctype>`, which a UTF-8 byte in a signed `char` would break.

@@ -1527,7 +1527,7 @@ specified.
       stops at 1023 pixels. Characters go through `unsigned char` before
       `<cctype>`, which a UTF-8 byte in a signed `char` would break.
     - Diffusion Fire (#4667), Lava Lamp (#5253), Magma (#5360), Perlinscape
-      (#5587) and Ants (#5251) come from `user_fx`.
+      (#5587), Ants (#5251) and Dissolve Plus (#5440) come from `user_fx`.
     - Diffusion Fire and Lava Lamp look their palette up at the index itself.
       Upstream scales the index by the number of pixels, which changes nothing
       to speak of at 16x16 but leaves only the first 16 of the 256 steps in
@@ -1539,3 +1539,7 @@ specified.
     - Magma caps its lava bombs at 255. The count is a `uint8_t` of half the
       width, which wraps to 0 from 512 columns and left a solid colour. Its
       noise offsets wrap at 65536, the range they are read in.
+    - Dissolve Plus ends a fade once a step no longer changes the pixel. The
+      blend rounds down, so over a secondary colour that is not black upstream
+      stops a level or two short of it, and with Complete on, the default, it
+      then waits for good.

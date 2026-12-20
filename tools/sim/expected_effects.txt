@@ -32,6 +32,7 @@ Crazy Bees
 Dancing Shadows
 Diffusion Fire
 Dissolve
+Dissolve Plus
 Dissolve Rnd
 Distortion Waves
 DJ Light

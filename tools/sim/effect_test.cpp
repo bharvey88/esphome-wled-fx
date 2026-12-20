@@ -395,14 +395,14 @@ void test_palette_defaults() {
     }
     printf("  %zu effects declare a palette, %zu leave it alone\n", declared, silent);
     /* Stock WLED 16.0.1 declares `pal=` on 59 of its 216 metadata strings, and
-     * this build on 67 of 230, the extras being four WLED-MM effects and four
+     * this build on 67 of 231, the extras being four WLED-MM effects and four
      * from WLED's user_fx usermod. Round 2
      * reported "104 of 223 declare pal=" and "112 of 216 reset the palette".
      * Those came from a device readback taken during a capture run, where the
      * palette an effect inherits is whatever the effect before it left, so
      * they count carried-over values and not declarations. The behaviour is
      * real and was reproduced on the device directly; the counts are not. */
-    check(declared == 67 && silent == 163, "the counts are upstream's 59 plus four MM and four user_fx effects");
+    check(declared == 67 && silent == 164, "the counts are upstream's 59 plus four MM and four user_fx effects");
   }
 
   // si and m12 are the other two keys upstream only applies when present.
@@ -1058,7 +1058,7 @@ void test_output_availability() {
   }
   printf("      %zu registered, panel %zu, strip %zu, panel with the opt-in %zu\n", total, panel, strip,
          panel_opt);
-  check(total == 230, "230 effects are registered");
+  check(total == 231, "231 effects are registered");
   check(panel == 68, "a 2D output offers 68 effects, which is what the tour's Panel group walks");
   check(panel_opt == total, "include_1d_effects offers every one of them, which is why Panel is needed");
   check(panel + strip >= total, "every effect runs on at least one shape");
@@ -1761,6 +1761,68 @@ void test_ants() {
   check(!many.food && watch(255, 0, true).food, "ants carry food only when they gather it");
 }
 
+// --- Dissolve Plus ----------------------------------------------------------
+
+/* Counts the times the strip goes from full to all background. Over a colour
+ * the fade rounds to a stop short of it, which upstream waits on for good with
+ * Complete on (PORTING.md, 43). */
+void test_dissolve_plus() {
+  printf("Dissolve Plus\n");
+  const auto cycles = [](uint32_t background, int fade) {
+    Engine engine;
+    if (!engine.init(60, 1) || !engine.set_effect("Dissolve Plus")) {
+      check(false, "Dissolve Plus runs");
+      return 0;
+    }
+    engine.set_secondary_color(background);
+    engine.set_speed(255);
+    engine.set_intensity(255);
+    engine.set_custom1(255);
+    engine.set_custom3(static_cast<uint8_t>(fade));
+    int seen = 0;
+    bool full = false;
+    for (int i = 0; i < 6000; i++) {
+      engine.render(1000 + i * 23);
+      size_t empty = 0;
+      for (size_t x = 0; x < 60; x++)
+        empty += engine.canvas().get(x) == background;
+      if (empty == 0)
+        full = true;
+      if (empty == 60 && full) {
+        full = false;
+        seen++;
+      }
+    }
+    return seen;
+  };
+  const int black = cycles(0x00000000u, 16), blue = cycles(0x00102040u, 16), at_once = cycles(0x00102040u, 0);
+  printf("      times emptied in 6000 frames: over black %d, over blue %d, over blue with no fade %d\n", black, blue,
+         at_once);
+  check(black > 2, "it fills and empties over black");
+  check(blue > 2, "and over a colour");
+  check(at_once > blue, "Fade rate 0 drops a pixel at once");
+
+  Engine engine;
+  if (!engine.init(60, 1) || !engine.set_effect("Dissolve Plus")) {
+    check(false, "Dissolve Plus runs");
+    return;
+  }
+  engine.set_speed(255);
+  engine.set_intensity(255);
+  engine.set_custom1(255);
+  engine.set_custom2(255);  // keep the last one
+  engine.set_custom3(0);
+  engine.set_check3(true);
+  size_t lit = 0;
+  for (int i = 0; i < 3000; i++) {
+    engine.render(1000 + i * 23);
+    lit = 0;
+    for (size_t x = 0; x < 60; x++)
+      lit += engine.canvas().get(x) != 0;
+  }
+  check(lit == 1, "Last one leaves a single pixel lit");
+}
+
 int main() {
   test_clock_wrap();
   test_stream_past_16_bits();
@@ -1775,6 +1837,7 @@ int main() {
   test_magma();
   test_perlinscape();
   test_ants();
+  test_dissolve_plus();
   test_scrolling_text();
   test_control_defaults();
   test_palette_defaults();

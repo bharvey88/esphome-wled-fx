@@ -395,14 +395,14 @@ void test_palette_defaults() {
     }
     printf("  %zu effects declare a palette, %zu leave it alone\n", declared, silent);
     /* Stock WLED 16.0.1 declares `pal=` on 59 of its 216 metadata strings, and
-     * this build on 66 of 228, the extras being four WLED-MM effects and three
+     * this build on 67 of 229, the extras being four WLED-MM effects and four
      * from WLED's user_fx usermod. Round 2
      * reported "104 of 223 declare pal=" and "112 of 216 reset the palette".
      * Those came from a device readback taken during a capture run, where the
      * palette an effect inherits is whatever the effect before it left, so
      * they count carried-over values and not declarations. The behaviour is
      * real and was reproduced on the device directly; the counts are not. */
-    check(declared == 66 && silent == 162, "the counts are upstream's 59 plus four MM and three user_fx effects");
+    check(declared == 67 && silent == 162, "the counts are upstream's 59 plus four MM and four user_fx effects");
   }
 
   // si and m12 are the other two keys upstream only applies when present.
@@ -1058,8 +1058,8 @@ void test_output_availability() {
   }
   printf("      %zu registered, panel %zu, strip %zu, panel with the opt-in %zu\n", total, panel, strip,
          panel_opt);
-  check(total == 228, "228 effects are registered");
-  check(panel == 67, "a 2D output offers 67 effects, which is what the tour's Panel group walks");
+  check(total == 229, "229 effects are registered");
+  check(panel == 68, "a 2D output offers 68 effects, which is what the tour's Panel group walks");
   check(panel_opt == total, "include_1d_effects offers every one of them, which is why Panel is needed");
   check(panel + strip >= total, "every effect runs on at least one shape");
 
@@ -1203,6 +1203,7 @@ void test_clock_wrap() {
       {"Xmas Twinkle", 64, 1, -1, -1, -1, nullptr},
       {"Morse Code", 64, 1, -1, -1, -1, nullptr},
       {"Diffusion Fire", 16, 16, 0, -1, -1, nullptr},  // 50 ms a step
+      {"Perlinscape", 32, 32, -1, -1, -1, nullptr},
   };
   const int frames = 260;  // 6 s at 23 ms, the wrap after 3
   const int tail = 87;     // the last 2 s
@@ -1677,6 +1678,49 @@ void test_magma() {
   check(!watch(512, 16, 192, 128).flat, "it runs on 512 columns");
 }
 
+// --- Perlinscape ------------------------------------------------------------
+
+void test_perlinscape() {
+  printf("Perlinscape\n");
+  // Mean difference between neighbours in a row, and between two frames.
+  struct Seen {
+    double detail{0};
+    double change{0};
+  };
+  const auto watch = [](int speed, int intensity, int custom3) {
+    Seen seen;
+    Engine engine;
+    if (!engine.init(32, 32) || !engine.set_effect("Perlinscape")) {
+      check(false, "Perlinscape runs");
+      return seen;
+    }
+    engine.set_check1(false);  // one direction
+    engine.set_speed(static_cast<uint8_t>(speed));
+    engine.set_intensity(static_cast<uint8_t>(intensity));
+    engine.set_custom3(static_cast<uint8_t>(custom3));
+    const int frames = 200;
+    std::vector<int> previous(32 * 32);
+    for (int i = 0; i < frames; i++) {
+      engine.render(1000 + i * 23);
+      for (int p = 0; p < 32 * 32; p++) {
+        const int red = R(engine.canvas().get(p));
+        if (p % 32 != 0)
+          seen.detail += std::abs(red - static_cast<int>(R(engine.canvas().get(p - 1)))) / (992.0 * frames);
+        if (i > 0)
+          seen.change += std::abs(red - previous[p]) / (1024.0 * (frames - 1));
+        previous[p] = red;
+      }
+    }
+    return seen;
+  };
+  const Seen normal = watch(64, 64, 0), wide = watch(64, 0, 0), fast = watch(255, 64, 0), turning = watch(64, 64, 31);
+  printf("      detail at zoom 0 and 64: %.1f %.1f; change at speed 64 and 255, and turning: %.1f %.1f %.1f\n",
+         wide.detail, normal.detail, normal.change, fast.change, turning.change);
+  check(wide.detail * 2 < normal.detail, "Zoom sets how fine the landscape is");
+  check(normal.change > 0 && normal.change < fast.change, "Speed sets how fast it moves");
+  check(normal.change < turning.change, "Rotation speed turns it");
+}
+
 int main() {
   test_clock_wrap();
   test_stream_past_16_bits();
@@ -1689,6 +1733,7 @@ int main() {
   test_diffusion_fire();
   test_lava_lamp();
   test_magma();
+  test_perlinscape();
   test_scrolling_text();
   test_control_defaults();
   test_palette_defaults();

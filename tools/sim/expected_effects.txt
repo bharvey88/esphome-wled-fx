@@ -112,6 +112,7 @@ Palette
 Party jerk
 Percent
 Perlin Move
+Perlinscape
 Phased
 Phased Noise
 Pixels

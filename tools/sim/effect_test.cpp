@@ -9,7 +9,8 @@
 // with timers keep going when millis() wraps, whether Stream holds still
 // within a step after an hour, whether Gravimeter brightens with the
 // volume all the way up, what Meteor's and PS Hourglass's new options do, and
-// whether Xmas Twinkle and Morse Code do what their controls say.
+// whether the effects from outside WLED 16.0.1's FX.cpp (Xmas Twinkle, Morse
+// Code and Diffusion Fire) do what their controls say.
 //
 // Exit status is the number of failures.
 
@@ -393,14 +394,14 @@ void test_palette_defaults() {
     }
     printf("  %zu effects declare a palette, %zu leave it alone\n", declared, silent);
     /* Stock WLED 16.0.1 declares `pal=` on 59 of its 216 metadata strings, and
-     * this build on 63 of 225, the extras being WLED-MM effects; the effects
-     * taken from WLED after 16.0.1 declare none. Round 2
+     * this build on 64 of 226, the extras being four WLED-MM effects and one
+     * from WLED's user_fx usermod. Round 2
      * reported "104 of 223 declare pal=" and "112 of 216 reset the palette".
      * Those came from a device readback taken during a capture run, where the
      * palette an effect inherits is whatever the effect before it left, so
      * they count carried-over values and not declarations. The behaviour is
      * real and was reproduced on the device directly; the counts are not. */
-    check(declared == 63 && silent == 162, "the counts are upstream's 59 plus the four MM effects");
+    check(declared == 64 && silent == 162, "the counts are upstream's 59 plus four MM and one user_fx effect");
   }
 
   // si and m12 are the other two keys upstream only applies when present.
@@ -1056,8 +1057,8 @@ void test_output_availability() {
   }
   printf("      %zu registered, panel %zu, strip %zu, panel with the opt-in %zu\n", total, panel, strip,
          panel_opt);
-  check(total == 225, "225 effects are registered");
-  check(panel == 64, "a 2D output offers 64 effects, which is what the tour's Panel group walks");
+  check(total == 226, "226 effects are registered");
+  check(panel == 65, "a 2D output offers 65 effects, which is what the tour's Panel group walks");
   check(panel_opt == total, "include_1d_effects offers every one of them, which is why Panel is needed");
   check(panel + strip >= total, "every effect runs on at least one shape");
 
@@ -1200,6 +1201,7 @@ void test_clock_wrap() {
       {"PacMan", 64, 1, -1, -1, -1, nullptr},
       {"Xmas Twinkle", 64, 1, -1, -1, -1, nullptr},
       {"Morse Code", 64, 1, -1, -1, -1, nullptr},
+      {"Diffusion Fire", 16, 16, 0, -1, -1, nullptr},  // 50 ms a step
   };
   const int frames = 260;  // 6 s at 23 ms, the wrap after 3
   const int tail = 87;     // the last 2 s
@@ -1539,6 +1541,60 @@ void test_morse_code() {
   check(!draw(longest.c_str(), true, false).empty(), "a text past the 1023 pixel pattern is cut, not overrun");
 }
 
+// --- WLED's user_fx effects -------------------------------------------------
+
+// Rows with a lit pixel, counted from the bottom up to the highest one.
+int lit_height(const Canvas &canvas, int width, int height) {
+  for (int y = 0; y < height; y++) {
+    for (int x = 0; x < width; x++) {
+      if ((canvas.get(y * width + x) & 0x00FFFFFFu) != 0)
+        return height - y;
+    }
+  }
+  return 0;
+}
+
+// --- Diffusion Fire ---------------------------------------------------------
+
+/* The palette has to span the flame at any size: upstream scales its index by
+ * the number of pixels, which left 64x64 nearly black (PORTING.md, 43). */
+void test_diffusion_fire() {
+  printf("Diffusion Fire\n");
+  struct Seen {
+    int brightest{0};
+    int height{0};
+  };
+  const auto watch = [](int side, int intensity, int custom1, int custom2) {
+    Seen seen;
+    Engine engine;
+    if (!engine.init(side, side) || !engine.set_effect("Diffusion Fire")) {
+      check(false, "Diffusion Fire runs");
+      return seen;
+    }
+    engine.set_check1(true);
+    engine.set_intensity(static_cast<uint8_t>(intensity));
+    engine.set_custom1(static_cast<uint8_t>(custom1));
+    engine.set_custom2(static_cast<uint8_t>(custom2));
+    for (int i = 0; i < 400; i++) {
+      engine.render(1000 + i * 23);
+      for (int p = 0; p < side * side; p++) {
+        const uint32_t c = engine.canvas().get(p);
+        seen.brightest = std::max<int>(seen.brightest, R(c) + G(c) + B(c));
+      }
+      seen.height = std::max(seen.height, lit_height(engine.canvas(), side, side));
+    }
+    return seen;
+  };
+  const Seen small = watch(16, 128, 128, 128), large = watch(64, 128, 128, 128);
+  const Seen slow = watch(64, 128, 0, 128), fast = watch(64, 128, 255, 128);
+  printf("      brightest at 16x16 and 64x64: %d %d of 765; height at diffusion 0 and 255: %d %d\n", small.brightest,
+         large.brightest, slow.height, fast.height);
+  check(large.brightest > 300 && large.brightest * 10 > small.brightest * 9, "the palette is used as far at 64x64 as at 16x16");
+  check(slow.height > fast.height, "Diffusion Speed shortens the flames");
+  check(watch(16, 0, 128, 128).brightest == 0, "Spark rate 0 lights nothing");
+  check(watch(16, 128, 128, 255).brightest == 0, "Turbulence 255 lets no spark through");
+}
+
 int main() {
   test_clock_wrap();
   test_stream_past_16_bits();
@@ -1548,6 +1604,7 @@ int main() {
   test_hourglass_fill();
   test_xmas_twinkle();
   test_morse_code();
+  test_diffusion_fire();
   test_scrolling_text();
   test_control_defaults();
   test_palette_defaults();

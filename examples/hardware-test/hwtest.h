@@ -82,7 +82,7 @@ inline const char *const CHECKLIST[] = {
  * gives the group name back.
  *
  * The names are the ones the wf_effects_*.cpp files register: 1d2d, 1d_a to
- * 1d_f, 2d_a, 2d_b, audio_fft, audio_particle, audio_vol, mm, particle_1d and
+ * 1d_f, 2d_a, 2d_b, 2d_c, audio_fft, audio_particle, audio_vol, mm, particle_1d and
  * particle_2d. matches() below tests prefixes of those, so a build with an
  * `effects:` allow-list, which links only some of the groups, still sorts
  * correctly. */

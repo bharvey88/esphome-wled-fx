@@ -29,6 +29,7 @@ Colortwinkles
 Colorwaves
 Crazy Bees
 Dancing Shadows
+Diffusion Fire
 Dissolve
 Dissolve Rnd
 Distortion Waves

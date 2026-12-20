@@ -92,6 +92,7 @@ FAMILY = {
     "1d_f": "1D",
     "2d_a": "2D",
     "2d_b": "2D",
+    "2d_c": "2D",
     "1d2d": "1D and 2D",
     "audio_fft": "Audio reactive",
     "audio_vol": "Audio reactive",

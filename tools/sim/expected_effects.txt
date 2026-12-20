@@ -84,6 +84,7 @@ Lighthouse
 Lightning
 Lissajous
 Loading
+Magma
 Matripix
 Matrix
 Metaballs

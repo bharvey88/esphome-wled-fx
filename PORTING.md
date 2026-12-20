@@ -1526,7 +1526,8 @@ specified.
       segment's name, and does not cut it at 64 characters; the pattern still
       stops at 1023 pixels. Characters go through `unsigned char` before
       `<cctype>`, which a UTF-8 byte in a signed `char` would break.
-    - Diffusion Fire (#4667) and Lava Lamp (#5253) come from `user_fx`.
+    - Diffusion Fire (#4667), Lava Lamp (#5253) and Magma (#5360) come from
+      `user_fx`.
     - Diffusion Fire and Lava Lamp look their palette up at the index itself.
       Upstream scales the index by the number of pixels, which changes nothing
       to speak of at 16x16 but leaves only the first 16 of the 256 steps in
@@ -1535,3 +1536,6 @@ specified.
     - Diffusion Fire's metadata had its groups one place too far along
       (`;;Color;;2;`), so neither its colour nor its 2D flag was read. Its
       scratch row is in the effect's data instead of on the stack.
+    - Magma caps its lava bombs at 255. The count is a `uint8_t` of half the
+      width, which wraps to 0 from 512 columns and left a solid colour. Its
+      noise offsets wrap at 65536, the range they are read in.

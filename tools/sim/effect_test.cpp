@@ -395,14 +395,14 @@ void test_palette_defaults() {
     }
     printf("  %zu effects declare a palette, %zu leave it alone\n", declared, silent);
     /* Stock WLED 16.0.1 declares `pal=` on 59 of its 216 metadata strings, and
-     * this build on 65 of 227, the extras being four WLED-MM effects and two
+     * this build on 66 of 228, the extras being four WLED-MM effects and three
      * from WLED's user_fx usermod. Round 2
      * reported "104 of 223 declare pal=" and "112 of 216 reset the palette".
      * Those came from a device readback taken during a capture run, where the
      * palette an effect inherits is whatever the effect before it left, so
      * they count carried-over values and not declarations. The behaviour is
      * real and was reproduced on the device directly; the counts are not. */
-    check(declared == 65 && silent == 162, "the counts are upstream's 59 plus four MM and two user_fx effects");
+    check(declared == 66 && silent == 162, "the counts are upstream's 59 plus four MM and three user_fx effects");
   }
 
   // si and m12 are the other two keys upstream only applies when present.
@@ -1058,8 +1058,8 @@ void test_output_availability() {
   }
   printf("      %zu registered, panel %zu, strip %zu, panel with the opt-in %zu\n", total, panel, strip,
          panel_opt);
-  check(total == 227, "227 effects are registered");
-  check(panel == 66, "a 2D output offers 66 effects, which is what the tour's Panel group walks");
+  check(total == 228, "228 effects are registered");
+  check(panel == 67, "a 2D output offers 67 effects, which is what the tour's Panel group walks");
   check(panel_opt == total, "include_1d_effects offers every one of them, which is why Panel is needed");
   check(panel + strip >= total, "every effect runs on at least one shape");
 
@@ -1639,6 +1639,44 @@ void test_lava_lamp() {
   check(small > 0 && small < big, "Blob size makes them larger");
 }
 
+// --- Magma ------------------------------------------------------------------
+
+void test_magma() {
+  printf("Magma\n");
+  // Mean share of the panel lit, and whether the last frame is one flat colour.
+  struct Seen {
+    double lit{0};
+    bool flat{true};
+  };
+  const auto watch = [](int width, int height, int intensity, int custom1) {
+    Seen seen;
+    Engine engine;
+    if (!engine.init(width, height) || !engine.set_effect("Magma")) {
+      check(false, "Magma runs");
+      return seen;
+    }
+    engine.set_intensity(static_cast<uint8_t>(intensity));
+    engine.set_custom1(static_cast<uint8_t>(custom1));
+    const int frames = 300, pixels = width * height;
+    for (int i = 0; i < frames; i++) {
+      engine.render(1000 + i * 23);
+      int lit = 0;
+      for (int p = 0; p < pixels; p++)
+        lit += (engine.canvas().get(p) & 0x00FFFFFFu) != 0;
+      seen.lit += static_cast<double>(lit) / pixels / frames;
+    }
+    for (int p = 1; p < pixels; p++)
+      seen.flat = seen.flat && engine.canvas().get(p) == engine.canvas().get(0);
+    return seen;
+  };
+  const double low = watch(64, 64, 0, 0).lit, high = watch(64, 64, 255, 0).lit, bombs = watch(64, 64, 0, 255).lit;
+  printf("      mean share lit at height 0 and 255, and at 0 with every bomb: %.2f %.2f %.2f\n", low, high, bombs);
+  check(low > 0 && low < high, "Magma height raises the magma");
+  check(low < bombs, "Lava bombs adds bombs over it");
+  // Half of 512 columns does not fit the uint8_t the bombs are counted in.
+  check(!watch(512, 16, 192, 128).flat, "it runs on 512 columns");
+}
+
 int main() {
   test_clock_wrap();
   test_stream_past_16_bits();
@@ -1650,6 +1688,7 @@ int main() {
   test_morse_code();
   test_diffusion_fire();
   test_lava_lamp();
+  test_magma();
   test_scrolling_text();
   test_control_defaults();
   test_palette_defaults();

@@ -8,7 +8,8 @@
  * EUPL Article 5 compatibility clause.
  * Adapted from code originally licensed under the MIT license.
  *
- * Per-effect credits are kept on the effect they belong to.
+ * Per-effect credits are kept on the effect they belong to. Magma is adapted from
+ * FireLamp_JeeUI, which is GPL-3.0.
  */
 
 // Built at -O2 when `optimize: speed` is set. Must come first; see wf_optimize.h.
@@ -18,7 +19,8 @@
 
 // Whole-file guard: with an allow-list that selects nothing from this group, the
 // translation unit compiles to nothing at all.
-#define WLED_FX_GROUP_2D_C (WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_DIFFUSION_FIRE || WLED_FX_FX_LAVA_LAMP)
+#define WLED_FX_GROUP_2D_C \
+  (WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_DIFFUSION_FIRE || WLED_FX_FX_LAVA_LAMP || WLED_FX_FX_MAGMA)
 
 #if WLED_FX_GROUP_2D_C
 
@@ -398,6 +400,211 @@ void mode_2D_lavalamp(Segment &seg) {
 }
 #endif
 
+#if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_MAGMA
+/*
+/  Magma effect
+*   2D magma/lava animation
+*   Adapted from FireLamp_JeeUI implementation (https://github.com/DmytroKorniienko/FireLamp_JeeUI/tree/dev)
+*   Original idea by SottNick, remastered by kostyamat
+*   Adapted to WLED by Bob Loeffler and claude.ai
+*   First slider (speed) is for the speed or flow rate of the moving magma.
+*   Second slider (intensity) is for the height of the magma.
+*   Third slider (lava bombs) is for the number of lava bombs (particles).  The max # is 1/2 the number of columns on the 2D matrix.
+*   Fourth slider (gravity) is for how high the lava bombs will go.
+*   The checkbox (check2) is for whether the lava bombs can be seen in the magma or behind it.
+*
+*   FireLamp_JeeUI is licensed under the GNU General Public License v3.0.
+*/
+
+// Draw the magma
+void drawMagma(Segment &seg, const uint16_t width, const uint16_t height, float *ff_y, float *ff_z,
+               uint8_t *shiftHue) {
+  // Noise parameters - adjust these for different magma characteristics
+  // deltaValue: higher = more detailed/turbulent magma
+  // deltaHue: higher = taller magma structures
+  constexpr uint8_t magmaDeltaValue = 12U;
+  constexpr uint8_t magmaDeltaHue = 10U;
+
+  uint16_t ff_y_int = static_cast<uint16_t>(*ff_y);
+  uint16_t ff_z_int = static_cast<uint16_t>(*ff_z);
+
+  for (uint16_t i = 0; i < width; i++) {
+    for (uint16_t j = 0; j < height; j++) {
+      // Generate Perlin noise value (0-255)
+      uint8_t noise = perlin8(i * magmaDeltaValue, (j + ff_y_int + hw_random8(2)) * magmaDeltaHue, ff_z_int);
+      uint8_t paletteIndex = qsub8(noise, shiftHue[j]);  // Apply the vertical fade gradient
+      CRGB col = seg.color_from_palette(paletteIndex, false, seg.palette_solid_wrap(), 0);  // Get color from palette
+      seg.add_pixel_color_xy(i, height - 1 - j, col);  // magma rises from bottom of display
+    }
+  }
+}
+
+// Move and draw lava bombs (particles)
+void drawLavaBombs(Segment &seg, const uint16_t width, const uint16_t height, float *particleData, float gravity,
+                   uint8_t particleCount) {
+  for (uint16_t i = 0; i < particleCount; i++) {
+    uint16_t idx = i * 4;
+
+    particleData[idx + 3] -= gravity;
+    particleData[idx + 0] += particleData[idx + 2];
+    particleData[idx + 1] += particleData[idx + 3];
+
+    float posX = particleData[idx + 0];
+    float posY = particleData[idx + 1];
+
+    if (posY > height + height / 4) {
+      particleData[idx + 3] = -particleData[idx + 3] * 0.8f;
+    }
+
+    if (posY < static_cast<float>(height / 8) - 1.0f || posX < 0 || posX >= width) {
+      particleData[idx + 0] = hw_random(0, width * 100) / 100.0f;
+      particleData[idx + 1] = hw_random(0, height * 25) / 100.0f;
+      particleData[idx + 2] = hw_random(-75, 75) / 100.0f;
+
+      float baseVelocity = hw_random(60, 120) / 100.0f;
+      if (hw_random8() < 50) {
+        baseVelocity *= 1.6f;
+      }
+      particleData[idx + 3] = baseVelocity;
+      continue;
+    }
+
+    int16_t xi = static_cast<int16_t>(posX);
+    int16_t yi = static_cast<int16_t>(posY);
+
+    if (xi >= 0 && xi < width && yi >= 0 && yi < height) {
+      // Get a random color from the current palette
+      uint8_t randomIndex = hw_random8(64, 128);
+      CRGB pcolor = ColorFromPalette(seg.palette_ref(), randomIndex, 255, LINEARBLEND);
+
+      // Pre-calculate anti-aliasing weights
+      float xf = posX - xi;
+      float yf = posY - yi;
+      float ix = 1.0f - xf;
+      float iy = 1.0f - yf;
+
+      uint8_t w0 = 255 * ix * iy;
+      uint8_t w1 = 255 * xf * iy;
+      uint8_t w2 = 255 * ix * yf;
+      uint8_t w3 = 255 * xf * yf;
+
+      int16_t yFlipped = height - 1 - yi;  // Flip Y coordinate
+
+      seg.add_pixel_color_xy(xi, yFlipped, pcolor.scale8(w0));
+      if (xi + 1 < width)
+        seg.add_pixel_color_xy(xi + 1, yFlipped, pcolor.scale8(w1));
+      if (yFlipped - 1 >= 0)
+        seg.add_pixel_color_xy(xi, yFlipped - 1, pcolor.scale8(w2));
+      if (xi + 1 < width && yFlipped - 1 >= 0)
+        seg.add_pixel_color_xy(xi + 1, yFlipped - 1, pcolor.scale8(w3));
+    }
+  }
+}
+
+void mode_2D_magma(Segment &seg) {
+  if (!seg.is_2d())
+    FX_FALLBACK_STATIC;  // not a 2D set-up
+  const uint16_t width = seg.width();
+  const uint16_t height = seg.height();
+  // Upstream has no cap and wraps to 0 from 512 columns: see PORTING.md, 43.
+  const uint8_t MAGMA_MAX_PARTICLES = std::min(width / 2, 255);
+  if (MAGMA_MAX_PARTICLES < 2)
+    FX_FALLBACK_STATIC;                     // matrix too narrow for lava bombs
+  constexpr size_t SETTINGS_SUM_BYTES = 4;  // 4 bytes for settings sum
+
+  // Allocate memory: particles (4 floats each) + 2 floats for noise counters + shiftHue cache + settingsSum
+  const uint16_t dataSize =
+      (MAGMA_MAX_PARTICLES * 4 + 2) * sizeof(float) + height * sizeof(uint8_t) + SETTINGS_SUM_BYTES;
+  if (!seg.allocate_data(dataSize))
+    FX_FALLBACK_STATIC;  // allocation failed
+
+  float *particleData = reinterpret_cast<float *>(seg.data);
+  float *ff_y = &particleData[MAGMA_MAX_PARTICLES * 4];
+  float *ff_z = &particleData[MAGMA_MAX_PARTICLES * 4 + 1];
+  uint32_t *settingsSumPtr = reinterpret_cast<uint32_t *>(&particleData[MAGMA_MAX_PARTICLES * 4 + 2]);
+  uint8_t *shiftHue = reinterpret_cast<uint8_t *>(settingsSumPtr) + SETTINGS_SUM_BYTES;
+
+  // Check if settings changed
+  uint32_t settingsKey = static_cast<uint32_t>(seg.speed) | (static_cast<uint32_t>(seg.intensity) << 8) |
+                         (static_cast<uint32_t>(seg.custom1) << 16) | (static_cast<uint32_t>(seg.custom2) << 24);
+  bool settingsChanged = (*settingsSumPtr != settingsKey);
+
+  if (seg.call == 0 || settingsChanged) {
+    // Intensity slider controls magma height
+    uint16_t intensity = seg.intensity;
+    uint16_t fadeRange = wf_map(intensity, 0, 255, height / 3, height);
+
+    // shiftHue controls the vertical color gradient (magma fades out toward top)
+    for (uint16_t j = 0; j < height; j++) {
+      if (j < fadeRange) {
+        // prevent division issues and ensure smooth gradient
+        if (fadeRange > 1) {
+          shiftHue[j] = static_cast<uint8_t>(j * 255 / (fadeRange - 1));
+        } else {
+          shiftHue[j] = 0;  // Single row magma = no fade
+        }
+      } else {
+        shiftHue[j] = 255;
+      }
+    }
+
+    // Initialize all particles
+    for (uint16_t i = 0; i < MAGMA_MAX_PARTICLES; i++) {
+      uint16_t idx = i * 4;
+      particleData[idx + 0] = hw_random(0, width * 100) / 100.0f;
+      particleData[idx + 1] = hw_random(0, height * 25) / 100.0f;
+      particleData[idx + 2] = hw_random(-75, 75) / 100.0f;
+
+      float baseVelocity = hw_random(60, 120) / 100.0f;
+      if (hw_random8() < 50) {
+        baseVelocity *= 1.6f;
+      }
+      particleData[idx + 3] = baseVelocity;
+    }
+    *ff_y = 0.0f;
+    *ff_z = 0.0f;
+    *settingsSumPtr = settingsKey;
+  }
+
+  // Speed control
+  float speedfactor = seg.speed / 255.0f;
+  speedfactor = speedfactor * speedfactor * 1.5f;
+  if (speedfactor < 0.001f)
+    speedfactor = 0.001f;
+
+  // Gravity control
+  float gravity = wf_map(seg.custom2, 0, 255, 5, 20) / 100.0f;
+
+  // Number of particles (lava bombs)
+  uint8_t particleCount = wf_map(seg.custom1, 0, 255, 0, MAGMA_MAX_PARTICLES);
+  particleCount = constrain(particleCount, 0, MAGMA_MAX_PARTICLES);
+
+  // Draw lava bombs in front of magma (or behind it)
+  if (seg.check2) {
+    drawMagma(seg, width, height, ff_y, ff_z, shiftHue);
+    seg.fade_to_black_by(70);  // Dim the entire display to create trailing effect
+    if (particleCount > 0)
+      drawLavaBombs(seg, width, height, particleData, gravity, particleCount);
+  } else {
+    if (particleCount > 0)
+      drawLavaBombs(seg, width, height, particleData, gravity, particleCount);
+    seg.fade_to_black_by(70);  // Dim the entire display to create trailing effect
+    drawMagma(seg, width, height, ff_y, ff_z, shiftHue);
+  }
+
+  // noise counters based on speed slider
+  *ff_y += speedfactor * 2.0f;
+  *ff_z += speedfactor;
+  // Kept in the 16 bits they are read as, which upstream does not do: see PORTING.md, 43.
+  if (*ff_y >= 65536.0f)
+    *ff_y -= 65536.0f;
+  if (*ff_z >= 65536.0f)
+    *ff_z -= 65536.0f;
+
+  seg.step++;
+}
+#endif
+
 const EffectInfo ENTRIES[] = {
 #if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_DIFFUSION_FIRE
     // Upstream's groups are one too far along, ";;Color;;2;": see PORTING.md, 43.
@@ -406,6 +613,9 @@ const EffectInfo ENTRIES[] = {
 #if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_LAVA_LAMP
     {"Lava Lamp@,# of blobs,Blob size,H. Damping,,,Attract,Keep Color Ratio;;!;2;ix=64,c2=192,o2=1,o3=1,pal=47",
      mode_2D_lavalamp},
+#endif
+#if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_MAGMA
+    {"Magma@Flow rate,Magma height,Lava bombs,Gravity,,,Bombs in front;;!;2;ix=192,c2=32,o2=1,pal=35", mode_2D_magma},
 #endif
 };
 constexpr size_t ENTRY_COUNT = sizeof(ENTRIES) / sizeof(ENTRIES[0]);

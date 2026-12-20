@@ -395,14 +395,14 @@ void test_palette_defaults() {
     }
     printf("  %zu effects declare a palette, %zu leave it alone\n", declared, silent);
     /* Stock WLED 16.0.1 declares `pal=` on 59 of its 216 metadata strings, and
-     * this build on 67 of 229, the extras being four WLED-MM effects and four
+     * this build on 67 of 230, the extras being four WLED-MM effects and four
      * from WLED's user_fx usermod. Round 2
      * reported "104 of 223 declare pal=" and "112 of 216 reset the palette".
      * Those came from a device readback taken during a capture run, where the
      * palette an effect inherits is whatever the effect before it left, so
      * they count carried-over values and not declarations. The behaviour is
      * real and was reproduced on the device directly; the counts are not. */
-    check(declared == 67 && silent == 162, "the counts are upstream's 59 plus four MM and four user_fx effects");
+    check(declared == 67 && silent == 163, "the counts are upstream's 59 plus four MM and four user_fx effects");
   }
 
   // si and m12 are the other two keys upstream only applies when present.
@@ -1058,7 +1058,7 @@ void test_output_availability() {
   }
   printf("      %zu registered, panel %zu, strip %zu, panel with the opt-in %zu\n", total, panel, strip,
          panel_opt);
-  check(total == 229, "229 effects are registered");
+  check(total == 230, "230 effects are registered");
   check(panel == 68, "a 2D output offers 68 effects, which is what the tour's Panel group walks");
   check(panel_opt == total, "include_1d_effects offers every one of them, which is why Panel is needed");
   check(panel + strip >= total, "every effect runs on at least one shape");
@@ -1204,6 +1204,7 @@ void test_clock_wrap() {
       {"Morse Code", 64, 1, -1, -1, -1, nullptr},
       {"Diffusion Fire", 16, 16, 0, -1, -1, nullptr},  // 50 ms a step
       {"Perlinscape", 32, 32, -1, -1, -1, nullptr},
+      {"Ants", 64, 1, -1, -1, -1, nullptr},
   };
   const int frames = 260;  // 6 s at 23 ms, the wrap after 3
   const int tail = 87;     // the last 2 s
@@ -1721,6 +1722,45 @@ void test_perlinscape() {
   check(normal.change < turning.change, "Rotation speed turns it");
 }
 
+// --- Ants -------------------------------------------------------------------
+
+void test_ants() {
+  printf("Ants\n");
+  struct Seen {
+    double lit{0};  // mean pixels lit
+    bool food{false};
+  };
+  const auto watch = [](int intensity, int custom1, bool gather) {
+    Seen seen;
+    Engine engine;
+    if (!engine.init(200, 1) || !engine.set_effect("Ants")) {
+      check(false, "Ants runs");
+      return seen;
+    }
+    engine.set_palette(2);  // "* Color 1", so white can only be food
+    engine.set_primary_color(0x00FF0000u);
+    engine.set_intensity(static_cast<uint8_t>(intensity));
+    engine.set_custom1(static_cast<uint8_t>(custom1));
+    engine.set_check1(gather);
+    const int frames = 2000;
+    for (int i = 0; i < frames; i++) {
+      engine.render(1000 + i * 23);
+      for (size_t x = 0; x < 200; x++) {
+        const uint32_t c = engine.canvas().get(x) & 0x00FFFFFFu;
+        seen.lit += (c != 0) / static_cast<double>(frames);
+        seen.food = seen.food || c == WHITE;
+      }
+    }
+    return seen;
+  };
+  const Seen one = watch(0, 0, false), many = watch(255, 0, false), big = watch(0, 255, false);
+  printf("      mean pixels lit: one ant %.1f, 13 ants %.1f, one ant at full size %.1f\n", one.lit, many.lit, big.lit);
+  check(one.lit > 0.9 && one.lit < 1.1, "# of ants at 0 is one ant, of one pixel");
+  check(many.lit > 8 && many.lit <= 13, "and at 255 thirteen on 200 pixels");
+  check(big.lit > 15 && big.lit <= 20, "Ant size goes up to 20 pixels");
+  check(!many.food && watch(255, 0, true).food, "ants carry food only when they gather it");
+}
+
 int main() {
   test_clock_wrap();
   test_stream_past_16_bits();
@@ -1734,6 +1774,7 @@ int main() {
   test_lava_lamp();
   test_magma();
   test_perlinscape();
+  test_ants();
   test_scrolling_text();
   test_control_defaults();
   test_palette_defaults();

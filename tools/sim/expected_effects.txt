@@ -9,6 +9,7 @@ Blink
 Blink Rainbow
 Blobs
 Blurz
+Blurz Plus
 Bouncing Balls
 Bpm
 Breathe

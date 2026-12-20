@@ -1266,8 +1266,8 @@ specified.
     enum above Corner (`WLED-MM/wled00/FX.h:406-413`), so its Pinwheel is 7
     where stock WLED's is 4 (`wf_segment.h`, `Mapping1D2D`). The port uses stock
     WLED's numbering throughout, so the one MM metadata string that names
-    Pinwheel is translated. It is the only `m12` in the `mm` group outside the
-    0 to 3 range the two agree on. Do not change it back.
+    Pinwheel is translated. It and Blurz Plus's (44) are the only `m12` in the
+    `mm` group outside the 0 to 3 range the two agree on. Do not change it back.
 
     It is not the only metadata string that differs from its upstream, which is
     what this said until round 2 checked all 223 against both sources. Of those
@@ -1546,3 +1546,9 @@ specified.
       then waits for good.
     - Jack-o-Lantern asks `seg.has_real_audio()` (20) where upstream looks the
       audioreactive usermod up, so the simulated sound never moves its mouth.
+
+44. **Blurz Plus is WLED-MM's Blurz, under its own name.** WLED-MM replaced
+    WLED's Blurz (`wled00/FX.cpp:7918`) and shows its own as "Blurz Plus"; here
+    both are offered. Its metadata loses the moon glyphs, two of them on slider
+    names, and its `m12` is renumbered as in 30. WLED-MM also asks for a frame
+    every 18 ms outside GEQ Scanner; here it runs at the output's frame time.

@@ -10,7 +10,7 @@
 // within a step after an hour, whether Gravimeter brightens with the
 // volume all the way up, what Meteor's and PS Hourglass's new options do, and
 // whether the effects from outside WLED 16.0.1's FX.cpp (Xmas Twinkle, Morse
-// Code and the ones from its usermods) do what their controls say.
+// Code and the ones from its usermods) and Blurz Plus do what their controls say.
 //
 // Exit status is the number of failures.
 
@@ -395,14 +395,14 @@ void test_palette_defaults() {
     }
     printf("  %zu effects declare a palette, %zu leave it alone\n", declared, silent);
     /* Stock WLED 16.0.1 declares `pal=` on 59 of its 216 metadata strings, and
-     * this build on 67 of 233, the extras being four WLED-MM effects and four
+     * this build on 67 of 234, the extras being four WLED-MM effects and four
      * from WLED's usermods. Round 2
      * reported "104 of 223 declare pal=" and "112 of 216 reset the palette".
      * Those came from a device readback taken during a capture run, where the
      * palette an effect inherits is whatever the effect before it left, so
      * they count carried-over values and not declarations. The behaviour is
      * real and was reproduced on the device directly; the counts are not. */
-    check(declared == 67 && silent == 166, "the counts are upstream's 59 plus four MM and four usermod effects");
+    check(declared == 67 && silent == 167, "the counts are upstream's 59 plus four MM and four usermod effects");
   }
 
   // si and m12 are the other two keys upstream only applies when present.
@@ -1058,7 +1058,7 @@ void test_output_availability() {
   }
   printf("      %zu registered, panel %zu, strip %zu, panel with the opt-in %zu\n", total, panel, strip,
          panel_opt);
-  check(total == 233, "233 effects are registered");
+  check(total == 234, "234 effects are registered");
   check(panel == 69, "a 2D output offers 69 effects, which is what the tour's Panel group walks");
   check(panel_opt == total, "include_1d_effects offers every one of them, which is why Panel is needed");
   check(panel + strip >= total, "every effect runs on at least one shape");
@@ -1920,6 +1920,45 @@ void test_jack_o_lantern() {
   check(stem > 0, "Custom colors takes the three segment colours");
 }
 
+// --- Blurz Plus -------------------------------------------------------------
+
+void test_blurz_plus() {
+  printf("Blurz Plus\n");
+  // Where the light is on a strip of 160, as a mean position weighted by brightness.
+  const auto place = [](float peak, int band, bool freq_map, bool scanner, float volume) {
+    SteadyAudio audio;
+    audio.d.volume_smth = volume;
+    audio.d.fft_major_peak = peak;
+    for (int i = 0; i < 16; i++)
+      audio.d.fft_result[i] = band < 0 || band == i ? 200 : 0;
+    set_audio_source(&audio);
+    Engine engine;
+    double sum = 0, weight = 0;
+    if (engine.init(160, 1) && engine.set_effect("Blurz Plus")) {
+      engine.set_check1(freq_map);
+      engine.set_check2(scanner);
+      for (int i = 0; i < 400; i++) {
+        engine.render(1000 + i * 23);
+        for (int x = 0; x < 160; x++) {
+          const uint32_t c = engine.canvas().get(x);
+          const double v = R(c) + G(c) + B(c);
+          sum += v * x;
+          weight += v;
+        }
+      }
+    }
+    set_audio_source(nullptr);
+    return weight > 0 ? sum / weight : -1.0;
+  };
+  const double low = place(100, -1, true, false, 100), high = place(8000, -1, true, false, 100);
+  const double bass = place(100, 1, false, true, 100), treble = place(100, 14, false, true, 100);
+  printf("      FreqMap at 100 Hz and 8 kHz: %.0f %.0f of 160; GEQ Scanner on bands 1 and 14: %.0f %.0f\n", low, high,
+         bass, treble);
+  check(low >= 0 && low < 40 && high > 120, "FreqMap places the blob by frequency");
+  check(bass >= 0 && bass < 40 && treble > 120, "GEQ Scanner places it by band");
+  check(place(100, -1, false, false, 0) < 0, "silence draws nothing");
+}
+
 int main() {
   test_clock_wrap();
   test_stream_past_16_bits();
@@ -1937,6 +1976,7 @@ int main() {
   test_dissolve_plus();
   test_spinning_wheel();
   test_jack_o_lantern();
+  test_blurz_plus();
   test_scrolling_text();
   test_control_defaults();
   test_palette_defaults();

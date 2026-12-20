@@ -15,7 +15,7 @@ Run it again only when the port moves to a new upstream release, and say so in
 the commit and in CHANGELOG.md, because a changed list is a major version.
 
 Effects: Solid and every addEffect() in WLED's FX.cpp, whichever #ifdef it
-sits under (a commented-out call is not one), less the two that are not ported, plus the nine WLED-MM exclusives, named by
+sits under (a commented-out call is not one), less the two that are not ported, plus ten effects of WLED-MM, named by
 their `_data_` string in WLED-MM's FX.cpp. WLED-MM marks its own effects with a
 trailing moon sign; the port drops it, so this does too. Effects that are not
 in that FX.cpp, because WLED added them later or keeps them in a usermod, are
@@ -50,6 +50,7 @@ MM_EXCLUSIVES = [
     "_data_FX_MODE_GEQLASER",
     "_data_FX_MODE_2DPAINTBRUSH",
     "_data_FX_MODE_2DSNOWFALL",
+    "_data_FX_MODE_BLURZ",  # Blurz Plus there
 ]
 
 # Display name: where it came from. Drop an entry when the port moves to a WLED

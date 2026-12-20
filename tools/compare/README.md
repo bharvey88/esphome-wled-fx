@@ -199,7 +199,7 @@ sides were captured over different windows anyway.
   PORTING.md deviation 28.
 * Effects the device does not have get their own section, "no reference
   available", rather than vanishing from a report that claims to cover the
-  port. Nine effects come from WLED-MM and stock WLED 16.0.1 has none of them.
+  port. Ten effects come from WLED-MM and stock WLED 16.0.1 has none of them.
 * The report records the output gamma each side was captured with, and how many
   effects were captured at matching controls.
 

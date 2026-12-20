@@ -395,14 +395,14 @@ void test_palette_defaults() {
     }
     printf("  %zu effects declare a palette, %zu leave it alone\n", declared, silent);
     /* Stock WLED 16.0.1 declares `pal=` on 59 of its 216 metadata strings, and
-     * this build on 67 of 231, the extras being four WLED-MM effects and four
+     * this build on 67 of 232, the extras being four WLED-MM effects and four
      * from WLED's user_fx usermod. Round 2
      * reported "104 of 223 declare pal=" and "112 of 216 reset the palette".
      * Those came from a device readback taken during a capture run, where the
      * palette an effect inherits is whatever the effect before it left, so
      * they count carried-over values and not declarations. The behaviour is
      * real and was reproduced on the device directly; the counts are not. */
-    check(declared == 67 && silent == 164, "the counts are upstream's 59 plus four MM and four user_fx effects");
+    check(declared == 67 && silent == 165, "the counts are upstream's 59 plus four MM and four user_fx effects");
   }
 
   // si and m12 are the other two keys upstream only applies when present.
@@ -1058,7 +1058,7 @@ void test_output_availability() {
   }
   printf("      %zu registered, panel %zu, strip %zu, panel with the opt-in %zu\n", total, panel, strip,
          panel_opt);
-  check(total == 231, "231 effects are registered");
+  check(total == 232, "232 effects are registered");
   check(panel == 68, "a 2D output offers 68 effects, which is what the tour's Panel group walks");
   check(panel_opt == total, "include_1d_effects offers every one of them, which is why Panel is needed");
   check(panel + strip >= total, "every effect runs on at least one shape");
@@ -1823,6 +1823,56 @@ void test_dissolve_plus() {
   check(lit == 1, "Last one leaves a single pixel lit");
 }
 
+// --- Spinning Wheel ---------------------------------------------------------
+
+void test_spinning_wheel() {
+  printf("Spinning Wheel\n");
+  // The lit pixel on every frame of one strip, the first of them if several.
+  const auto positions = [](bool spin, int custom1, size_t &size) {
+    std::vector<int> seen;
+    Engine engine;
+    if (!engine.init(60, 1) || !engine.set_effect("Spinning Wheel")) {
+      check(false, "Spinning Wheel runs");
+      return seen;
+    }
+    engine.set_custom1(static_cast<uint8_t>(custom1));
+    engine.set_check1(spin);
+    for (int i = 0; i < 3000; i++) {
+      engine.render(1000 + i * 23);
+      int first = -1;
+      size = 0;
+      for (int x = 0; x < 60; x++) {
+        if ((engine.canvas().get(x) & 0x00FFFFFFu) == 0)
+          continue;
+        size++;
+        if (first < 0)
+          first = x;
+      }
+      seen.push_back(first);
+    }
+    return seen;
+  };
+  size_t small = 0, large = 0;
+  const std::vector<int> still = positions(false, 0, small), spun = positions(true, 0, small);
+  positions(true, 255, large);
+  check(std::all_of(still.begin(), still.end(), [](int x) { return x <= 0 || x == 59; }),
+        "without Spin me! it stays at the start");
+  // A stop is three seconds on one pixel; after it the wheel starts again.
+  int stops = 0, held = 0;
+  std::set<int> where;
+  for (size_t i = 1; i < spun.size(); i++) {
+    held = spun[i] == spun[i - 1] ? held + 1 : 0;
+    if (held == 130) {
+      stops++;
+      where.insert(spun[i]);
+    }
+  }
+  printf("      %d stops in 69 s, on %u pixels\n", stops, static_cast<unsigned>(where.size()));
+  check(stops >= 3, "it stops, waits and spins again");
+  check(where.size() > 1, "and not always in the same place");
+  check(small == 1 && large == 10, "Spinner size goes from 1 to 10 pixels");
+}
+
 int main() {
   test_clock_wrap();
   test_stream_past_16_bits();
@@ -1838,6 +1888,7 @@ int main() {
   test_perlinscape();
   test_ants();
   test_dissolve_plus();
+  test_spinning_wheel();
   test_scrolling_text();
   test_control_defaults();
   test_palette_defaults();

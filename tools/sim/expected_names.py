@@ -63,6 +63,7 @@ EXTRA_EFFECTS = {
     "Perlinscape": "WLED #5587, user_fx",
     "Ants": "WLED #5251, user_fx",
     "Dissolve Plus": "WLED #5440, user_fx",
+    "Spinning Wheel": "WLED #5293, user_fx",
 }
 
 DATA = re.compile(r'static const char (_data_\w+)\[\] PROGMEM = "([^"]*)"')

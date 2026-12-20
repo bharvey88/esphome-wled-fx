@@ -1527,7 +1527,8 @@ specified.
       stops at 1023 pixels. Characters go through `unsigned char` before
       `<cctype>`, which a UTF-8 byte in a signed `char` would break.
     - Diffusion Fire (#4667), Lava Lamp (#5253), Magma (#5360), Perlinscape
-      (#5587), Ants (#5251) and Dissolve Plus (#5440) come from `user_fx`.
+      (#5587), Ants (#5251), Dissolve Plus (#5440) and Spinning Wheel (#5293)
+      come from `user_fx`.
     - Diffusion Fire and Lava Lamp look their palette up at the index itself.
       Upstream scales the index by the number of pixels, which changes nothing
       to speak of at 16x16 but leaves only the first 16 of the 256 steps in

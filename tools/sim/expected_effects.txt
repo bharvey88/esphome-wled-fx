@@ -196,6 +196,7 @@ Spaceships
 Sparkle
 Sparkle Dark
 Sparkle+
+Spinning Wheel
 Spots
 Spots Fade
 Squared Swirl

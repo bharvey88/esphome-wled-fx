@@ -168,6 +168,7 @@ Jack-o-Lantern	471ee6abf4a1ab30
 Lava Lamp	7ec3f0423891938e
 Magma	b2934d81680487dc
 Perlinscape	7ea46dfc6aaba18d
+PS Comet	444351fe063b0383
 Gravfreq	6951664a8cf42055
 Freqwave	56a88b95f65406e2
 Freqmatrix	985f81a75f715c6e

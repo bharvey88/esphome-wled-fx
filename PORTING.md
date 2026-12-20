@@ -1528,7 +1528,8 @@ specified.
       `<cctype>`, which a UTF-8 byte in a signed `char` would break.
     - Diffusion Fire (#4667), Lava Lamp (#5253), Magma (#5360), Perlinscape
       (#5587), Ants (#5251), Dissolve Plus (#5440), Spinning Wheel (#5293) and
-      Jack-o-Lantern (#5917) come from the `user_fx` usermod.
+      Jack-o-Lantern (#5917) come from the `user_fx` usermod, PS Comet (#5347)
+      from `PS_Comet`.
     - Diffusion Fire and Lava Lamp look their palette up at the index itself.
       Upstream scales the index by the number of pixels, which changes nothing
       to speak of at 16x16 but leaves only the first 16 of the 256 steps in
@@ -1546,6 +1547,11 @@ specified.
       then waits for good.
     - Jack-o-Lantern asks `seg.has_real_audio()` (20) where upstream looks the
       audioreactive usermod up, so the simulated sound never moves its mouth.
+    - PS Comet keeps the time of its last comet and the wait after it, per
+      segment. Upstream keeps the time of the next one in a global, which two
+      outputs would share and which stops the comets when `millis()` wraps, as
+      in 39. Its comets also spread over the whole width when the particle
+      system has fewer sources than columns, where upstream's keep to the left.
 
 44. **Blurz Plus is WLED-MM's Blurz, under its own name.** WLED-MM replaced
     WLED's Blurz (`wled00/FX.cpp:7918`) and shows its own as "Blurz Plus"; here

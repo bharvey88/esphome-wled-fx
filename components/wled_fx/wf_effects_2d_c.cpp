@@ -1,6 +1,6 @@
-/* Effect bodies ported from WLED's user_fx usermod, usermods/user_fx/user_fx.cpp
- * on the main branch at commit 40ffb77, with the mechanical transform described
- * in PORTING.md.
+/* Effect bodies ported from two of WLED's usermods, usermods/user_fx/user_fx.cpp
+ * and usermods/PS_Comet/PS_Comet.cpp on the main branch at commit 40ffb77, with
+ * the mechanical transform described in PORTING.md.
  *
  * Copyright (c) 2016 Harm Aldick.
  * Copyright (c) 2016-present Christian Schwinne and individual WLED contributors.
@@ -16,12 +16,13 @@
 #include "wf_optimize.h"
 
 #include "wf_effects.h"
+#include "wf_particle.h"
 
 // Whole-file guard: with an allow-list that selects nothing from this group, the
 // translation unit compiles to nothing at all.
 #define WLED_FX_GROUP_2D_C                                                                                 \
   (WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_DIFFUSION_FIRE || WLED_FX_FX_JACK_O_LANTERN || WLED_FX_FX_LAVA_LAMP || \
-   WLED_FX_FX_MAGMA || WLED_FX_FX_PERLINSCAPE)
+   WLED_FX_FX_MAGMA || WLED_FX_FX_PERLINSCAPE || WLED_FX_FX_PS_COMET)
 
 #if WLED_FX_GROUP_2D_C
 
@@ -1016,6 +1017,96 @@ void mode_2D_perlinscape(Segment &seg) {
 }
 #endif
 
+#if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_PS_COMET
+// Use UINT32_MAX - 1 for the "no comet" case so we can add 1 later and not have it overflow
+constexpr uint32_t NULL_INDEX = UINT32_MAX - 1;
+
+void mode_pscomet(Segment &seg) {
+  ParticleSystem2D *PartSys = nullptr;
+  uint32_t i;
+
+  if (seg.call == 0) {  // Initialization
+    // Try to allocate one comet for every column
+    if (!initParticleSystem2D(seg, PartSys, seg.width())) {
+      FX_FALLBACK_STATIC;  // Allocation failed or not 2D
+    }
+    PartSys->setMotionBlur(170);  // Enable motion blur
+    PartSys->setParticleSize(0);  // Allow small comets to be a single pixel wide
+  } else {
+    PartSys = reinterpret_cast<ParticleSystem2D *>(seg.data);  // If not first call, use existing data
+  }
+  if (PartSys == nullptr || seg.height() < 2 || seg.width() < 2) {
+    FX_FALLBACK_STATIC;
+  }
+
+  PartSys->updateSystem();  // Update system properties (dimensions and data pointers)
+
+  auto has_fallen_off_screen = [PartSys](uint32_t particleIndex) {
+    return particleIndex < PartSys->numSources ? PartSys->sources[particleIndex].source.y < PartSys->maxY * -1 : true;
+  };
+
+  // This will be the width unless the particle system had insufficient memory
+  uint32_t numComets = PartSys->numSources;
+  // Upstream spaces them by the width alone: see PORTING.md, 43.
+  const int32_t columns = std::min<uint32_t>(numComets, seg.width());
+  // Pick a random column for a new comet to spawn, but reset it to null if it's not time yet or there's already a
+  // comet nearby. seg.step is when the last one spawned and seg.aux0 the wait after it: see PORTING.md, 43.
+  uint32_t chosenIndex = hw_random(numComets);
+  if (seg.now - seg.step < seg.aux0 || !has_fallen_off_screen(chosenIndex - 1) || !has_fallen_off_screen(chosenIndex) ||
+      !has_fallen_off_screen(chosenIndex + 1)) {
+    chosenIndex = NULL_INDEX;
+  } else {
+    uint16_t cometFrequencyDelay = 2040 - (seg.intensity << 3);
+    seg.step = seg.now;
+    seg.aux0 = cometFrequencyDelay + hw_random16(cometFrequencyDelay);
+  }
+  // Slider 3 determines % of large comets with extra particle sources on their sides
+  bool canLargeCometSpawn = seg.custom1 > hw_random8(254) && chosenIndex != 0 && chosenIndex != numComets - 1;
+  uint8_t fallingSpeed = 1 + (seg.speed >> 2);
+
+  // Update the comets
+  for (i = 0; i < numComets; i++) {
+    auto &source = PartSys->sources[i];
+    auto &sourceParticle = source.source;
+
+    if (!has_fallen_off_screen(i)) {
+      // Active comets fall downwards and emit flames
+      sourceParticle.y -= fallingSpeed;
+      source.vy = (seg.speed >> 5) - fallingSpeed;  // Emitting speed (upwards)
+      PartSys->flameEmit(PartSys->sources[i]);
+      continue;
+    }
+
+    bool isChosenComet = i == chosenIndex;
+    bool isChosenSideComet = canLargeCometSpawn && (i == chosenIndex - 1 || i == chosenIndex + 1);
+
+    // Chosen comets respawn at the top
+    if (isChosenComet || isChosenSideComet) {
+      // Map the comet index into an output pixel index
+      sourceParticle.x = static_cast<int32_t>(i) * PartSys->maxX / (columns - 1);
+      // Spawn a bit above the top to avoid popping into view
+      sourceParticle.y = PartSys->maxY + (2 * fallingSpeed);
+      if (isChosenComet) {
+        // Slider 4 controls comet length via particle lifetime and fire intensity adjustments
+        source.maxLife = 16 + (seg.custom2 >> 2);
+        source.minLife = source.maxLife >> 1;
+        sourceParticle.ttl = 16 - (seg.custom2 >> 4);
+      } else {
+        // Side comets have fixed length
+        source.maxLife = 18;
+        source.minLife = 14;
+        sourceParticle.ttl = 16;
+        // Shift side comets up by 1 pixel
+        sourceParticle.y += 2 * PartSys->maxY / (seg.height() - 1);
+      }
+    }
+  }
+
+  // Slider 4 controls comet length via particle lifetime and fire intensity adjustments
+  PartSys->updateFire(std::max(255U - seg.custom2, 45U));
+}
+#endif
+
 const EffectInfo ENTRIES[] = {
 #if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_DIFFUSION_FIRE
     // Upstream's groups are one too far along, ";;Color;;2;": see PORTING.md, 43.
@@ -1036,6 +1127,11 @@ const EffectInfo ENTRIES[] = {
 #if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_PERLINSCAPE
     {"Perlinscape@!,Zoom (In/Out),X multiplier,Y multiplier,Rotation speed,Random direction;;!;2;c3=0,o1=1,pal=0",
      mode_2D_perlinscape},
+#endif
+#if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_PS_COMET
+    {"PS Comet@Falling Speed,Comet Frequency,Large Comet Probability,Comet "
+     "Length;;!;2;pal=35,sx=128,ix=255,c1=32,c2=128",
+     mode_pscomet},
 #endif
 };
 constexpr size_t ENTRY_COUNT = sizeof(ENTRIES) / sizeof(ENTRIES[0]);

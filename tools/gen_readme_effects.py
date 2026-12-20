@@ -37,7 +37,7 @@ GROUP_TITLES = {
     "1d2d": "Native 1D and 2D",
     "2d_a": "2D, batch A",
     "2d_b": "2D, batch B",
-    "2d_c": "2D, from WLED's user_fx usermod",
+    "2d_c": "2D, from WLED's usermods",
     "audio_vol": "Audio reactive, volume",
     "audio_fft": "Audio reactive, FFT",
     "audio_particle": "Audio reactive, particle",

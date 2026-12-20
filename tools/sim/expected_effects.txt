@@ -134,6 +134,7 @@ PS Ballpit
 PS Blobs
 PS Box
 PS Chase
+PS Comet
 PS Dancing Shadows
 PS DripDrop
 PS Fire

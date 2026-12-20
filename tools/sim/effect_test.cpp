@@ -395,14 +395,14 @@ void test_palette_defaults() {
     }
     printf("  %zu effects declare a palette, %zu leave it alone\n", declared, silent);
     /* Stock WLED 16.0.1 declares `pal=` on 59 of its 216 metadata strings, and
-     * this build on 67 of 234, the extras being four WLED-MM effects and four
+     * this build on 68 of 235, the extras being four WLED-MM effects and five
      * from WLED's usermods. Round 2
      * reported "104 of 223 declare pal=" and "112 of 216 reset the palette".
      * Those came from a device readback taken during a capture run, where the
      * palette an effect inherits is whatever the effect before it left, so
      * they count carried-over values and not declarations. The behaviour is
      * real and was reproduced on the device directly; the counts are not. */
-    check(declared == 67 && silent == 167, "the counts are upstream's 59 plus four MM and four usermod effects");
+    check(declared == 68 && silent == 167, "the counts are upstream's 59 plus four MM and five usermod effects");
   }
 
   // si and m12 are the other two keys upstream only applies when present.
@@ -1058,8 +1058,8 @@ void test_output_availability() {
   }
   printf("      %zu registered, panel %zu, strip %zu, panel with the opt-in %zu\n", total, panel, strip,
          panel_opt);
-  check(total == 234, "234 effects are registered");
-  check(panel == 69, "a 2D output offers 69 effects, which is what the tour's Panel group walks");
+  check(total == 235, "235 effects are registered");
+  check(panel == 70, "a 2D output offers 70 effects, which is what the tour's Panel group walks");
   check(panel_opt == total, "include_1d_effects offers every one of them, which is why Panel is needed");
   check(panel + strip >= total, "every effect runs on at least one shape");
 
@@ -1205,6 +1205,7 @@ void test_clock_wrap() {
       {"Diffusion Fire", 16, 16, 0, -1, -1, nullptr},  // 50 ms a step
       {"Perlinscape", 32, 32, -1, -1, -1, nullptr},
       {"Ants", 64, 1, -1, -1, -1, nullptr},
+      {"PS Comet", 32, 32, -1, -1, -1, nullptr},
   };
   const int frames = 260;  // 6 s at 23 ms, the wrap after 3
   const int tail = 87;     // the last 2 s
@@ -1959,6 +1960,44 @@ void test_blurz_plus() {
   check(place(100, -1, false, false, 0) < 0, "silence draws nothing");
 }
 
+// --- PS Comet ---------------------------------------------------------------
+
+/* 200 columns is more than the particle system has sources, and upstream then
+ * leaves the right of the panel empty (PORTING.md, 43). */
+void test_ps_comet() {
+  printf("PS Comet\n");
+  const auto columns = [](int width, int intensity, int &rightmost) {
+    Engine engine;
+    size_t lit = 0;
+    rightmost = -1;
+    if (!engine.init(width, 16) || !engine.set_effect("PS Comet")) {
+      check(false, "PS Comet runs");
+      return lit;
+    }
+    engine.set_intensity(static_cast<uint8_t>(intensity));
+    for (int i = 0; i < 2000; i++) {
+      engine.render(1000 + i * 23);
+      for (int x = 0; x < width; x++) {
+        for (int y = 0; y < 16; y++) {
+          if ((engine.canvas().get(y * width + x) & 0x00FFFFFFu) != 0) {
+            lit++;
+            rightmost = std::max(rightmost, x);
+            break;
+          }
+        }
+      }
+    }
+    return lit;
+  };
+  int right = 0, wide = 0;
+  const size_t many = columns(32, 255, right), few = columns(32, 0, right);
+  columns(200, 255, wide);
+  printf("      columns lit over 2000 frames at frequency 0 and 255: %u %u; rightmost of 200: %d\n",
+         static_cast<unsigned>(few), static_cast<unsigned>(many), wide);
+  check(few > 0 && few * 2 < many, "Comet Frequency brings more of them");
+  check(wide >= 195, "comets fall over the whole width of a wide panel");
+}
+
 int main() {
   test_clock_wrap();
   test_stream_past_16_bits();
@@ -1977,6 +2016,7 @@ int main() {
   test_spinning_wheel();
   test_jack_o_lantern();
   test_blurz_plus();
+  test_ps_comet();
   test_scrolling_text();
   test_control_defaults();
   test_palette_defaults();

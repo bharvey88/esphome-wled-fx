@@ -66,6 +66,7 @@ EXTRA_EFFECTS = {
     "Dissolve Plus": "WLED #5440, user_fx",
     "Spinning Wheel": "WLED #5293, user_fx",
     "Jack-o-Lantern": "WLED #5917, user_fx",
+    "PS Comet": "WLED #5347, PS_Comet usermod",
 }
 
 DATA = re.compile(r'static const char (_data_\w+)\[\] PROGMEM = "([^"]*)"')

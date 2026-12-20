@@ -50,6 +50,7 @@ from esphome.components import light as light_component
 from esphome.components import number as number_component
 from esphome.components import select as select_component
 from esphome.components import switch as switch_component
+from esphome.components import time as time_component
 from esphome.components.light.effects import register_addressable_effect
 from esphome.components.light.types import AddressableLightEffect
 import esphome.config_validation as cv
@@ -77,6 +78,7 @@ from esphome.const import (
     CONF_STATE,
     CONF_SWAP_XY,
     CONF_TEXT,
+    CONF_TIME_ID,
     CONF_TRANSFORM,
     CONF_TYPE,
     CONF_UPDATE_INTERVAL,
@@ -95,6 +97,7 @@ from .effect_index import (
     SLIDER_MAXIMUM,
     Control,
     available_effects,
+    clock_effects,
     controls_by_key,
     effect_macro,
     effect_names,
@@ -1134,6 +1137,9 @@ _ENTRY_SCHEMA = cv.Schema(
         # Build-wide as well: one set of custom palettes, shared by every
         # output, as on WLED. Allowed on a bare entry beside a light effect.
         cv.Optional(CONF_CUSTOM_PALETTES): CUSTOM_PALETTES_SCHEMA,
+        # Build-wide for the same reason: one clock for every output. No effect
+        # that shows the time is offered without it.
+        cv.Optional(CONF_TIME_ID): cv.use_id(time_component.RealTimeClock),
         # A time period pins it, `never` leaves ESPHome's own value alone, and
         # `auto`, which is what leaving it out means, derives it from
         # update_interval.
@@ -1251,9 +1257,10 @@ def _validate_entry(config):
         CONF_ON_START,
         CONF_ON_STOP,
         *_PACING_KEYS,
-        # Not CONF_OPTIMIZE, CONF_CANVAS_MEMORY or CONF_CUSTOM_PALETTES: each is
-        # one setting for the whole build, and a bare `wled_fx:` entry beside a
-        # light effect is exactly where somebody would put them.
+        # Not CONF_OPTIMIZE, CONF_CANVAS_MEMORY, CONF_CUSTOM_PALETTES or
+        # CONF_TIME_ID: each is one setting for the whole build, and a bare
+        # `wled_fx:` entry beside a light effect is exactly where somebody would
+        # put them.
         *_CONTROL_KEYS,
     ):
         if key in config:
@@ -1275,6 +1282,7 @@ _ALLOW_LIST_KEY = "wled_fx_allow_list"
 _SELECTION_DONE_KEY = "wled_fx_selection_emitted"
 _OPTIMIZE_KEY = "wled_fx_optimize"
 _MEMORY_KEY = "wled_fx_canvas_memory"
+_HAS_CLOCK_KEY = "wled_fx_has_clock"
 # Entry id -> "rgb888" or "rgb565", decided in _final_validate() where the
 # display's platform and the rest of the configuration are in view.
 _OUTPUT_FORMAT_KEY = "wled_fx_output_format"
@@ -1388,6 +1396,37 @@ def _front_end_configs(entries, full_config):
     return out
 
 
+def _check_clock(entries, full_config) -> bool:
+    """Whether the build has a clock, refusing an effect that needs a missing one.
+
+    Without one those effects are not linked, so naming one would quietly leave
+    the device on another effect.
+    """
+    clocks = sum(1 for entry in entries if CONF_TIME_ID in entry)
+    if clocks > 1:
+        raise cv.Invalid(
+            f"Only one wled_fx entry can carry '{CONF_TIME_ID}'. There is one "
+            "clock for the whole build, shared by every output."
+        )
+    if clocks:
+        return True
+    needs_clock = {name.casefold() for name in clock_effects()}
+    named = [name for entry in entries for name in entry.get(CONF_EFFECTS, [])]
+    named.extend(
+        config[CONF_EFFECT]
+        for config in _front_end_configs(entries, full_config)
+        if CONF_EFFECT in config
+    )
+    for name in named:
+        if name.casefold() in needs_clock:
+            raise cv.Invalid(
+                f'"{name}" shows the time of day and this configuration gives '
+                f"wled_fx no clock. Add '{CONF_TIME_ID}:' to a wled_fx entry, with "
+                "the id of one of ESPHome's 'time:' platforms."
+            )
+    return False
+
+
 # The two ways out, written once so every message about the choice says the
 # same thing.
 _GENERIC_CONTROLS_LINE = (
@@ -1470,11 +1509,16 @@ def _final_validate(config):
             "Every effect reads the same analysis source."
         )
 
+    has_clock = _check_clock(entries, full_config)
+    CORE.data[_HAS_CLOCK_KEY] = has_clock
+
     layouts = _configured_layouts(entries, full_config)
     if layouts:
         offered: set[str] | None = set()
         for two_dimensional, include_1d in layouts:
             offered |= available_effects(two_dimensional, include_1d)
+        if not has_clock:
+            offered -= clock_effects()
     else:
         # No front end at all, which is what examples/host.yaml is: a build that
         # only proves the engine compiles. Nothing can be ruled out, so nothing
@@ -1747,10 +1791,17 @@ def _add_effect_selection():
     if not compiled_in and offered is not None:
         compiled_in = sorted(offered)
 
+    # What this build leaves out whatever the list says: see _check_clock().
+    left_out = (
+        set()
+        if CORE.data.get(_HAS_CLOCK_KEY)
+        else {effect_macro(name) for name in clock_effects()}
+    )
+
     macros = {effect_macro(name) for name in compiled_in}
     # Nothing narrowed it down, so let the sources take their own default rather
     # than list 223 macros on the compiler command line.
-    all_effects = not macros or len(macros) == len(effect_names())
+    all_effects = not macros or len(macros) == len(effect_names()) - len(left_out)
 
     if all_effects:
         cg.add_build_flag("-DWLED_FX_ALL_EFFECTS")
@@ -1775,7 +1826,7 @@ def _add_effect_selection():
     linked = [
         symbol
         for symbol, provides in sorted(groups.items())
-        if all_effects or (provides & macros)
+        if (all_effects and not provides <= left_out) or (provides & macros)
     ]
     if not linked:
         raise cv.Invalid(
@@ -1905,6 +1956,8 @@ async def to_code(config):
     for entry in config:
         if (palettes := entry.get(CONF_CUSTOM_PALETTES)) is not None:
             _custom_palettes_to_code(palettes)
+        if (time_id := entry.get(CONF_TIME_ID)) is not None:
+            cg.add(wled_fx_ns.set_time_source(await cg.get_variable(time_id)))
         if (audio_config := entry.get(CONF_AUDIO)) is not None:
             await audio_to_code(audio_config)
         if not _is_front_end(entry):

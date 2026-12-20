@@ -76,6 +76,10 @@ wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
 
+time:
+  - platform: homeassistant
+    id: ha_time
+
 external_components:
   - source:
       type: local
@@ -120,6 +124,8 @@ wled_fx:
   # Palette "Team", built once at boot; the button below changes it.
   custom_palettes:
     - colors: ["#0C2340", "#FA4616"]
+  # The clock Analog Clock 2D shows; without it that effect is not offered.
+  time_id: ha_time
   # Effect changes fade over a second, both effects animating, instead of
   # cutting. Costs a second canvas, 32 KB of PSRAM at 128x64.
   transition: 1s

@@ -1526,6 +1526,10 @@ specified.
       segment's name, and does not cut it at 64 characters; the pattern still
       stops at 1023 pixels. Characters go through `unsigned char` before
       `<cctype>`, which a UTF-8 byte in a signed `char` would break.
+    - Analog Clock 2D (#3943) reads the `time:` component `time_id:` names,
+      where WLED reads its own `localTime`. A build without `time_id:` does
+      not link it. Until the clock is set WLED shows the time since boot; here
+      the dial has no hands.
     - Diffusion Fire (#4667), Lava Lamp (#5253), Magma (#5360), Perlinscape
       (#5587), Ants (#5251), Dissolve Plus (#5440), Spinning Wheel (#5293) and
       Jack-o-Lantern (#5917) come from the `user_fx` usermod, PS Comet (#5347)

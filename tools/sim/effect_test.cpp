@@ -22,6 +22,7 @@
 #include <string>
 #include <vector>
 
+#include "../../components/wled_fx/wf_clock.h"
 #include "../../components/wled_fx/wf_engine.h"
 #include "../../components/wled_fx/wf_math.h"
 #include "../../components/wled_fx/wf_palettes.h"
@@ -395,14 +396,14 @@ void test_palette_defaults() {
     }
     printf("  %zu effects declare a palette, %zu leave it alone\n", declared, silent);
     /* Stock WLED 16.0.1 declares `pal=` on 59 of its 216 metadata strings, and
-     * this build on 68 of 235, the extras being four WLED-MM effects and five
+     * this build on 68 of 236, the extras being four WLED-MM effects and five
      * from WLED's usermods. Round 2
      * reported "104 of 223 declare pal=" and "112 of 216 reset the palette".
      * Those came from a device readback taken during a capture run, where the
      * palette an effect inherits is whatever the effect before it left, so
      * they count carried-over values and not declarations. The behaviour is
      * real and was reproduced on the device directly; the counts are not. */
-    check(declared == 68 && silent == 167, "the counts are upstream's 59 plus four MM and five usermod effects");
+    check(declared == 68 && silent == 168, "the counts are upstream's 59 plus four MM and five usermod effects");
   }
 
   // si and m12 are the other two keys upstream only applies when present.
@@ -1058,8 +1059,8 @@ void test_output_availability() {
   }
   printf("      %zu registered, panel %zu, strip %zu, panel with the opt-in %zu\n", total, panel, strip,
          panel_opt);
-  check(total == 235, "235 effects are registered");
-  check(panel == 70, "a 2D output offers 70 effects, which is what the tour's Panel group walks");
+  check(total == 236, "236 effects are registered");
+  check(panel == 71, "a 2D output offers 71 effects, which is what the tour's Panel group walks");
   check(panel_opt == total, "include_1d_effects offers every one of them, which is why Panel is needed");
   check(panel + strip >= total, "every effect runs on at least one shape");
 
@@ -1206,6 +1207,7 @@ void test_clock_wrap() {
       {"Perlinscape", 32, 32, -1, -1, -1, nullptr},
       {"Ants", 64, 1, -1, -1, -1, nullptr},
       {"PS Comet", 32, 32, -1, -1, -1, nullptr},
+      {"Analog Clock 2D", 32, 32, -1, -1, -1, nullptr},
   };
   const int frames = 260;  // 6 s at 23 ms, the wrap after 3
   const int tail = 87;     // the last 2 s
@@ -1998,6 +2000,67 @@ void test_ps_comet() {
   check(wide >= 195, "comets fall over the whole width of a wide panel");
 }
 
+// --- Analog Clock 2D --------------------------------------------------------
+
+LocalTime g_clock_time{};
+bool g_clock_set = true;
+bool test_clock_source(LocalTime &out) {
+  out = g_clock_time;
+  return g_clock_set;
+}
+
+void test_analog_clock() {
+  printf("Analog Clock 2D\n");
+  // The centre is 16, 16, the hands 8, 11 and 14 pixels long.
+  const auto draw = [](uint8_t hour, uint8_t minute, uint8_t second, bool seconds, Engine &engine) {
+    g_clock_time = {hour, minute, second};
+    if (!engine.init(33, 33) || !engine.set_effect("Analog Clock 2D"))
+      return false;
+    engine.set_check1(seconds);
+    engine.set_check2(false);
+    engine.set_primary_color(0xFF0000);
+    engine.set_secondary_color(0x00FF00);
+    engine.set_tertiary_color(0x0000FF);
+    for (int i = 0; i < 3; i++)
+      engine.render(1000 + i * 23);
+    return true;
+  };
+  const auto at = [](Engine &engine, int x, int y) { return engine.canvas().get(y * 33 + x) & 0x00FFFFFFu; };
+  const auto hands = [](Engine &engine) {
+    size_t lit = 0;
+    for (size_t i = 0; i < 33 * 33; i++) {
+      const uint32_t c = engine.canvas().get(i) & 0x00FFFFFFu;
+      lit += c == 0xFF0000 || c == 0x00FF00 || c == 0x0000FF;
+    }
+    return lit;
+  };
+
+  set_clock_source(test_clock_source);
+  {
+    Engine engine;
+    check(draw(3, 0, 30, true, engine) && at(engine, 22, 16) == 0xFF0000 && at(engine, 16, 8) == 0x00FF00 &&
+              at(engine, 16, 28) == 0x0000FF,
+          "3:00:30 points right, up and down");
+  }
+  {
+    Engine engine;
+    check(draw(21, 30, 0, false, engine) && at(engine, 16, 24) == 0x00FF00 && at(engine, 11, 14) == 0xFF0000,
+          "21:30 is half past nine");
+  }
+  {
+    Engine engine;
+    g_clock_set = false;
+    check(draw(3, 0, 30, true, engine) && hands(engine) == 0 && at(engine, 16, 0) == 0x333333,
+          "a clock that is not set yet has a dial and no hands");
+    g_clock_set = true;
+  }
+  set_clock_source(nullptr);
+  {
+    Engine engine;
+    check(draw(0, 0, 0, true, engine) && hands(engine) > 0, "with no source the simulator's clock runs");
+  }
+}
+
 int main() {
   test_clock_wrap();
   test_stream_past_16_bits();
@@ -2017,6 +2080,7 @@ int main() {
   test_jack_o_lantern();
   test_blurz_plus();
   test_ps_comet();
+  test_analog_clock();
   test_scrolling_text();
   test_control_defaults();
   test_palette_defaults();

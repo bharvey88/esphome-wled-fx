@@ -57,6 +57,7 @@ MM_EXCLUSIVES = [
 # Display name: where it came from. Drop an entry when the port moves to a WLED
 # release that has it in FX.cpp.
 EXTRA_EFFECTS = {
+    "Analog Clock 2D": "WLED #3943, d2c00c5",
     "Xmas Twinkle": "WLED #5928, d20d259",
     "Morse Code": "WLED #5898, a46a3e0",
     "Diffusion Fire": "WLED #4667, user_fx",

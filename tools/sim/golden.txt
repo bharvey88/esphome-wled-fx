@@ -206,6 +206,7 @@ Plasmoid	2ae7cce791865283
 Puddlepeak	0b550e6779dcdf75
 Puddles	795c5b9ecdfe8c28
 Pixels	ad4b8af1435d8b40
+Analog Clock 2D	273d5cd3513ae66f
 Meteor Smooth	a504cebbb537c2a7
 Party jerk	f471e9ff19a5f983
 Popcorn audio	ad9454951f39b2c6

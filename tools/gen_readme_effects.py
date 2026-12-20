@@ -38,6 +38,7 @@ GROUP_TITLES = {
     "2d_a": "2D, batch A",
     "2d_b": "2D, batch B",
     "2d_c": "2D, from WLED's usermods",
+    "clock": "2D, showing the time (needs `time_id:`)",
     "audio_vol": "Audio reactive, volume",
     "audio_fft": "Audio reactive, FFT",
     "audio_particle": "Audio reactive, particle",

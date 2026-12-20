@@ -54,11 +54,13 @@ def effect_macro(name: str) -> str:
     return "WLED_FX_FX_" + re.sub(r"[^A-Z0-9]+", "_", expanded).strip("_")
 
 
-def effect_metadata(component_dir: Path | None = None) -> list[str]:
+def effect_metadata(
+    component_dir: Path | None = None, pattern: str = "wf_effects_*.cpp"
+) -> list[str]:
     """Every effect's WLED metadata string, in registration order."""
     directory = component_dir or COMPONENT_DIR
     metadata: list[str] = []
-    for path in sorted(directory.glob("wf_effects_*.cpp")):
+    for path in sorted(directory.glob(pattern)):
         block = _ENTRIES_BLOCK_RE.search(path.read_text(encoding="utf-8"))
         if block is None:
             continue
@@ -70,6 +72,14 @@ def effect_metadata(component_dir: Path | None = None) -> list[str]:
 def effect_names(component_dir: Path | None = None) -> list[str]:
     """Every effect display name in registration order."""
     return [entry.split("@", 1)[0] for entry in effect_metadata(component_dir)]
+
+
+def clock_effects(component_dir: Path | None = None) -> set[str]:
+    """The effects that show the time of day, and so need `time_id:`."""
+    return {
+        entry.split("@", 1)[0]
+        for entry in effect_metadata(component_dir, "wf_effects_clock.cpp")
+    }
 
 
 # The override table in wf_registry.cpp, which is the one place an effect's

@@ -82,7 +82,7 @@ inline const char *const CHECKLIST[] = {
  * gives the group name back.
  *
  * The names are the ones the wf_effects_*.cpp files register: 1d2d, 1d_a to
- * 1d_e, 2d_a, 2d_b, audio_fft, audio_particle, audio_vol, mm, particle_1d and
+ * 1d_f, 2d_a, 2d_b, audio_fft, audio_particle, audio_vol, mm, particle_1d and
  * particle_2d. matches() below tests prefixes of those, so a build with an
  * `effects:` allow-list, which links only some of the groups, still sorts
  * correctly. */
@@ -139,7 +139,7 @@ inline bool matches(const WledFxController *ctrl, int filter, size_t index) {
     case FILTER_STRIP:
       return info != nullptr && esphome::wled_fx::effect_available(*info, false, false);
     case FILTER_1D:
-      // 1d_a through 1d_e, and 1d2d, whose effects all run on a strip too.
+      // 1d_a through 1d_f, and 1d2d, whose effects all run on a strip too.
       return strncmp(group, "1d", 2) == 0;
     case FILTER_2D:
       return strncmp(group, "2d", 2) == 0;

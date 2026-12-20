@@ -1513,3 +1513,12 @@ specified.
 
     PS Fireworks 1D also takes WLED #5925's `sqrtf` for a double precision
     `sqrt` on the rocket's launch speed; its frames are unchanged.
+
+43. **Some effects are not in WLED 16.0.1's `FX.cpp`.** WLED added them later,
+    or keeps them in its `user_fx` usermod, which a stock build leaves out.
+    Their bodies follow WLED's `main` at commit `40ffb77`, and `EXTRA_EFFECTS`
+    in `tools/sim/expected_names.py` lists each with the pull request it came
+    from. When the port moves to a release that has them in `FX.cpp`, diff them
+    against it and drop them from that list.
+
+    - Xmas Twinkle (#5928) is the upstream body.

@@ -32,6 +32,7 @@ GROUP_TITLES = {
     "1d_c": "1D, batch C",
     "1d_d": "1D, batch D",
     "1d_e": "1D, batch E",
+    "1d_f": "1D, from WLED after 16.0.1",
     "1d2d": "Native 1D and 2D",
     "2d_a": "2D, batch A",
     "2d_b": "2D, batch B",

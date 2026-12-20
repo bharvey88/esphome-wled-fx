@@ -8,7 +8,8 @@
 // really the five bit value the effects treat it as, whether the effects
 // with timers keep going when millis() wraps, whether Stream holds still
 // within a step after an hour, whether Gravimeter brightens with the
-// volume all the way up, and what Meteor's and PS Hourglass's new options do.
+// volume all the way up, what Meteor's and PS Hourglass's new options do, and
+// whether Xmas Twinkle does what its controls say.
 //
 // Exit status is the number of failures.
 
@@ -392,13 +393,14 @@ void test_palette_defaults() {
     }
     printf("  %zu effects declare a palette, %zu leave it alone\n", declared, silent);
     /* Stock WLED 16.0.1 declares `pal=` on 59 of its 216 metadata strings, and
-     * this build on 63 of 223, the extras being WLED-MM effects. Round 2
+     * this build on 63 of 224, the extras being WLED-MM effects; the effects
+     * taken from WLED after 16.0.1 declare none. Round 2
      * reported "104 of 223 declare pal=" and "112 of 216 reset the palette".
      * Those came from a device readback taken during a capture run, where the
      * palette an effect inherits is whatever the effect before it left, so
      * they count carried-over values and not declarations. The behaviour is
      * real and was reproduced on the device directly; the counts are not. */
-    check(declared == 63 && silent == 160, "the counts are upstream's 59 plus the four MM effects");
+    check(declared == 63 && silent == 161, "the counts are upstream's 59 plus the four MM effects");
   }
 
   // si and m12 are the other two keys upstream only applies when present.
@@ -1054,7 +1056,7 @@ void test_output_availability() {
   }
   printf("      %zu registered, panel %zu, strip %zu, panel with the opt-in %zu\n", total, panel, strip,
          panel_opt);
-  check(total == 223, "223 effects are registered");
+  check(total == 224, "224 effects are registered");
   check(panel == 64, "a 2D output offers 64 effects, which is what the tour's Panel group walks");
   check(panel_opt == total, "include_1d_effects offers every one of them, which is why Panel is needed");
   check(panel + strip >= total, "every effect runs on at least one shape");
@@ -1196,6 +1198,7 @@ void test_clock_wrap() {
       {"Crazy Bees", 32, 32, 0, -1, -1, nullptr},  // 368 ms a step
       {"Ghost Rider", 32, 32, -1, -1, -1, nullptr},
       {"PacMan", 64, 1, -1, -1, -1, nullptr},
+      {"Xmas Twinkle", 64, 1, -1, -1, -1, nullptr},
   };
   const int frames = 260;  // 6 s at 23 ms, the wrap after 3
   const int tail = 87;     // the last 2 s
@@ -1438,6 +1441,58 @@ void test_hourglass_fill() {
   check(strip.find('.') >= 8, "and fills up from the bottom");
 }
 
+// --- Xmas Twinkle -----------------------------------------------------------
+
+/* Every light switches on its own clock, so what can be checked is the share of
+ * lights on: the Duty Cycle slider moves it, Density sets how many lights there
+ * are, and Glow lets a light fade out instead of cutting it. */
+void test_xmas_twinkle() {
+  printf("Xmas Twinkle\n");
+  // Mean share of the strip lit over a minute, and the most distinct levels of
+  // one pixel, which is 2 when lights only switch on and off.
+  struct Seen {
+    double lit{0};
+    size_t most{0};
+    bool dim{false};
+  };
+  const auto watch = [](int intensity, int custom1, int custom3) {
+    Seen seen;
+    Engine engine;
+    if (!engine.init(100, 1) || !engine.set_effect("Xmas Twinkle")) {
+      check(false, "Xmas Twinkle runs");
+      return seen;
+    }
+    engine.set_palette(2);  // "* Color 1", the same colour for every light
+    engine.set_primary_color(0x00FF0000u);
+    engine.set_intensity(static_cast<uint8_t>(intensity));
+    engine.set_custom1(static_cast<uint8_t>(custom1));
+    engine.set_custom3(static_cast<uint8_t>(custom3));
+    const int frames = 2600;
+    for (int i = 0; i < frames; i++) {
+      engine.render(1000 + i * 23);
+      size_t lit = 0;
+      for (size_t x = 0; x < 100; x++) {
+        const uint32_t c = engine.canvas().get(x) & 0x00FFFFFFu;
+        if (c != 0)
+          lit++;
+        if (c != 0 && c < 0x00F00000u)
+          seen.dim = true;
+      }
+      seen.lit += static_cast<double>(lit) / (100.0 * frames);
+      seen.most = std::max(seen.most, lit);
+    }
+    return seen;
+  };
+  const Seen few = watch(255, 10, 0), normal = watch(255, 43, 0), many = watch(255, 220, 0);
+  const Seen sparse = watch(64, 220, 0), glow = watch(255, 43, 16);
+  printf("      mean share lit at duty 10, 43 and 220: %.2f %.2f %.2f; most lit at density 64: %u of 100\n", few.lit,
+         normal.lit, many.lit, static_cast<unsigned>(sparse.most));
+  check(few.lit > 0 && few.lit < normal.lit && normal.lit < many.lit, "Duty Cycle sets how long lights stay on");
+  check(sparse.most > 0 && sparse.most <= 25, "Density 64 puts a light on one pixel in four");
+  check(!normal.dim, "with Glow at 0 a light is on or off");
+  check(glow.dim, "and with Glow up it fades");
+}
+
 int main() {
   test_clock_wrap();
   test_stream_past_16_bits();
@@ -1445,6 +1500,7 @@ int main() {
   test_color_fade_video();
   test_meteor_options();
   test_hourglass_fill();
+  test_xmas_twinkle();
   test_scrolling_text();
   test_control_defaults();
   test_palette_defaults();

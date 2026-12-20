@@ -19,8 +19,8 @@ sensors, and nothing else in the session means much until the panel and the
 frame clock are known good.
 
 There is nothing to fill in first. None of the four firmwares carries a wifi
-network, an API key or an OTA password, so no `secrets.yaml` is needed to build
-or to flash. Run this yourself from a PowerShell prompt with the ESPHome
+network or an encryption key, so no `secrets.yaml` is needed to build or to
+flash. Run this yourself from a PowerShell prompt with the ESPHome
 virtual environment active, with the M-1 on USB:
 
 ```
@@ -115,14 +115,13 @@ about 90 seconds, so take it somewhere else, wait, join the access point and
 put the new network in. Improv over serial works at any time as well and
 overwrites whatever is saved.
 
-**What is deliberately missing.** There is no API encryption key and no OTA
-password in these builds, because either one would mean writing a secrets file
-before the first build. These are throwaway test firmwares on a home LAN.
+**What is deliberately missing.** Neither the API nor OTA is encrypted in these
+builds, because the key they share would mean writing a secrets file before the
+first build. These are throwaway test firmwares on a home LAN.
 `esphome logs` over wifi, OTA reflashing and Home Assistant adoption all work
-without them. If you want them back, uncomment the two blocks in `network.yaml`
-and copy `secrets.yaml.example` to `secrets.yaml` in that folder. Every
-`secrets.yaml` in the tree is gitignored, so it cannot be committed by
-accident.
+without it. To turn it on, uncomment the two blocks in `network.yaml` and copy
+`secrets.yaml.example` to `secrets.yaml` in that folder. Every `secrets.yaml` in
+the tree is gitignored, so it cannot be committed by accident.
 
 **Nothing reboots on its own.** The API's reboot timeout and wifi's are both
 set to `0s` here. A browser only session with no Home Assistant attached leaves

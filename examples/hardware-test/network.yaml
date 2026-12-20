@@ -54,8 +54,9 @@ api:
 
 ota:
   - platform: esphome
-    # Same reasoning as the API key. To require a password for OTA:
-    # password: !secret ota_password
+    # Same reasoning as the API key. To encrypt OTA too, uncomment the API key
+    # above and this line, which uses the same key (ESPHome 2026.9.0 or newer):
+    # encryption:
 
 # Every entity is reachable from the device's own web interface with no Home
 # Assistant involved. Version 3 fetches its JavaScript from the internet the

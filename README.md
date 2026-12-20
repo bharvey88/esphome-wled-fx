@@ -124,10 +124,12 @@ and the `compile` job in [ci.yml](.github/workflows/ci.yml):
 The floor builds matter beyond the floor itself: they are the only builds of
 the code paths for releases before 2026.11.0, which changed how
 `draw_pixels_at()` takes a frame and how a microphone hands over its samples.
-Releases between a floor and the latest one are not built. A change that
-raises a floor moves `MIN_ESPHOME`, `MIN_ESPHOME_LVGL` or `MIN_ESPHOME_AUDIO`
-in `components/wled_fx/__init__.py`, the pins in the workflow, this table and
-CHANGELOG.md together.
+Releases between a floor and the latest one are not built. The examples
+encrypt OTA with the API key, which ESPHome takes from 2026.9.0 on, so the
+floor builds drop the `encryption:` line under `ota:`; do the same to build an
+example on an older release. A change that raises a floor moves `MIN_ESPHOME`,
+`MIN_ESPHOME_LVGL` or `MIN_ESPHOME_AUDIO` in `components/wled_fx/__init__.py`,
+the pins in the workflow, this table and CHANGELOG.md together.
 
 ## Effects
 

@@ -15,7 +15,7 @@ records why.
 
 * WLED's segment model, 32 bit lossless framebuffer, palettes and colour maths
 * All 72 WLED palettes: the dynamic ones, the seven FastLED ones and the 59
-  cpt-city gradients
+  gradients, plus Fireworks from WLED after 16.0.1
 * Up to four custom palettes built from a list of colours, WLED's custom
   palettes without the files
 * Effects keyed by name, with their WLED defaults read out of the original
@@ -1022,9 +1022,9 @@ and on a display front end `wled_fx.start` and `wled_fx.stop`.
 Up to four palettes can be built from colours, in YAML or at runtime. They are
 WLED's custom palettes: the same 16 entry gradient WLED builds from a palette
 file with the same stops, the same IDs (200 for the first, down to 197), and
-listed after the 72 fixed ones as `Team`, `Team 2`, `Team 3` and `Team 4`. A
+listed after the 73 fixed ones as `Team`, `Team 2`, `Team 3` and `Team 4`. A
 custom palette that was never set is not on any list, so a build without them
-offers the same 72 palettes as before.
+offers the 73 fixed palettes only.
 
 ```yaml
 wled_fx:

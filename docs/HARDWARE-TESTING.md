@@ -243,7 +243,7 @@ and leaves the current effect on screen. That is the rule working, not a fault.
 | Profile run | One unattended timed pass over every effect. See [Profile run](#profile-run). |
 | Effect | The component's own effect select. On the three matrix builds it lists the same 64 the **Panel** group walks, so a 1D effect cannot be picked here by accident; on `strip-test.yaml` it lists all 167 a strip can run. It follows the engine, so it tracks the tour as it moves, and it holds its last value while a mapped strip effect is running. |
 | Strip effect (mapped) | Matrix builds only, under Config. The 167 effects a strip can run, drawn here through WLED's 1D to 2D mapping. This is the deliberate way to reach `Gradient` or `Fireworks Starburst` on a panel. |
-| Palette | The component's palette select, all 72. |
+| Palette | The component's palette select, all 73. |
 | Speed, Intensity, Custom 1 to 3 | The component's numbers. |
 | Check 1 to 3 | The component's switches. |
 | Color 1, Color 2, Color 3 | The three WLED colour slots, one colour picker each. |

@@ -68,7 +68,7 @@ void test_palettes() {
   printf("palettes\n");
   const auto expected = read_list("expected_palettes.txt");
   check(fx::palette_count() == expected.size(),
-        "palette_count() is " + std::to_string(fx::palette_count()) + ", WLED 16.0.1 has " +
+        "palette_count() is " + std::to_string(fx::palette_count()) + ", the list has " +
             std::to_string(expected.size()));
   int wrong = 0;
   for (size_t id = 0; id < expected.size() && id < fx::palette_count(); id++) {

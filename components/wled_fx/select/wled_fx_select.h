@@ -65,7 +65,7 @@ class WledFxSelect : public select::Select, public Component, public Parented<Wl
   void publish_current_();
   // True when this select lists the effect at `index`.
   bool in_scope_(size_t index) const;
-  // The 72 palettes, then each custom palette that is set, in slot order.
+  // The 73 palettes, then each custom palette that is set, in slot order.
   void set_palette_options_();
 
   WledFxSelectType type_;

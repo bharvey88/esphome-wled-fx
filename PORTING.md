@@ -1558,3 +1558,10 @@ specified.
     both are offered. Its metadata loses the moon glyphs, two of them on slider
     names, and its `m12` is renumbered as in 30. WLED-MM also asks for a frame
     every 18 ms outside GEQ Scanner; here it runs at the output's frame time.
+
+45. **Fireworks is palette 72, from WLED after 16.0.1 (#5910).** It comes after
+    Traffic Light, as on WLED's `main`, so no palette changes its ID, and the
+    custom ones keep 200 to 197. `EXTRA_PALETTES` in
+    `tools/sim/expected_names.py` lists it. WLED-MM's Paintbrush declares
+    `pal=72`, which is WLED-MM's Audio Responsive Hue; here it declares 6,
+    Party, which is what it drew while 72 was no palette.

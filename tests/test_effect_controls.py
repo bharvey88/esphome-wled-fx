@@ -261,12 +261,17 @@ def test_paintbrush_keeps_its_three_checkmarks_and_two_colours():
     assert controls["color3"].label == "Peaks"
 
 
+def test_paintbrush_does_not_take_fireworks():
+    # WLED-MM declares pal=72, a palette of its own. 72 is Fireworks here, so
+    # the port declares Party, which is what it drew while 72 was no palette.
+    assert palette_names()[72] == "Fireworks"
+    assert by_key(metadata_for("Paintbrush"))["palette"].default == "Party"
+
+
 def test_an_out_of_range_palette_default_does_not_crash():
-    # Paintbrush declares pal=72 and this port has 72 palettes, 0 to 71. The
-    # index is upstream's and is not corrected here, so all this has to do is
-    # produce something a select can hold.
-    assert metadata_defaults(metadata_for("Paintbrush"))["pal"] == 72
-    assert by_key(metadata_for("Paintbrush"))["palette"].default in palette_names()
+    metadata = metadata_for("Paintbrush").replace("pal=6,", "pal=99,")
+    assert metadata_defaults(metadata)["pal"] == 99
+    assert by_key(metadata)["palette"].default in palette_names()
 
 
 # --- every registered effect --------------------------------------------------

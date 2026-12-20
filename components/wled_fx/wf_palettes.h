@@ -20,7 +20,7 @@ namespace wled_fx {
 //   1             randomly generated, morphing
 //   2 to 5        built from the segment colours
 //   6 to 12       FastLED palettes
-//   13 to 71      cpt-city gradient palettes
+//   13 to 72      gradient palettes, most of them from cpt-city
 inline constexpr uint8_t DYNAMIC_PALETTE_COUNT = 6;
 
 extern const TProgmemRGBPalette16 *const FASTLED_PALETTES[];
@@ -45,7 +45,7 @@ const char *palette_name_by_id(uint8_t id);
  * Slot k takes WLED's ID for custom palette k, 200 - k, and is listed as
  * "Team", "Team 2", "Team 3", "Team 4". Until a slot is set it is not a
  * palette: its name does not resolve and it is not on the palette select, so
- * a build that never sets one lists the same 72 palettes as before. One set of
+ * a build that never sets one lists the 73 fixed palettes. One set of
  * four for the whole build, as on WLED, so every output sees the same ones.
  *
  * The 16 entries are built once, when the slot is set, the way WLED builds a

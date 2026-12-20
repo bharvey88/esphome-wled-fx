@@ -30,6 +30,7 @@ const char *const PALETTE_NAMES[] = {
     "Temperature", "Aurora 2",      "Retro Clown", "Candy",       "Toxy Reaf",        "Fairy Reaf",
     "Semi Blue",  "Pink Candy",     "Red Reaf",   "Aqua Flash",   "Yelblu Hot",       "Lite Light",
     "Red Flash",  "Blink Red",      "Red Shift",  "Red Tide",     "Candy2",           "Traffic Light",
+    "Fireworks",
 };
 
 size_t palette_count() { return DYNAMIC_PALETTE_COUNT + FASTLED_PALETTE_COUNT + GRADIENT_PALETTE_COUNT; }

@@ -469,7 +469,7 @@ void test_palette_sweep() {
   // different from its neighbours.
   {
     const size_t count = palette_count();
-    check(count == 72, "the select offers upstream's 72 palettes");
+    check(count == 73, "the select offers upstream's 72 palettes and Fireworks");
     size_t black = 0;
     size_t flat = 0;
     size_t same_as_party = 0;

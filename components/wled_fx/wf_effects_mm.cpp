@@ -1294,8 +1294,10 @@ const EffectInfo ENTRIES[] = {
      mode_GEQLASER},
 #endif
 #if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_PAINTBRUSH
+    // MM's pal=72 is its Audio Responsive Hue, which this engine does not have; 72
+    // is Fireworks here. 6 is Party, what an ID with no palette behind it draws.
     {"Paintbrush@Oscillator Offset,# of lines,Fade Rate,,Min Length,Color Chaos,Anti-aliasing,Phase Chaos;!,,Peaks;!;"
-     "2f;sx=160,ix=255,c1=80,c2=255,c3=0,pal=72,o1=0,o2=1,o3=0",
+     "2f;sx=160,ix=255,c1=80,c2=255,c3=0,pal=6,o1=0,o2=1,o3=0",
      mode_2DPaintbrush},
 #endif
 #if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_SNOW_FALL

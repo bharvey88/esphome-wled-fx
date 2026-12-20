@@ -130,7 +130,7 @@ inline bool set_effect_index(Controller *c, size_t index) {
 
 /* --- palettes ---------------------------------------------------------------- */
 
-// The fixed palettes: 72 in this release, custom ones not counted. IDs run
+// The fixed palettes: 73 in this release, custom ones not counted. IDs run
 // from 0 in WLED's order, which is promised.
 inline size_t palette_count() { return wled_fx::palette_count(); }
 

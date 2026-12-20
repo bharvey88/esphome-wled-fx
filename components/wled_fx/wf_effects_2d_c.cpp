@@ -18,7 +18,7 @@
 
 // Whole-file guard: with an allow-list that selects nothing from this group, the
 // translation unit compiles to nothing at all.
-#define WLED_FX_GROUP_2D_C (WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_DIFFUSION_FIRE)
+#define WLED_FX_GROUP_2D_C (WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_DIFFUSION_FIRE || WLED_FX_FX_LAVA_LAMP)
 
 #if WLED_FX_GROUP_2D_C
 
@@ -104,10 +104,308 @@ void mode_diffusionfire(Segment &seg) {
 }
 #endif
 
+#if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_LAVA_LAMP
+/*
+/  Lava Lamp 2D effect
+*   Uses particles to simulate rising blobs of "lava" or wax
+*   Particles slowly rise, merge to create organic flowing shapes, and then fall to the bottom to start again
+*   Created by Bob Loeffler using claude.ai
+*   The first slider sets the number of active blobs
+*   The second slider sets the size range of the blobs
+*   The third slider sets the damping value for horizontal blob movement
+*   The Attract checkbox sets the attraction of blobs (checked will make the blobs attract other close blobs horizontally)
+*   The Keep Color Ratio checkbox sets whether we preserve the color ratio when displaying pixels that are in 2 or more overlapping blobs
+*   aux0 keeps track of the blob size value
+*   aux1 keeps track of the number of blobs
+*/
+struct LavaParticle {
+  float x, y;            // Position
+  float vx, vy;          // Velocity
+  float size;            // Blob size
+  uint8_t hue;           // Color
+  bool active;           // will not be displayed if false
+  uint16_t delayTop;     // number of frames to wait at top before falling again
+  bool idleTop;          // sitting idle at the top
+  uint16_t delayBottom;  // number of frames to wait at bottom before rising again
+  bool idleBottom;       // sitting idle at the bottom
+};
+
+void mode_2D_lavalamp(Segment &seg) {
+  if (!seg.is_2d())
+    FX_FALLBACK_STATIC;  // not a 2D set-up
+
+  const uint16_t cols = seg.width();
+  const uint16_t rows = seg.height();
+  constexpr float MAX_BLOB_RADIUS = 20.0f;    // cap to prevent frame rate drops on large matrices
+  constexpr int MAX_LAVA_PARTICLES = 34;      // increasing this value could cause slowness for large matrices
+  constexpr int MAX_TOP_FPS_DELAY = 900;      // max delay when particles are at the top
+  constexpr int MAX_BOTTOM_FPS_DELAY = 1200;  // max delay when particles are at the bottom
+
+  // Allocate per-segment storage
+  if (!seg.allocate_data(sizeof(LavaParticle) * MAX_LAVA_PARTICLES))
+    FX_FALLBACK_STATIC;
+  LavaParticle *lavaParticles = reinterpret_cast<LavaParticle *>(seg.data);
+
+  // Initialize particles on first call
+  if (seg.call == 0) {
+    for (int i = 0; i < MAX_LAVA_PARTICLES; i++) {
+      lavaParticles[i].active = false;
+    }
+  }
+
+  // Track particle size and particle count slider changes, re-initialize if either changes
+  uint8_t currentNumParticles = (seg.intensity >> 3) + 3;
+  uint8_t currentSize = seg.custom1;
+  if (currentNumParticles > MAX_LAVA_PARTICLES)
+    currentNumParticles = MAX_LAVA_PARTICLES;
+  bool needsReinit = (currentSize != seg.aux0) || (currentNumParticles != seg.aux1);
+
+  if (needsReinit) {
+    for (int i = 0; i < MAX_LAVA_PARTICLES; i++) {
+      lavaParticles[i].active = false;
+    }
+    seg.aux0 = currentSize;
+    seg.aux1 = currentNumParticles;
+  }
+
+  uint8_t size = currentSize;
+  uint8_t numParticles = currentNumParticles;
+
+  // blob size based on matrix width
+  const float minSize = cols * 0.15f;  // Minimum 15% of width
+  const float maxSize = cols * 0.4f;   // Maximum 40% of width
+  float sizeRange = (maxSize - minSize) * (size / 255.0f);
+  int rangeInt = std::max(1, static_cast<int>(sizeRange));
+
+  // calculate the spawning area for the particles
+  const float spawnXStart = cols * 0.20f;
+  const float spawnXWidth = cols * 0.60f;
+  int spawnX = std::max(1, static_cast<int>(spawnXWidth));
+
+  bool preserveColorRatio = seg.check3;
+
+  // Spawn new particles at the bottom near the center
+  for (int i = 0; i < MAX_LAVA_PARTICLES; i++) {
+    if (!lavaParticles[i].active && hw_random8() < 32) {  // spawn when slot available
+      // Spawn in the middle 60% of the matrix width
+      lavaParticles[i].x = spawnXStart + static_cast<float>(hw_random16(spawnX));
+      lavaParticles[i].y = rows - 1;
+      lavaParticles[i].vx = (hw_random16(7) - 3) / 250.0f;
+      lavaParticles[i].vy = -(hw_random16(20) + 10) / 100.0f * 0.3f;
+
+      lavaParticles[i].size = minSize + static_cast<float>(hw_random16(rangeInt));
+      if (lavaParticles[i].size > MAX_BLOB_RADIUS)
+        lavaParticles[i].size = MAX_BLOB_RADIUS;
+
+      lavaParticles[i].hue = hw_random8();
+      lavaParticles[i].active = true;
+
+      // Set random delays when particles are at top and bottom
+      lavaParticles[i].delayTop = hw_random16(MAX_TOP_FPS_DELAY);
+      lavaParticles[i].delayBottom = hw_random16(MAX_BOTTOM_FPS_DELAY);
+      lavaParticles[i].idleBottom = true;
+      break;
+    }
+  }
+
+  // Fade background slightly for trailing effect
+  seg.fade_to_black_by(40);
+
+  // Update and draw particles
+  int activeCount = 0;
+  uint32_t currentMillis = seg.now;
+  for (int i = 0; i < MAX_LAVA_PARTICLES; i++) {
+    if (!lavaParticles[i].active)
+      continue;
+    activeCount++;
+
+    // Keep particle count on target by deactivating excess particles
+    if (activeCount > numParticles) {
+      lavaParticles[i].active = false;
+      activeCount--;
+      continue;
+    }
+
+    LavaParticle *p = &lavaParticles[i];
+
+    // Physics update
+    p->x += p->vx;
+    p->y += p->vy;
+
+    // Optional particle/blob attraction
+    if (seg.check2) {
+      for (int j = 0; j < MAX_LAVA_PARTICLES; j++) {
+        if (i == j || !lavaParticles[j].active)
+          continue;
+
+        LavaParticle *other = &lavaParticles[j];
+
+        // Skip attraction if moving in same vertical direction (both up or both down)
+        if ((p->vy < 0 && other->vy < 0) || (p->vy > 0 && other->vy > 0))
+          continue;
+
+        float dx = other->x - p->x;
+        float dy = other->y - p->y;
+
+        // Apply weak horizontal attraction only
+        float attractRange = p->size + other->size;
+        float distSq = dx * dx + dy * dy;
+        float attractRangeSq = attractRange * attractRange;
+        if (distSq > 0 && distSq < attractRangeSq) {
+          float dist = sqrtf(distSq);  // Only compute sqrt when needed
+          float force = (1.0f - (dist / attractRange)) * 0.0001f;
+          p->vx += (dx / dist) * force;
+        }
+      }
+    }
+
+    // Horizontal oscillation (makes it more organic)
+    float damping = wf_map(seg.custom2, 0, 255, 97, 87) / 100.0f;
+    p->vx += sinf((currentMillis / 1000.0f + i) * 0.5f) * 0.002f;  // Reduced oscillation
+    p->vx *= damping;  // damping for more or less horizontal drift
+
+    // Bounce off sides (don't affect vertical velocity)
+    if (p->x < 0) {
+      p->x = 0;
+      p->vx = fabsf(p->vx);  // reverse horizontal
+    }
+    if (p->x >= cols) {
+      p->x = cols - 1;
+      p->vx = -fabsf(p->vx);  // reverse horizontal
+    }
+
+    // Adjust rise/fall velocity depending on approx distance from heat source (at bottom)
+    // In top 1/4th of rows...
+    if (p->y < rows * .25f) {
+      if (p->vy >= 0) {  // if going down, delay the particles so they won't go down immediately
+        if (p->delayTop > 0 && p->idleTop) {
+          p->vy = 0.0f;
+          p->delayTop--;
+          p->idleTop = true;
+        } else {
+          p->vy = 0.01f;
+          p->delayTop = hw_random16(MAX_TOP_FPS_DELAY);
+          p->idleTop = false;
+        }
+      } else if (p->vy <= 0) {  // if going up, slow down the rise rate
+        p->vy = -0.03f;
+      }
+    }
+
+    // In next 1/4th of rows...
+    if (p->y <= rows * .50f && p->y >= rows * .25f) {
+      if (p->vy > 0) {  // if going down, speed up the fall rate
+        p->vy = 0.03f;
+      } else if (p->vy <= 0) {  // if going up, speed up the rise rate a little more
+        p->vy = -0.05f;
+      }
+    }
+
+    // In next 1/4th of rows...
+    if (p->y <= rows * .75f && p->y >= rows * .50f) {
+      if (p->vy > 0) {  // if going down, speed up the fall rate a little more
+        p->vy = 0.04f;
+      } else if (p->vy <= 0) {  // if going up, speed up the rise rate
+        p->vy = -0.03f;
+      }
+    }
+
+    // In bottom 1/4th of rows...
+    if (p->y > rows * .75f) {
+      if (p->vy >= 0) {  // if going down, slow down the fall rate
+        p->vy = 0.02f;
+      } else if (p->vy <= 0) {  // if going up, delay the particles so they won't go up immediately
+        if (p->delayBottom > 0 && p->idleBottom) {
+          p->vy = 0.0f;
+          p->delayBottom--;
+          p->idleBottom = true;
+        } else {
+          p->vy = -0.01f;
+          p->delayBottom = hw_random16(MAX_BOTTOM_FPS_DELAY);
+          p->idleBottom = false;
+        }
+      }
+    }
+
+    // Boundary handling with reversal of direction
+    // When reaching TOP (y=0 area), reverse to fall back down, but need to delay first
+    if (p->y <= 0.5f * p->size) {
+      p->y = 0.5f * p->size;
+      if (p->vy < 0) {
+        p->vy = 0.005f;  // set to a tiny positive value to start falling very slowly
+        p->idleTop = true;
+      }
+    }
+
+    // When reaching BOTTOM (y=rows-1 area), reverse to rise back up, but need to delay first
+    if (p->y >= rows - 0.5f * p->size) {
+      p->y = rows - 0.5f * p->size;
+      if (p->vy > 0) {
+        p->vy = -0.005f;  // set to a tiny negative value to start rising very slowly
+        p->idleBottom = true;
+      }
+    }
+
+    // Get color
+    uint32_t color;
+    // Upstream scales the index by the segment length: see PORTING.md, 43.
+    color = seg.color_from_palette(p->hue, false, seg.palette_solid_wrap(), 0);
+
+    // Extract RGB and apply life/opacity
+    uint8_t w = (W(color) * 255) >> 8;
+    uint8_t r = (R(color) * 255) >> 8;
+    uint8_t g = (G(color) * 255) >> 8;
+    uint8_t b = (B(color) * 255) >> 8;
+
+    // Draw blob with sub-pixel accuracy using bilinear distribution
+    float sizeSq = p->size * p->size;
+
+    // Get fractional offsets of particle center
+    float fracX = p->x - floorf(p->x);
+    float fracY = p->y - floorf(p->y);
+    int centerX = static_cast<int>(floorf(p->x));
+    int centerY = static_cast<int>(floorf(p->y));
+
+    for (int dy = -static_cast<int>(p->size) - 1; dy <= static_cast<int>(p->size) + 1; dy++) {
+      for (int dx = -static_cast<int>(p->size) - 1; dx <= static_cast<int>(p->size) + 1; dx++) {
+        int px = centerX + dx;
+        int py = centerY + dy;
+
+        if (px < 0 || px >= cols || py < 0 || py >= rows)
+          continue;
+
+        // Sub-pixel distance: measure from true float center to pixel center
+        float subDx = dx - fracX;  // distance from true center to this pixel's center
+        float subDy = dy - fracY;
+        float distSq = subDx * subDx + subDy * subDy;
+
+        if (distSq < sizeSq) {
+          float intensity = 1.0f - (distSq / sizeSq);
+          intensity = intensity * intensity;  // smooth falloff
+
+          uint8_t bw = static_cast<uint8_t>(w * intensity);
+          uint8_t br = static_cast<uint8_t>(r * intensity);
+          uint8_t bg = static_cast<uint8_t>(g * intensity);
+          uint8_t bb = static_cast<uint8_t>(b * intensity);
+
+          uint32_t existing = seg.get_pixel_color_xy(px, py);
+          uint32_t newColor = RGBW32(br, bg, bb, bw);
+          seg.set_pixel_color_xy(px, py, color_add(existing, newColor, preserveColorRatio));
+        }
+      }
+    }
+  }
+}
+#endif
+
 const EffectInfo ENTRIES[] = {
 #if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_DIFFUSION_FIRE
     // Upstream's groups are one too far along, ";;Color;;2;": see PORTING.md, 43.
     {"Diffusion Fire@!,Spark rate,Diffusion Speed,Turbulence,,Use palette;Color;!;2;pal=35", mode_diffusionfire},
+#endif
+#if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_LAVA_LAMP
+    {"Lava Lamp@,# of blobs,Blob size,H. Damping,,,Attract,Keep Color Ratio;;!;2;ix=64,c2=192,o2=1,o3=1,pal=47",
+     mode_2D_lavalamp},
 #endif
 };
 constexpr size_t ENTRY_COUNT = sizeof(ENTRIES) / sizeof(ENTRIES[0]);

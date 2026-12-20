@@ -10,7 +10,7 @@
 // within a step after an hour, whether Gravimeter brightens with the
 // volume all the way up, what Meteor's and PS Hourglass's new options do, and
 // whether the effects from outside WLED 16.0.1's FX.cpp (Xmas Twinkle, Morse
-// Code and Diffusion Fire) do what their controls say.
+// Code and the ones from its user_fx usermod) do what their controls say.
 //
 // Exit status is the number of failures.
 
@@ -18,6 +18,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -394,14 +395,14 @@ void test_palette_defaults() {
     }
     printf("  %zu effects declare a palette, %zu leave it alone\n", declared, silent);
     /* Stock WLED 16.0.1 declares `pal=` on 59 of its 216 metadata strings, and
-     * this build on 64 of 226, the extras being four WLED-MM effects and one
+     * this build on 65 of 227, the extras being four WLED-MM effects and two
      * from WLED's user_fx usermod. Round 2
      * reported "104 of 223 declare pal=" and "112 of 216 reset the palette".
      * Those came from a device readback taken during a capture run, where the
      * palette an effect inherits is whatever the effect before it left, so
      * they count carried-over values and not declarations. The behaviour is
      * real and was reproduced on the device directly; the counts are not. */
-    check(declared == 64 && silent == 162, "the counts are upstream's 59 plus four MM and one user_fx effect");
+    check(declared == 65 && silent == 162, "the counts are upstream's 59 plus four MM and two user_fx effects");
   }
 
   // si and m12 are the other two keys upstream only applies when present.
@@ -1057,8 +1058,8 @@ void test_output_availability() {
   }
   printf("      %zu registered, panel %zu, strip %zu, panel with the opt-in %zu\n", total, panel, strip,
          panel_opt);
-  check(total == 226, "226 effects are registered");
-  check(panel == 65, "a 2D output offers 65 effects, which is what the tour's Panel group walks");
+  check(total == 227, "227 effects are registered");
+  check(panel == 66, "a 2D output offers 66 effects, which is what the tour's Panel group walks");
   check(panel_opt == total, "include_1d_effects offers every one of them, which is why Panel is needed");
   check(panel + strip >= total, "every effect runs on at least one shape");
 
@@ -1595,6 +1596,49 @@ void test_diffusion_fire() {
   check(watch(16, 128, 128, 255).brightest == 0, "Turbulence 255 lets no spark through");
 }
 
+// --- Lava Lamp --------------------------------------------------------------
+
+/* Blobs take up to half a minute to leave the bottom, so a still image of the
+ * contact sheet run only shows the start. */
+void test_lava_lamp() {
+  printf("Lava Lamp\n");
+  struct Seen {
+    int height{0};
+    size_t first{0};
+    std::set<int> hues;
+  };
+  const auto watch = [](int custom1, int frames) {
+    Seen seen;
+    Engine engine;
+    if (!engine.init(64, 64) || !engine.set_effect("Lava Lamp")) {
+      check(false, "Lava Lamp runs");
+      return seen;
+    }
+    engine.set_palette(11);  // Rainbow
+    engine.set_custom1(static_cast<uint8_t>(custom1));
+    for (int i = 0; i < frames; i++) {
+      engine.render(1000 + i * 23);
+      seen.height = std::max(seen.height, lit_height(engine.canvas(), 64, 64));
+      for (int p = 0; p < 64 * 64; p++) {
+        const uint32_t c = engine.canvas().get(p);
+        if (i == 200 && (c & 0x00FFFFFFu) != 0)
+          seen.first++;
+        const int top = std::max({R(c), G(c), B(c)});
+        if (top > 128)  // which channels are up, so one bit each for red, green and blue
+          seen.hues.insert((R(c) * 2 > top) | (G(c) * 2 > top) << 1 | (B(c) * 2 > top) << 2);
+      }
+    }
+    return seen;
+  };
+  const Seen normal = watch(128, 6000);
+  const size_t small = watch(0, 201).first, big = watch(255, 201).first;
+  printf("      highest row %d of 64, %u kinds of colour; pixels lit at blob size 0 and 255: %u %u\n", normal.height,
+         static_cast<unsigned>(normal.hues.size()), static_cast<unsigned>(small), static_cast<unsigned>(big));
+  check(normal.height == 64, "a blob rises from the bottom to the top");
+  check(normal.hues.size() >= 3, "the blobs take their colours from the whole palette at 64x64");
+  check(small > 0 && small < big, "Blob size makes them larger");
+}
+
 int main() {
   test_clock_wrap();
   test_stream_past_16_bits();
@@ -1605,6 +1649,7 @@ int main() {
   test_xmas_twinkle();
   test_morse_code();
   test_diffusion_fire();
+  test_lava_lamp();
   test_scrolling_text();
   test_control_defaults();
   test_palette_defaults();

@@ -161,6 +161,7 @@ Soap	5f0dd963f80c8795
 Octopus	4d7428daf7a1ef2f
 Waving Cell	3d88b223405891cf
 Diffusion Fire	6373d9171ef7be83
+Lava Lamp	7ec3f0423891938e
 Gravfreq	6951664a8cf42055
 Freqwave	56a88b95f65406e2
 Freqmatrix	985f81a75f715c6e

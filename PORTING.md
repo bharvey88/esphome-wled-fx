@@ -1526,11 +1526,12 @@ specified.
       segment's name, and does not cut it at 64 characters; the pattern still
       stops at 1023 pixels. Characters go through `unsigned char` before
       `<cctype>`, which a UTF-8 byte in a signed `char` would break.
-    - Diffusion Fire (#4667) comes from `user_fx`.
-    - Diffusion Fire looks its palette up at the index itself. Upstream scales
-      the index by the number of pixels, which changes nothing to speak of at
-      16x16 but leaves only the first 16 of the 256 steps in use at 64x64,
-      where the fire is nearly black.
+    - Diffusion Fire (#4667) and Lava Lamp (#5253) come from `user_fx`.
+    - Diffusion Fire and Lava Lamp look their palette up at the index itself.
+      Upstream scales the index by the number of pixels, which changes nothing
+      to speak of at 16x16 but leaves only the first 16 of the 256 steps in
+      use at 64x64, where the fire is nearly black and every blob has the same
+      colour.
     - Diffusion Fire's metadata had its groups one place too far along
       (`;;Color;;2;`), so neither its colour nor its 2D flag was read. Its
       scratch row is in the effect's data instead of on the stack.

@@ -79,6 +79,7 @@ Juggle
 Juggles
 Julia
 Lake
+Lava Lamp
 Lighthouse
 Lightning
 Lissajous

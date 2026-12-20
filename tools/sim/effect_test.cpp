@@ -10,7 +10,7 @@
 // within a step after an hour, whether Gravimeter brightens with the
 // volume all the way up, what Meteor's and PS Hourglass's new options do, and
 // whether the effects from outside WLED 16.0.1's FX.cpp (Xmas Twinkle, Morse
-// Code and the ones from its user_fx usermod) do what their controls say.
+// Code and the ones from its usermods) do what their controls say.
 //
 // Exit status is the number of failures.
 
@@ -395,14 +395,14 @@ void test_palette_defaults() {
     }
     printf("  %zu effects declare a palette, %zu leave it alone\n", declared, silent);
     /* Stock WLED 16.0.1 declares `pal=` on 59 of its 216 metadata strings, and
-     * this build on 67 of 232, the extras being four WLED-MM effects and four
-     * from WLED's user_fx usermod. Round 2
+     * this build on 67 of 233, the extras being four WLED-MM effects and four
+     * from WLED's usermods. Round 2
      * reported "104 of 223 declare pal=" and "112 of 216 reset the palette".
      * Those came from a device readback taken during a capture run, where the
      * palette an effect inherits is whatever the effect before it left, so
      * they count carried-over values and not declarations. The behaviour is
      * real and was reproduced on the device directly; the counts are not. */
-    check(declared == 67 && silent == 165, "the counts are upstream's 59 plus four MM and four user_fx effects");
+    check(declared == 67 && silent == 166, "the counts are upstream's 59 plus four MM and four usermod effects");
   }
 
   // si and m12 are the other two keys upstream only applies when present.
@@ -1058,8 +1058,8 @@ void test_output_availability() {
   }
   printf("      %zu registered, panel %zu, strip %zu, panel with the opt-in %zu\n", total, panel, strip,
          panel_opt);
-  check(total == 232, "232 effects are registered");
-  check(panel == 68, "a 2D output offers 68 effects, which is what the tour's Panel group walks");
+  check(total == 233, "233 effects are registered");
+  check(panel == 69, "a 2D output offers 69 effects, which is what the tour's Panel group walks");
   check(panel_opt == total, "include_1d_effects offers every one of them, which is why Panel is needed");
   check(panel + strip >= total, "every effect runs on at least one shape");
 
@@ -1873,6 +1873,53 @@ void test_spinning_wheel() {
   check(small == 1 && large == 10, "Spinner size goes from 1 to 10 pixels");
 }
 
+// --- Jack-o-Lantern ---------------------------------------------------------
+
+void test_jack_o_lantern() {
+  printf("Jack-o-Lantern\n");
+  // Candle light seen through the face on the fullest frame of the last of
+  // three seconds, in pixels. Skin, candle and stem are red, green and blue.
+  const auto face = [](float volume, bool real_audio, bool animate, size_t &stem) {
+    SteadyAudio audio;
+    audio.d.volume_smth = volume;
+    if (real_audio)
+      set_audio_source(&audio);
+    Engine engine;
+    size_t most = 0;
+    if (engine.init(64, 64) && engine.set_effect("Jack-o-Lantern")) {
+      engine.set_check2(animate);
+      engine.set_check3(true);
+      engine.set_primary_color(0x00FF0000u);
+      engine.set_secondary_color(0x0000FF00u);
+      engine.set_tertiary_color(0x000000FFu);
+      for (int i = 0; i < 130; i++) {
+        engine.render(1000 + i * 23);
+        size_t lit = 0;
+        stem = 0;
+        for (size_t p = 0; p < 64 * 64; p++) {
+          const uint32_t c = engine.canvas().get(p);
+          lit += G(c) > R(c);
+          stem += B(c) == 255;
+        }
+        if (i >= 87)
+          most = std::max(most, lit);
+      }
+    }
+    set_audio_source(nullptr);
+    return most;
+  };
+  size_t stem = 0;
+  const size_t shut = face(0, true, false, stem), loud = face(200, true, false, stem);
+  const size_t alone = face(0, true, true, stem), simulated = face(0, false, false, stem);
+  printf("      face pixels lit: silence %u, loud %u, animated in silence %u, no microphone %u\n",
+         static_cast<unsigned>(shut), static_cast<unsigned>(loud), static_cast<unsigned>(alone),
+         static_cast<unsigned>(simulated));
+  check(shut > 0 && loud > shut + 50, "sound opens the mouth");
+  check(alone > shut, "Animate in silence moves it without sound");
+  check(simulated > shut, "and it always moves with no microphone");
+  check(stem > 0, "Custom colors takes the three segment colours");
+}
+
 int main() {
   test_clock_wrap();
   test_stream_past_16_bits();
@@ -1889,6 +1936,7 @@ int main() {
   test_ants();
   test_dissolve_plus();
   test_spinning_wheel();
+  test_jack_o_lantern();
   test_scrolling_text();
   test_control_defaults();
   test_palette_defaults();

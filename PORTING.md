@@ -1515,7 +1515,7 @@ specified.
     `sqrt` on the rocket's launch speed; its frames are unchanged.
 
 43. **Some effects are not in WLED 16.0.1's `FX.cpp`.** WLED added them later,
-    or keeps them in its `user_fx` usermod, which a stock build leaves out.
+    or keeps them in a usermod, which a stock build leaves out.
     Their bodies follow WLED's `main` at commit `40ffb77`, and `EXTRA_EFFECTS`
     in `tools/sim/expected_names.py` lists each with the pull request it came
     from. When the port moves to a release that has them in `FX.cpp`, diff them
@@ -1527,8 +1527,8 @@ specified.
       stops at 1023 pixels. Characters go through `unsigned char` before
       `<cctype>`, which a UTF-8 byte in a signed `char` would break.
     - Diffusion Fire (#4667), Lava Lamp (#5253), Magma (#5360), Perlinscape
-      (#5587), Ants (#5251), Dissolve Plus (#5440) and Spinning Wheel (#5293)
-      come from `user_fx`.
+      (#5587), Ants (#5251), Dissolve Plus (#5440), Spinning Wheel (#5293) and
+      Jack-o-Lantern (#5917) come from the `user_fx` usermod.
     - Diffusion Fire and Lava Lamp look their palette up at the index itself.
       Upstream scales the index by the number of pixels, which changes nothing
       to speak of at 16x16 but leaves only the first 16 of the 256 steps in
@@ -1544,3 +1544,5 @@ specified.
       blend rounds down, so over a secondary colour that is not black upstream
       stops a level or two short of it, and with Complete on, the default, it
       then waits for good.
+    - Jack-o-Lantern asks `seg.has_real_audio()` (20) where upstream looks the
+      audioreactive usermod up, so the simulated sound never moves its mouth.

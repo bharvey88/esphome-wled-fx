@@ -164,6 +164,7 @@ Soap	5f0dd963f80c8795
 Octopus	4d7428daf7a1ef2f
 Waving Cell	3d88b223405891cf
 Diffusion Fire	6373d9171ef7be83
+Jack-o-Lantern	471ee6abf4a1ab30
 Lava Lamp	7ec3f0423891938e
 Magma	b2934d81680487dc
 Perlinscape	7ea46dfc6aaba18d

@@ -72,6 +72,7 @@ from esphome.const import (
     CONF_MODE,
     CONF_NAME,
     CONF_OUTPUT_ID,
+    CONF_PIXEL_MAPPER,
     CONF_PLATFORM,
     CONF_RED,
     CONF_STATE,
@@ -1278,6 +1279,9 @@ _MEMORY_KEY = "wled_fx_canvas_memory"
 # Entry id -> "rgb888" or "rgb565", decided in _final_validate() where the
 # display's platform and the rest of the configuration are in view.
 _OUTPUT_FORMAT_KEY = "wled_fx_output_format"
+# Entry id -> the addressable_light display's pixel_mapper (None for none), for
+# a display front end that writes its frame straight into that display's light.
+_LIGHT_DISPLAY_KEY = "wled_fx_light_display"
 # Which entity platforms a light effect's `controls:` needs. The light effect
 # is validated before AUTO_LOAD runs, and AUTO_LOAD is only handed the
 # `wled_fx:` config, so the light side leaves the answer here.
@@ -1560,6 +1564,17 @@ def _final_validate(config):
             output_format
         )
         _dither_for(index, entry, output_format)
+        if (
+            display_config.get(CONF_PLATFORM) == "addressable_light"
+            and output_format == "rgb888"
+        ):
+            # Going through the display costs a copy into its buffer and a
+            # second one from there into the light every frame, so the frame
+            # is written into the light directly, through the same rotation
+            # and pixel_mapper. See WledFxDisplay::set_light_display().
+            CORE.data.setdefault(_LIGHT_DISPLAY_KEY, {})[str(entry[CONF_ID])] = (
+                display_config.get(CONF_PIXEL_MAPPER)
+            )
     return config
 
 
@@ -1922,6 +1937,18 @@ async def to_code(config):
         else:
             target = await cg.get_variable(entry[CONF_DISPLAY_ID])
             cg.add(var.set_display(target))
+            light_display = CORE.data.get(_LIGHT_DISPLAY_KEY, {})
+            if str(entry[CONF_ID]) in light_display:
+                cg.add_define("WLED_FX_ADDRESSABLE_LIGHT")
+                mapper = light_display[str(entry[CONF_ID])]
+                mapper_code = (
+                    await cg.process_lambda(
+                        mapper, [(int, "x"), (int, "y")], return_type=cg.int_
+                    )
+                    if mapper is not None
+                    else cg.RawExpression("nullptr")
+                )
+                cg.add(var.set_light_display(target, mapper_code))
         if not entry.get(CONF_AUTOSTART, True):
             cg.add(var.set_autostart(False))
         if (scale := entry.get(CONF_RENDER_SCALE, 1)) != 1:

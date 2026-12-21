@@ -877,6 +877,25 @@ Not done: skipping the push when the frame is unchanged needs a 16 KB comparison
 to find out, which costs about what it saves, and almost no effect produces two
 identical frames anyway.
 
+**On an addressable_light display the push skips the display.** ESPHome's
+`addressable_light` display keeps a frame buffer of its own: `draw_pixels_at()`
+writes into it a pixel at a time through `draw_pixel_at()`, rotation and
+`pixel_mapper`, and `display()` then copies the whole buffer into the light, a
+read, a write and a compare through `ESPColorView` for every LED. On a 35x25
+matrix on an ESP32 that copy alone was 1.67 ms of the 2.6 ms the push took. So
+when the display is an `addressable_light` and the frame is RGB888, the
+display front end writes the frame into that display's light itself, the way
+the light effect does: one `set_rgbw()` an LED through a table of LED indices
+built in `setup()` from the display's rotation and `pixel_mapper` (two bytes an
+LED), then `schedule_show()`. Every pixel lands on the LED it reached through
+the display, one the display would have dropped is dropped, and switching the
+display off with `set_enabled(false)` still hands the strip back to its light.
+Codegen hands the front end its own copy of the `pixel_mapper` lambda, because
+the display keeps its copy private. Measured on that 35x25 matrix (ESPHome
+2026.11.3, a profile run of all 223 effects on each build): the push went from
+a median of 2,598 us a frame to 1,342 us, render time unchanged, for 1,228 bytes
+of flash and the 1,750 byte table. Every other display keeps the path above.
+
 ### The one hot spot left alone on purpose
 
 `sin16_t` is Bhaskara I's sine approximation as a 64 bit multiply and a 64 by

@@ -12,6 +12,9 @@
 #ifdef USE_DISPLAY
 #include "esphome/components/display/display.h"
 #endif
+#ifdef WLED_FX_ADDRESSABLE_LIGHT
+#include "esphome/components/addressable_light/addressable_light_display.h"
+#endif
 
 namespace esphome {
 namespace wled_fx {
@@ -324,6 +327,18 @@ enum class OutputFormat : uint8_t { RGB888, RGB565 };
 class WledFxDisplay : public Component, public WledFxController {
  public:
   void set_display(display::Display *display) { this->display_ = display; }
+#ifdef WLED_FX_ADDRESSABLE_LIGHT
+  /* The display is ESPHome's addressable_light, a matrix wired as one strip.
+   * The frame then goes straight into the strip's light instead of through
+   * draw_pixels_at() into the display's own buffer and from there, in
+   * display(), into the light: the same pixels, written once instead of three
+   * times. `mapper` is the display's `pixel_mapper`, or empty for none; the
+   * display keeps its copy private, so codegen hands this one its own. */
+  void set_light_display(addressable_light::AddressableLightDisplay *display, std::function<int(int, int)> &&mapper) {
+    this->light_display_ = display;
+    this->light_mapper_ = std::move(mapper);
+  }
+#endif
   void set_dimensions(int width, int height) {
     this->width_ = width;
     this->height_ = height;
@@ -544,6 +559,20 @@ class WledFxDisplay : public Component, public WledFxController {
   }
 
   display::Display *display_{nullptr};
+#ifdef WLED_FX_ADDRESSABLE_LIGHT
+  /* Builds light_map_ from the display's rotation and pixel_mapper. False
+   * leaves the ordinary display path in place. */
+  bool build_light_map_();
+  // The frame into the light through light_map_, then schedule_show().
+  void push_to_light_();
+  addressable_light::AddressableLightDisplay *light_display_{nullptr};
+  std::function<int(int, int)> light_mapper_;
+  /* The LED each frame pixel lands on, row by row as the frame is laid out,
+   * or NO_LED for a pixel the display would have dropped. Two bytes an LED,
+   * built once in setup(). */
+  static constexpr uint16_t NO_LED = 0xFFFF;
+  uint16_t *light_map_{nullptr};
+#endif
   // The finished frame in output_format_, packed with no stride.
   uint8_t *frame_{nullptr};
   int width_{0};

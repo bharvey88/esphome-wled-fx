@@ -28,7 +28,7 @@ Blink Rainbow	d4ec725e37d90383
 Twinkle	e3d78badc2a85483
 Twinkleup	abe9527c52ce5a12
 Fairytwinkle	50e0acc2a256580e
-Colortwinkles	3b297bdd00611248
+Colortwinkles	e20702130a1053f5
 Twinklefox	8c03c591026f03af
 Twinklecat	478276199b08bf67
 Gradient	4da3c2b1534a37be
@@ -132,7 +132,7 @@ Scrolling Text	444351fe063b0383
 Black Hole	0243fb8b1754e264
 Colored Bursts	c8765c25d06ea126
 DNA	70bc3a46efe17c0f
-DNA Spiral	91c4527c553e8214
+DNA Spiral	0e4fe08e36f0c767
 Drift	36aa6907b9ef773f
 Firenoise	6fed82a567470c83
 Frizzles	adf8393f36603443
@@ -197,11 +197,11 @@ Puddles	795c5b9ecdfe8c28
 Pixels	ad4b8af1435d8b40
 Meteor Smooth	a504cebbb537c2a7
 Party jerk	f471e9ff19a5f983
-Popcorn audio	79f7c1937afd42d5
+Popcorn audio	ad9454951f39b2c6
 Multi Comet audio	c165240193ee211f
 Fw Starburst audio	d14b2f9b948f5b71
 Fireworks audio	91ce34e06b0eb649
-GEQ 3D	4e4124b4c8f2bd6b
+GEQ 3D	ebcfaea367a09483
 Paintbrush	1ab1f32d671ab91a
 Snow Fall	78a5fbe4f84ef683
 PS DripDrop	d13a8c8adef316dc

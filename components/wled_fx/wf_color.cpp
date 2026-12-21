@@ -366,34 +366,39 @@ uint32_t color_add(uint32_t c1, uint32_t c2, bool preserve_cr) {
 }
 
 uint32_t color_fade(uint32_t c1, uint8_t amount, bool video) {
-  if (c1 == BLACK || amount == 0)
-    return 0;
+  if (c1 == BLACK)
+    return 0;  // fast path early exit
   if (amount == 255)
-    return c1;
+    return c1;  // no change
+  else if (amount == 0)
+    return BLACK;  // full fade (rarely used)
   const uint32_t two_channel_mask = 0x00FF00FF;
-  uint32_t rb = c1 & two_channel_mask;
-  uint32_t wg = (c1 >> 8) & two_channel_mask;
-  uint32_t rb_scaled;
-  uint32_t wg_scaled;
+  uint32_t rb = c1 & two_channel_mask;         // extract R and B channels
+  uint32_t wg = (c1 >> 8) & two_channel_mask;  // extract W and G channels (shifted for multiplication)
 
+  // video scaling: colors do not dim to zero if they started non-zero unless they distort the hue
   if (video) {
-    rb_scaled = ((rb * amount + 0x007F007F) >> 8) & two_channel_mask;
-    wg_scaled = (wg * amount + 0x007F007F) & ~two_channel_mask;
+    // extract r, g, b channels from original color (wg is shifted)
     uint8_t r = static_cast<uint8_t>(rb >> 16);
     uint8_t g = static_cast<uint8_t>(wg);
     uint8_t b = static_cast<uint8_t>(rb);
-    uint8_t w = static_cast<uint8_t>(wg >> 16);
-    uint8_t maxc = (r > g) ? ((r > b) ? r : b) : ((g > b) ? g : b);
-    maxc = (maxc >> 2) + 1;
-    rb_scaled |= r > maxc ? 0x00010000 : 0;
-    wg_scaled |= g > maxc ? 0x00000100 : 0;
-    rb_scaled |= b > maxc ? 0x00000001 : 0;
-    wg_scaled |= w ? 0x01000000 : 0;
-  } else {
-    rb_scaled = ((rb * (amount + 1)) >> 8) & two_channel_mask;
-    wg_scaled = (wg * (amount + 1)) & ~two_channel_mask;
+    uint8_t maxc = (r > g) ? r : g;  // determine dominant channel for hue preservation
+    maxc = (maxc > b) ? maxc : b;
+    uint32_t thr = static_cast<uint32_t>((maxc >> 1) + 1);  // 50%, +1 to avoid wash-out of dark colors
+    thr |= (thr << 16);                                       // threshold for both color lanes
+    // check threshold: set the MSB of each channel and if the subtraction is "negative" (channel < threshold) the
+    // MSB gets cleared
+    // after shifting, the LSB of each 16bit lane is set if the channel is dominant
+    uint32_t domRB = (((rb | 0x80008000) - thr) & 0x80008000) >> 15;
+    // wg use the upper bytes so dont shift all the way down
+    uint32_t domWG = (((wg | 0x80008000) - thr) & 0x80008000) >> 7;
+    // scale and add dominant channel bit for color-biasing and rounding
+    uint32_t rb_scaled = (((rb * amount) >> 8) & two_channel_mask) + domRB;
+    uint32_t wg_scaled = ((wg * amount) & ~two_channel_mask) + domWG;
+    return rb_scaled | wg_scaled;
   }
-
+  uint32_t rb_scaled = ((rb * (amount + 1)) >> 8) & two_channel_mask;  // scale red and blue
+  uint32_t wg_scaled = (wg * (amount + 1)) & ~two_channel_mask;        // scale white and green
   return rb_scaled | wg_scaled;
 }
 

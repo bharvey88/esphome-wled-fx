@@ -69,8 +69,9 @@ class WledFxSelect : public select::Select, public Component, public Parented<Wl
 
   WledFxSelectType type_;
   WledFxSelectScope scope_{WledFxSelectScope::WLED_FX_SELECT_SCOPE_ALL};
-  char *name_arena_{nullptr};  // holds the effect names the option list points at
+  char *name_arena_{nullptr};  // holds the effect names, and the option list from ESPHome 2026.11.0 on
   bool restore_{false};
+  bool palette_options_copied_{false};  // the palette list was copied once, see set_palette_options_()
   // custom_palette_generation() when the palette options were last built.
   uint8_t palette_generation_{0};
   ESPPreferenceObject pref_;

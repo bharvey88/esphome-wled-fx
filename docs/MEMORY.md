@@ -57,9 +57,10 @@ the allocation can happen again after setup.
 | Row scratch for `move_x`/`move_y`, `Segment::set_canvas()` | max(w, h) x 4 B: 256 B | `platform_alloc_fast()` | setup | no |
 | Pinwheel line table, same place | 4 x (max(w, h) + 2) x 2 B: 528 B | `platform_alloc_fast()` | setup | no |
 | Display frame buffer, `WledFxDisplay::setup()` | w x h x 2 B for RGB565, x 3 for RGB888: 8,192 or 12,288 B | `platform_alloc_fast()`, asked after the canvas | setup | no |
-| Effect select name arena | 652 B for the 64 effects a 2D output offers, 2,299 B for all 223, 1,736 B for the 167 a 1D output offers | `RAMAllocator`, PSRAM first | setup | no, never freed |
-| Select option pointer list, `SelectTraits::set_options()` | 4 B an option: 256 B for 64 effects, 288 B for the 72 palettes | internal (ESPHome copies the list) | setup | no |
-| Temporary option list in `WledFxSelect::setup()` | same as the row above | internal, freed at the end of setup | setup | no |
+| Effect select name arena | 652 B for the 64 effects a 2D output offers, 2,299 B for all 223, 1,736 B for the 167 a 1D output offers; from ESPHome 2026.11.0 the option list too, 4 B an effect in front of the names (256 B for 64, 892 B for 223) | `RAMAllocator`, PSRAM first | setup | no, never freed |
+| Palette select option list | none from ESPHome 2026.11.0 without custom palettes: `SelectTraits::set_options_static()` points at `PALETTE_NAMES` in flash. With custom palettes, 4 B an option, 292 B for 73 | internal (ESPHome copies the list) | setup, and again when a custom palette is set or cleared | when the custom palettes change |
+| Select option pointer list before ESPHome 2026.11.0, `SelectTraits::set_options()` | 4 B an option: 256 B for 64 effects, 288 B for the 72 palettes | internal (ESPHome copies the list) | setup | no |
+| Temporary option list in `WledFxSelect::setup()` | same as the row above, before ESPHome 2026.11.0, and for a palette select with custom palettes | internal, freed at the end of setup | setup | no |
 | State change callbacks, `std::vector<std::function<void()>>` | 16 B a subscriber, one per wled_fx entity, grown by doubling | internal | setup | no |
 | Audio ring buffer | 250 ms of 16 bit mono: 11,024 B at 22,050 Hz | `RingBuffer::create()`, PSRAM first | setup | no |
 | FFT task stack | 3,072 B | internal, or PSRAM with `task_in_psram: true`; its TCB is always internal | setup | no |
@@ -192,12 +193,6 @@ reused vector and nothing is copied.
 
 ## Left for later
 
-- **Static option lists for the selects.** `SelectTraits::set_options_static()`
-  points at a table that outlives the select instead of copying it. The palette
-  names are already a static table and the effect name arena lives for the life
-  of the device, so both selects could use it and save the copy (256 to 892 B
-  internal) and the temporary list. It is a change to `select/`, which another
-  branch is reworking, so it waits for that to land.
 - **The audio source's 7.8 KB of static RAM**, mostly the FFT buffers. That is
   the audio memory diet, a separate proposal.
 - **The 24 hour panel run.** The simulator proves the engine does not allocate

@@ -4,6 +4,7 @@
 #include "wled_fx_select.h"
 
 #include "esphome/core/log.h"
+#include "esphome/core/version.h"
 
 namespace esphome {
 namespace wled_fx {
@@ -29,7 +30,6 @@ bool WledFxSelect::in_scope_(size_t index) const {
 }
 
 void WledFxSelect::setup() {
-  FixedVector<const char *> options;
   if (this->type_ == WledFxSelectType::WLED_FX_SELECT_TYPE_EFFECT) {
     const size_t total = EffectRegistry::count();
     /* Only the effects this output can actually run, narrowed to this select's
@@ -59,23 +59,44 @@ void WledFxSelect::setup() {
       this->mark_failed();
       return;
     }
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 11, 0)
+    /* The option list goes in the same allocation, in front of the names, and
+     * the select points at it instead of copying it. ESPHome's copy is always
+     * internal RAM, 4 B an effect; this allocation is PSRAM when there is any. */
+    const size_t list_size = offered * sizeof(const char *);
+#else
+    const size_t list_size = 0;
+    FixedVector<const char *> options;
+    options.init(offered);
+#endif
     RAMAllocator<char> allocator;
-    this->name_arena_ = allocator.allocate(arena_size);
+    this->name_arena_ = allocator.allocate(list_size + arena_size);
     if (this->name_arena_ == nullptr) {
       ESP_LOGE(TAG, "Could not allocate the effect name list");
       this->mark_failed();
       return;
     }
-    options.init(offered);
-    char *cursor = this->name_arena_;
+    const char **list = reinterpret_cast<const char **>(this->name_arena_);
+    size_t listed = 0;
+    char *cursor = this->name_arena_ + list_size;
     for (size_t i = 0; i < total; i++) {
       if (!this->in_scope_(i))
         continue;
       const size_t len = effect_name(*EffectRegistry::at(i), cursor, 64);
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 11, 0)
+      list[listed++] = cursor;
+#else
       options.push_back(cursor);
+#endif
       cursor += len + 1;
     }
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 11, 0)
+    this->traits.set_options_static(list, listed);
+#else
+    (void) list;
+    (void) listed;
     this->traits.set_options(options);
+#endif
   } else {
     this->set_palette_options_();
   }
@@ -100,6 +121,18 @@ void WledFxSelect::set_palette_options_() {
   size_t total = fixed;
   for (uint8_t slot = 0; slot < CUSTOM_PALETTE_SLOTS; slot++)
     total += custom_palette_is_set(slot) ? 1 : 0;
+  this->palette_generation_ = custom_palette_generation();
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 11, 0)
+  /* Without custom palettes the list is PALETTE_NAMES itself, a table in
+   * flash, and the select points at it: 4 B a palette of internal RAM saved.
+   * Not once a copy has been made, though: pointing at a table does not free
+   * the copy it replaces, so a list that was copied once stays a copy. */
+  if (total == fixed && !this->palette_options_copied_) {
+    this->traits.set_options_static(PALETTE_NAMES, fixed);
+    return;
+  }
+  this->palette_options_copied_ = true;
+#endif
   FixedVector<const char *> options;
   options.init(total);
   for (size_t i = 0; i < fixed; i++)
@@ -109,7 +142,6 @@ void WledFxSelect::set_palette_options_() {
       options.push_back(custom_palette_name(slot));
   }
   this->traits.set_options(options);
-  this->palette_generation_ = custom_palette_generation();
 }
 
 void WledFxSelect::publish_current_() {

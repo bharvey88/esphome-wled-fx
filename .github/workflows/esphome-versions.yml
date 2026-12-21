@@ -143,6 +143,12 @@ jobs:
         if: steps.resolve.outputs.skip != 'true'
         run: cp examples/secrets.yaml.example examples/secrets.yaml
 
+      # The examples encrypt OTA with the API key, an option ESPHome has had
+      # since 2026.9.0. Older releases refuse it before anything else is read.
+      - name: Drop the OTA encryption the floor does not have
+        if: matrix.leg == 'floor'
+        run: sed -i '/^ota:/,/^$/{/^    encryption:$/d}' examples/*.yaml
+
       - name: Compile
         if: steps.resolve.outputs.skip != 'true'
         run: esphome compile examples/${{ matrix.config }}
@@ -167,6 +173,11 @@ jobs:
           "$RUNNER_TEMP/below-core/bin/pip" install -q "esphome==2026.2.4"
           python -m venv "$RUNNER_TEMP/below-lvgl"
           "$RUNNER_TEMP/below-lvgl/bin/pip" install -q "esphome==2026.4.5"
+
+      # The examples encrypt OTA with the API key, an option ESPHome has had
+      # since 2026.9.0. Older releases refuse it before anything else is read.
+      - name: Drop the OTA encryption these releases do not have
+        run: sed -i '/^ota:/,/^$/{/^    encryption:$/d}' examples/*.yaml
 
       - name: Each one fails validation and says which ESPHome it needs
         run: |

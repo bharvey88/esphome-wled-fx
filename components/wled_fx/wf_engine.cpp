@@ -50,8 +50,8 @@ void Engine::apply_effect_defaults_() {
   /* The palette is upstream's odd one out (wled00/FX_fcn.cpp:616-619). The
    * metadata is read for `pal=` on every effect change, but the segment's
    * palette is only written when the metadata names one: an effect that
-   * declares no palette leaves the palette the user is on alone. 112 of the
-   * 223 effects here declare none, so this is most of them.
+   * declares no palette leaves the palette the user is on alone. 168 of the
+   * 236 effects here declare none, so this is most of them.
    *
    * `default_palette` is set either way, and it is what a palette of 0,
    * "Default" in the select, renders as while this effect runs. */

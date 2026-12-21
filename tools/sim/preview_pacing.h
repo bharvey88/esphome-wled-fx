@@ -48,6 +48,12 @@ const Pacing PACING[] = {
      * there yet. This one needs real frames rather than a longer frame period,
      * because the motion is per-frame and not clock driven. */
     {"PS Galaxy", 1500, DEFAULT_STEP_MS},
+    /* Dissolve Plus starts by dissolving a strip that is already dark, and only
+     * turns to filling once it has counted (255 - speed) + 15 frames: 143 at its
+     * default speed, which is past the whole preview. Its counter is per frame,
+     * so this is real frames again: a warm-up of 140 lets the preview open just
+     * before the fill starts. */
+    {"Dissolve Plus", 420, DEFAULT_STEP_MS},
 };
 
 inline Pacing pacing_for(const char *name) {

@@ -65,6 +65,9 @@ packages:
   panel_effects: !include panel-effects.yaml
 
 wled_fx:
+  # The clock Analog Clock 2D shows, from network.yaml; without it the tour
+  # has no clock to walk onto.
+  time_id: hwtest_time
 
 light:
   - platform: esp32_rmt_led_strip
@@ -93,7 +96,7 @@ light:
           height: ${matrix_height}
           serpentine: true
           # Width and height make this a 2D output, which offers only the
-          # 2D-capable effects. The tour has to reach all 223, so ask for the
+          # 2D-capable effects. The tour has to reach all 236, so ask for the
           # 1D ones back; they run through WLED's 1D to 2D mapping.
           include_1d_effects: true
           update_interval: 23ms

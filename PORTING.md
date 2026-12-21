@@ -941,7 +941,7 @@ binary, because they want the same run.
 `bench` prints microseconds a frame for every effect, slowest first. `optbench`
 builds the engine twice, at -Os and at -O2, and runs both, which is the
 measurement behind the `optimize:` option. `golden` compares a hash of every
-pixel of every frame of all 223 effects against `tools/sim/golden.txt`, and the
+pixel of every frame of all 236 effects against `tools/sim/golden.txt`, and the
 sweep runs it too. An optimisation that moves a pixel fails there, which is what
 makes "faster" safe to claim; a commit that deliberately corrects an effect
 regenerates the file with `bench --write tools/sim/golden.txt` and says so.
@@ -1185,7 +1185,7 @@ specified.
     system uses it to make `data` null when there is no valid system in it.
 
 26. **A 2D-only effect on a 1D strip renders a solid colour, and the config
-    validation says so.** 56 of the 223 effects are 2D only. Every one of them
+    validation says so.** 63 of the 236 effects are 2D only. Every one of them
     falls back to `FX_FALLBACK_STATIC` on a canvas one pixel high, either from
     its own `is_2d()` guard or because `initParticleSystem2D()` refuses, which
     is what upstream does. That is deterministic but never what anyone meant, so

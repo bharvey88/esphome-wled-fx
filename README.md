@@ -6,8 +6,9 @@ It runs WLED's effects on an ESPHome device with no WLED firmware, no FastLED an
 no Arduino dependency, on plain addressable strips through the light stack and on
 matrix panels such as HUB75 through the display stack.
 
-All 214 of WLED's 216 effects are ported, plus the nine WLED-MM exclusives, for
-223 registered effects. The two that are not ported, Image and Copy Segment, need
+All 214 of WLED's 216 effects are ported, plus ten WLED-MM exclusives, three
+effects WLED added after 16.0.1 and nine from WLED's usermods, for 236
+registered effects. The two that are not ported, Image and Copy Segment, need
 a filesystem and a multi-segment model this component does not have; `BATCHES.md`
 records why.
 
@@ -904,12 +905,12 @@ rather than leaving the panel on a solid fill.
 It also decides what gets compiled. With no `effects:` allow-list, a build whose
 only outputs are matrices carries only the effects a matrix can show, so the
 1D-only effects cost nothing. Measured on `examples/m1-hub75.yaml`, an ESP32-S3
-esp-idf build: 839,979 bytes of flash with the 64 effects a matrix offers and
-900,903 with `include_1d_effects: true` and all 223, so the 159 effects a panel
-was never going to show are **60,924 bytes**, about 59 KB. RAM is identical to
-the byte, because the canvas is sized from the panel and not from the effect
-list. The two totals move with the ESPHome version; the difference between them
-does not.
+esp-idf build, ESPHome 2026.11.3: 887,227 bytes of flash with the 70 effects a
+matrix offers without a clock and 974,311 with `include_1d_effects: true` and
+the 235 it can carry, so the 165 effects a panel was never going to show are
+**87,084 bytes**, about 85 KB. RAM is identical to the byte, because the
+canvas is sized from the panel and not from the effect list. The two totals
+move with the ESPHome version; the difference between them does not.
 
 `effects:` and `include_1d_effects` are independent. The allow-list narrows what
 is built; this decides what a given output may show of it. An allow-list naming
@@ -963,7 +964,7 @@ select:
     type: effect      # or palette
     name: Effect
     # `scope` narrows an effect list. `all`, the default, is everything this
-    # output offers. On a matrix with include_1d_effects: true that is all 223
+    # output offers. On a matrix with include_1d_effects: true that is all 236
     # and two thirds of them are 1D effects drawn through WLED's 1D-to-2D
     # mapping, which look like a line crawling across the panel. `panel` lists
     # what a 2D output offers without the opt-in and `strip` lists what a 1D

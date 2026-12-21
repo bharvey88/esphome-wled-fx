@@ -115,10 +115,10 @@ wled_fx:
   # It is the default; 1.0 turns the stage off for a display that already
   # applies a curve of its own.
   gamma_correct: 2.2
-  # A display is a 2D output, so this offers the 64 effects written for a
-  # matrix and hides the 159 that only run on a strip. Add
+  # A display is a 2D output, so this offers the 71 effects written for a
+  # matrix and hides the 165 that only run on a strip. Add
   # `include_1d_effects: true` to offer those here too; they reach the panel
-  # through WLED's own 1D to 2D mapping, and this build grows by 59 KB.
+  # through WLED's own 1D to 2D mapping, and this build grows by about 85 KB.
   effect: PS Fire
   text: "WLED FX"
   # Palette "Team", built once at boot; the button below changes it.

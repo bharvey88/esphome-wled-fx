@@ -737,7 +737,7 @@ def render_markdown(data: dict) -> str:
         "## Columns",
         "",
         "- **Flash**: bytes an effect takes in the image, measured on an ESP32-S3 build of",
-        "  `tools/effect_costs/matrix-s3.yaml` (all 223 effects, `optimize: speed`, the default),",
+        "  `tools/effect_costs/matrix-s3.yaml` (all 236 effects, `optimize: speed`, the default),",
         f"  ESPHome {build.get('esphome') or 'unknown'}, built on {build.get('built_on') or 'unknown'} by CI."
         " Its own function, its literal pool, the helpers,",
         "  tables and strings only it reaches, its metadata string and its eight byte registry entry.",

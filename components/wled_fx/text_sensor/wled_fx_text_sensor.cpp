@@ -11,7 +11,7 @@ namespace wled_fx {
 static const char *const TAG = "wled_fx.text_sensor";
 
 /* Home Assistant refuses a state longer than 255 characters, and the longest
- * line any of the 223 effects produces is well under that, so one buffer this
+ * line any of the 236 effects produces is well under that, so one buffer this
  * size covers every effect with room to spare and the formatter truncates on a
  * whole item if a future effect ever exceeds it. */
 static constexpr size_t LABEL_BUFFER = 256;

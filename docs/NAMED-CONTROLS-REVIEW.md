@@ -340,9 +340,8 @@ classes, which is one flag and one preference handle each:
 | the same configuration on `origin/main` (v0.6.2) | 864,363 | 109,623 |
 
 **440 bytes of flash and 24 bytes of RAM** across the three numbers, two
-selects and one switch that configuration has. Open question 4 below is
-whether that machinery should also be reachable from the generic platforms,
-since it is being paid for either way.
+selects and one switch that configuration has. The generic platforms take
+`restore_value` too, question 4 below.
 
 ## Verification
 
@@ -429,7 +428,8 @@ The four entity class declarations moved from the platform packages up into
 
 `restore_value` is the only new C++: `WledFxNumber` and `WledFxSelect` can now
 keep their value in a preference and apply it at boot as though somebody had
-moved the control. Off by default, one byte of storage, nothing per frame.
+moved the control. Off by default, one byte of storage for a number and four for
+a select, nothing per frame.
 
 ## Open questions
 
@@ -461,11 +461,10 @@ in a later release.
    instead? That would be the one place this port's answer differs from
    WLED's.
 
-4. **`restore_value` is only on the named controls.** The C++ supports it on
-   `WledFxNumber` and `WledFxSelect`, so putting it on the generic `number:`
-   and `select:` platforms as well is three lines each, and it would close the
-   "the control entities do not restore across a reboot" limitation in the
-   README for everyone. I left it out because it was not asked for. Want it?
+4. **`restore_value` was only on the named controls.** Closed: the generic
+   `number:` and `select:` platforms take it as well, off by default. A select
+   stores a hash of the option's name rather than its position, because the
+   effect list changes between builds.
 
 5. **Scrolling Text has no text entity.** Pin Scrolling Text with `controls:`
    and you get its sliders, its checkmark, its colours and its palette, but

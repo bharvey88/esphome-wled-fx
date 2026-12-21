@@ -22,7 +22,7 @@ matching them. What it does not cover: everything outside the `api` namespace
 effect's index, which depends on the build's `effects:` list, and how an
 effect looks, which follows upstream WLED.
 
-## Unreleased (0.7.0)
+## 0.7.0 (2026-12-21)
 
 - Named controls: `controls: true` on an entry or light effect that pins one
   effect builds one entity per control that effect uses, named as WLED names

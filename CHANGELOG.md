@@ -22,8 +22,41 @@ matching them. What it does not cover: everything outside the `api` namespace
 effect's index, which depends on the build's `effects:` list, and how an
 effect looks, which follows upstream WLED.
 
-## Unreleased (0.7.0)
+## 0.7.0 (2026-12-21)
 
+- Named controls: `controls: true` on an entry or light effect that pins one
+  effect builds one entity per control that effect uses, named as WLED names
+  it (Matrix gets Effect speed, Spawning rate, Trail, Custom color, Spawn and
+  Trail), instead of the generic Speed, Intensity, Custom 1 to 3 and Check 1
+  to 3. A mapping form renames, hides or adjusts one control. A build without
+  `controls:` pays 440 B of flash and 24 B of RAM. `docs/NAMED-CONTROLS-REVIEW.md`.
+- `restore_value: true` on the generic `number:` and `select:` platforms, off
+  by default. Only a value set through the entity is stored. A select stores a
+  hash of the option's name, not its position, so editing `effects:` no
+  longer brings back a different effect; a name that is gone leaves the
+  configured one. This applies to the named controls' palette too.
+- Fixed: on ESPHome 2026.11.0 and later the microphone callback copied every
+  16 ms block into a new vector, a heap allocation about sixty times a second
+  while audio ran. It now takes `microphone::AudioCapture`. CI checks that no
+  effect allocates on any frame after the first, and `docs/MEMORY.md` lists
+  every allocation the component makes, its size and where it lives.
+- On ESPHome 2026.11.0 and later the effect and palette selects point at
+  their option lists instead of copying them into internal RAM: the palette
+  list is the table in flash until a custom palette is set (288 B), and the
+  effect list sits in the name arena, PSRAM first (4 B an effect).
+- WLED's fix for `color_fade()` (#5897): a fading channel could get brighter
+  by one step, and a dim dominant channel could drop to black. Colortwinkles,
+  DNA Spiral, GEQ 3D and Popcorn (audio) look slightly different from v0.6.2.
+- `docs/EFFECT-COSTS.md`: what each effect costs in flash, host render time
+  and panel fps, from `docs/effect-costs.json`. CI fails when an effect's
+  flash moves past max(32 B, 3 percent) without the table moving with it.
+- The examples encrypt OTA (`encryption: key:`) instead of setting a
+  password; that needs ESPHome 2026.9.0, so on an older release keep
+  `password:`. The two strip examples the floor does not build use
+  `channel_colors:` (ESPHome 2026.8.0), which replaces `rgb_order:`.
+- The hardware test's profile run times each effect with its own palette, so
+  its numbers no longer depend on the effect before it. CI builds on ESPHome
+  2026.11.3.
 - WLED's new options from after 16.0.1: Meteor gets "# of Meteors" (1 to 8,
   spread along the strip) and Slow (#5758), and PS Hourglass at intensity 0
   becomes a fill mode, the strip starting empty and filling from one end

@@ -39,6 +39,19 @@ effect looks, which follows upstream WLED.
 - The random palette's two tables (108 B) and the one-shot state (48 B) are
   made by `Engine::init()` in PSRAM first, rather than held in the
   component's static RAM. `Engine::play_once()` before setup now returns false.
+- Fixed four crashes. With a nonzero `update_interval`, none of them is
+  reachable at 64x64 or 128x64:
+  - `update_interval: 0ms` divided by zero in the frame pacing. It is now
+    refused, with 1 ms the floor.
+  - A particle effect that could not fit its system (a 2x2 matrix, the audio
+    GEQ particle effect under 48 pixels, or a build without PSRAM over the
+    scratch cap) read the previous effect's scratch as a particle system on
+    its second frame. It now frees that block and falls back to a solid colour.
+  - Snow Fall put its column list at an odd address on sizes such as 10x10
+    and 30x30, which traps on ESP32.
+  - Large particles with wrap on a matrix or strip narrower than the particle
+    (5 px or under on a matrix, under 10 px on a strip) wrote outside the
+    canvas.
 
 ## 0.7.0 (2026-12-21)
 

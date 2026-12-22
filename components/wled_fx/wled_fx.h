@@ -129,7 +129,8 @@ class WledFxController {
    * Both front ends use this, so the light effect and the display front end run
    * at the same rate from the same code. */
   void set_frame_interval(uint32_t interval_ms) {
-    this->frame_interval_ = interval_ms;
+    // The pacing code divides by this, so 0 is taken as 1 ms.
+    this->frame_interval_ = interval_ms > 0 ? interval_ms : 1;
     this->sync_engine_frame_time_();
   }
   uint32_t frame_interval() const { return this->frame_interval_; }

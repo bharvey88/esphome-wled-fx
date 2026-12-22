@@ -1549,6 +1549,10 @@ specified.
       blend rounds down, so over a secondary colour that is not black upstream
       stops a level or two short of it, and with Complete on, the default, it
       then waits for good.
+    - Dissolve Plus keeps 4 bytes a pixel and 4 more, as upstream does. At
+      16384 pixels, 128x128 or 256x64, that is 65,540 bytes, just over the
+      64 KB `MAX_SEGMENT_DATA` allows on a board without PSRAM, so there it
+      falls back to Static. Soap does the same at those sizes.
     - Jack-o-Lantern asks `seg.has_real_audio()` (20) where upstream looks the
       audioreactive usermod up, so the simulated sound never moves its mouth.
     - PS Comet keeps the time of its last comet and the wait after it, per

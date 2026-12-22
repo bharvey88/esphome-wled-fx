@@ -10,6 +10,20 @@ namespace wled_fx {
 
 bool Engine::init(uint16_t width, uint16_t height) {
   this->end_transition();
+  if (this->random_palette_ == nullptr) {
+    void *block = platform_alloc(sizeof(RandomPalette));
+    if (block == nullptr)
+      return false;
+    this->random_palette_.reset(new (block) RandomPalette());
+  }
+  /* Made here rather than by the first play_once(), so nothing is allocated
+   * after the first frame (docs/MEMORY.md). */
+  if (this->one_shot_state_ == nullptr) {
+    void *block = platform_alloc(sizeof(OneShotState));
+    if (block == nullptr)
+      return false;
+    this->one_shot_state_.reset(new (block) OneShotState());
+  }
   if (!this->canvas_->allocate(width, height))
     return false;
   if (!this->seg_->set_canvas(this->canvas_))
@@ -230,10 +244,12 @@ void OneShotRequest::set_control(uint16_t flag, uint8_t value) {
 bool Engine::play_once(const OneShotRequest &request) {
   if (EffectRegistry::at(request.effect_index) == nullptr)
     return false;
+  if (this->one_shot_state_ == nullptr)
+    return false;  // init() has not run
   // A one-shot cuts in, with fades of its own: what was fading in is what it saves.
   this->end_transition();
   if (!this->one_shot_active_) {
-    SavedState &s = this->saved_;
+    SavedState &s = this->one_shot_state_->saved;
     s.effect_index = this->effect_index_;
     s.overrides = this->overrides_;
     s.speed = this->seg_->speed;
@@ -247,7 +263,7 @@ bool Engine::play_once(const OneShotRequest &request) {
     s.palette = this->seg_->palette;
     s.sound_sim = this->seg_->sound_sim;
   }
-  this->one_shot_ = request;
+  this->one_shot_state_->request = request;
   this->one_shot_active_ = true;
   this->one_shot_started_ = false;
   this->one_shot_lit_ = false;
@@ -281,7 +297,7 @@ bool Engine::play_once(const OneShotRequest &request) {
 }
 
 void Engine::restore_saved_() {
-  const SavedState &s = this->saved_;
+  const SavedState &s = this->one_shot_state_->saved;
   this->overrides_ = s.overrides;
   this->select_effect_(s.effect_index);
   /* Every value, pinned or not: an unpinned control the user had moved, or
@@ -314,7 +330,7 @@ void Engine::update_one_shot(uint32_t now) {
     this->one_shot_started_ = true;
     this->one_shot_start_ = now;
   }
-  const OneShotRequest &r = this->one_shot_;
+  const OneShotRequest &r = this->one_shot_state_->request;
   const uint32_t elapsed = now - this->one_shot_start_;
   if (elapsed >= r.duration_ms || (r.until_dark && this->one_shot_dark_frames_ >= ONE_SHOT_DARK_FRAMES)) {
     this->end_one_shot();
@@ -400,26 +416,26 @@ bool Engine::set_palette_by_name(const char *name) {
 }
 
 void Engine::render(uint32_t now) {
-  if (this->effect_ == nullptr || !this->canvas_->is_allocated())
+  if (this->effect_ == nullptr || !this->canvas_->is_allocated() || this->random_palette_ == nullptr)
     return;
   this->update_one_shot(now);
-  this->random_palette_.step(now, this->frame_time_);
+  this->random_palette_->step(now, this->frame_time_);
   this->update_transition_(now);
   if (this->from_effect_ != nullptr) {
     // The outgoing effect first, at the same instant, into its own canvas.
     Segment &from = *this->from_seg_;
     from.now = now;
     from.now_us = now * 1000u;
-    from.begin_draw(this->random_palette_.current());
+    from.begin_draw(this->random_palette_->current());
     this->from_effect_->fn(from);
     from.call++;
   }
   this->seg_->now = now;
   this->seg_->now_us = now * 1000u;
-  this->seg_->begin_draw(this->random_palette_.current());
+  this->seg_->begin_draw(this->random_palette_->current());
   this->effect_->fn(*this->seg_);
   this->seg_->call++;
-  if (this->one_shot_active_ && this->one_shot_.until_dark)
+  if (this->one_shot_active_ && this->one_shot_state_->request.until_dark)
     this->note_one_shot_frame_();
 }
 

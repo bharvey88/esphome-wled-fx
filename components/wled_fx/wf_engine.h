@@ -265,7 +265,19 @@ class Engine {
   uint32_t transition_start_{0};
   bool transition_started_{false};
   uint16_t transition_mix_{256};
-  RandomPalette random_palette_;
+  /* Frees a block platform_alloc() made for one object, after its destructor. */
+  struct PlatformDelete {
+    template<typename T> void operator()(T *ptr) const {
+      if (ptr == nullptr)
+        return;
+      ptr->~T();
+      platform_free(ptr);
+    }
+  };
+  /* The random palette's two tables, 108 bytes, made by init() (PSRAM first)
+   * rather than held in the component: stepped once a frame and copied from
+   * once per palette load, never read per pixel. Null until init(). */
+  std::unique_ptr<RandomPalette, PlatformDelete> random_palette_;
   const EffectInfo *effect_{nullptr};
   size_t effect_index_{0};
   uint16_t overrides_{0};
@@ -287,8 +299,14 @@ class Engine {
     uint8_t palette{0};
     uint8_t sound_sim{0};
   };
-  OneShotRequest one_shot_{};
-  SavedState saved_{};
+  /* The request playing and what it replaced, 48 bytes, made by init() (PSRAM
+   * first) rather than held in the component. Null until init(), and
+   * play_once() refuses until then. */
+  struct OneShotState {
+    OneShotRequest request{};
+    SavedState saved{};
+  };
+  std::unique_ptr<OneShotState, PlatformDelete> one_shot_state_;
   uint32_t one_shot_start_{0};
   bool one_shot_active_{false};
   bool one_shot_started_{false};  // its first frame has been rendered

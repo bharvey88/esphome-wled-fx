@@ -1484,14 +1484,14 @@ void test_arc_mapping() {
 }
 
 /* The 1D particle system draws a mapped effect into its own buffer, one entry
- * per ring. That buffer sits inside the effect's own block, so the sanitizers
- * say nothing when it is a ring short. 64x64 is a size where the diagonal rounds
- * up (90.5 to 91) and is longer than the pinwheel. */
+ * per ring. PS Fire 1D keeps nothing after that buffer, so the sanitizers stop
+ * on it when it is a ring short. 64x64 is a size where the diagonal rounds up
+ * (90.5 to 91) and is longer than the pinwheel. */
 void test_arc_particle_buffer() {
   printf("1D particles on the arc mapping\n");
   Engine engine;
-  if (!engine.init(64, 64) || !engine.set_effect("PS Hourglass")) {
-    check(false, "PS Hourglass runs at 64x64");
+  if (!engine.init(64, 64) || !engine.set_effect("PS Fire 1D")) {
+    check(false, "PS Fire 1D runs at 64x64");
     return;
   }
   engine.segment().map1d2d = M12_P_ARC;

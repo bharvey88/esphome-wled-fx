@@ -1527,11 +1527,12 @@ specified.
       `main` does.
     - The 1D particle system draws a mapped effect into its own buffer, sized
       by WLED's `maxMappingLength()`. WLED `main` still rounds the diagonal
-      down there, one pixel short of the rings at 64x64 (2026-12-22). Here
-      both call `Segment::arc_length()`.
+      down there, one pixel short of the rings at 64x64 (2026-12-22), and
+      PS Fire 1D writes past its block. Here both call
+      `Segment::arc_length()`.
 
     `effect_test` draws every ring at 12 sizes: no pixel may be left over and
-    every ring must read back what was drawn on it. Before the fix both
+    each ring, drawn alone, must read back what was drawn on it. Before the fix both
     failed. `golden.txt` changes for the nine effects that use the arc by
     default (Freqwave, Waterfall, DJ Light, Gravcenter, Gravimeter, Matripix,
     Noisefire, Noisemeter and Pixelwave) and the other 214 draw the same.

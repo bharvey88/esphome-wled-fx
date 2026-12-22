@@ -154,6 +154,8 @@ void Segment::deallocate_data() {
   this->data_cap_ = 0;
 }
 
+unsigned Segment::arc_length(unsigned vw, unsigned vh) { return (sqrt32_bw((vh * vh + vw * vw) << 2) + 1) >> 1; }
+
 void Segment::set_pixel_color(int n, uint32_t c) const {
   if (!this->is_active() || n < 0)
     return;

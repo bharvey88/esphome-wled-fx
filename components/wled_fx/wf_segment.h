@@ -257,8 +257,9 @@ class Segment {
   static int pinwheel_length(int vw, int vh) { return ((vw > vh ? vw : vh) + 15) & ~7; }
 
   // The number of rings in the arc mapping: the diagonal, rounded to nearest. The
-  // particle system must size its buffer with this too.
-  static unsigned arc_length(unsigned vw, unsigned vh) { return (sqrt32_bw((vh * vh + vw * vw) << 2) + 1) >> 1; }
+  // particle system must size its buffer with this too. Out of line because length()
+  // is inlined into most 1D effects.
+  static unsigned arc_length(unsigned vw, unsigned vh);
 
   // --- colour and palette --------------------------------------------------------
   uint32_t color(unsigned i) const { return this->colors[i < 3 ? i : 0]; }

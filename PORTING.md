@@ -1513,3 +1513,25 @@ specified.
 
     PS Fireworks 1D also takes WLED #5925's `sqrtf` for a double precision
     `sqrt` on the rocket's launch speed; its frames are unchanged.
+
+47. **The arc mapping carries WLED's fix from after 16.0.1 (#4994), and sizes
+    the particle buffer to match, which upstream doesn't.**
+    - A ring was sampled by angle, which left pixels no ring touched. It is
+      now walked with Barrera's circle algorithm in whole numbers, and every
+      pixel is on a ring.
+    - The number of rings is the diagonal rounded to nearest, where it was
+      rounded down, so 64x64 has 91 rings instead of 90.
+    - Reading ring `i` back looked at `(i, 0)` only, so every ring past the
+      right hand edge read black, and on a tall matrix some that upstream
+      reads down the left edge. It now reads a pixel on the ring, as WLED
+      `main` does.
+    - The 1D particle system draws a mapped effect into its own buffer, sized
+      by WLED's `maxMappingLength()`. WLED `main` still rounds the diagonal
+      down there, one pixel short of the rings at 64x64 (2026-12-22). Here
+      both call `Segment::arc_length()`.
+
+    `effect_test` draws every ring at 12 sizes: no pixel may be left over and
+    every ring must read back what was drawn on it. Before the fix both
+    failed. `golden.txt` changes for the nine effects that use the arc by
+    default (Freqwave, Waterfall, DJ Light, Gravcenter, Gravimeter, Matripix,
+    Noisefire, Noisemeter and Pixelwave) and the other 214 draw the same.

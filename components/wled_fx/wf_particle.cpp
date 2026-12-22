@@ -116,7 +116,7 @@ uint32_t fast_color_scaleAdd(const uint32_t c1, const uint32_t c2, const uint8_t
 uint32_t particleMaxMappingLength(const Segment &seg) {
   const uint32_t vW = seg.width();
   const uint32_t vH = seg.height();
-  const uint32_t diagonal = sqrt32_bw(vH * vH + vW * vW);
+  const uint32_t diagonal = Segment::arc_length(vW, vH);
   const uint32_t pinwheel = static_cast<uint32_t>(Segment::pinwheel_length(vW, vH));
   return diagonal > pinwheel ? diagonal : pinwheel;
 }

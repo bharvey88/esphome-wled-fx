@@ -159,14 +159,14 @@ Soap	5f0dd963f80c8795
 Octopus	4d7428daf7a1ef2f
 Waving Cell	3d88b223405891cf
 Gravfreq	6951664a8cf42055
-Freqwave	56a88b95f65406e2
+Freqwave	3020dd2a49c6fd90
 Freqmatrix	985f81a75f715c6e
 GEQ	0098244f20dbb867
-Waterfall	03464c677610b093
+Waterfall	6cf84f695bda7a91
 Freqpixels	c01e9e86ab689e83
 Noisemove	e8490e6070729567
 Freqmap	f5e912711880bb83
-DJ Light	e2bdba30ba15fca8
+DJ Light	cf6d4cb4f432f46c
 Funky Plank	141dbb14befa7df3
 Blurz	9eadc7f20d211c83
 Rocktaves	f2db423684a49c43
@@ -182,15 +182,15 @@ PS Springy	e52c7aa70a13a5ec
 Ripple Peak	3f295b802454eda7
 Swirl	9255eeed9dad63d4
 Waverly	7f247de29f720015
-Gravcenter	ba63da9aace1b16d
+Gravcenter	99bab012b43400b7
 Gravcentric	d349a8c463423aa7
-Gravimeter	d290c8b8be99dc2a
+Gravimeter	5395b8d36a134af4
 Juggles	3edff2d1f86fdd2f
-Matripix	83e04d9322d68d52
+Matripix	34ba55b2615d3e0c
 Midnoise	ff59ade1bcbe6443
-Noisefire	f005b5e23f9d1f83
-Noisemeter	1fb6ab5859624ff6
-Pixelwave	19c5bd8b93a5780d
+Noisefire	879c6ab4f9a6d383
+Noisemeter	21482d11e5ffdad2
+Pixelwave	768262fe174b9e28
 Plasmoid	2ae7cce791865283
 Puddlepeak	0b550e6779dcdf75
 Puddles	795c5b9ecdfe8c28

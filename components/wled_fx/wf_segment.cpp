@@ -182,25 +182,35 @@ void Segment::set_pixel_color(int n, uint32_t c) const {
             this->set_pixel_color_xy_raw(x, vh - n - 1, c);
         }
         break;
-      case M12_P_ARC:
-        if (n == 0) {
+      case M12_P_ARC: {
+        // expand in circular fashion from top left corner
+        // Tony Barrera's circle algorithm
+        // https://softwareengineering.stackexchange.com/questions/287478/drawing-concentric-circles-without-gaps/357445#357445
+        if (n == 0) {  // 0 and 2 special cases to prevent square
           this->set_pixel_color_xy_raw(0, 0, c);
-        } else {
-          const float r = static_cast<float>(n);
-          const float step = 1.5707963f / (2.8284f * r + 4);
-          /* WLED walks rad from 0 while rad <= pi/4 + step/2. Counting the steps
-           * reaches the same samples without accumulating the increment, so the
-           * last one is not a few ulps off where it should be. */
-          const int steps = static_cast<int>(((1.5707963f / 2) + step / 2) / step);
-          for (int s = 0; s <= steps; s++) {
-            const float rad = static_cast<float>(s) * step;
-            const int x = static_cast<int>(std::lround(sin_approx(rad) * r));
-            const int y = static_cast<int>(std::lround(cos_approx(rad) * r));
-            this->set_pixel_color_xy(x, y, c);
-            this->set_pixel_color_xy(y, x, c);
+        } else if (n == 2) {
+          this->set_pixel_color_xy_raw(1, 1, c);
+        } else if (n == v_len - 1) {  // last n always draws bottom right corner
+          this->set_pixel_color_xy_raw(vw - 1, vh - 1, c);
+        }
+
+        int x = 0, y = n;   // n is the radius
+        int d = -(n >> 1);  // Initial decision parameter
+        while (x <= y) {
+          if (n != x || n != y) {  // prevent early square
+            if (y < vh && x < vw)
+              this->set_pixel_color_xy_raw(x, y, c);
+            if (y < vw && x < vh)
+              this->set_pixel_color_xy_raw(y, x, c);
+          }
+          if (d <= 0) {
+            d += ++x;
+          } else {
+            d -= --y;
           }
         }
         break;
+      }
       case M12_P_CORNER:
         for (int x = 0; x <= n; x++)
           this->set_pixel_color_xy(x, n, c);
@@ -353,7 +363,29 @@ uint32_t Segment::get_pixel_color(int i) const {
         // Bounds checked for the same reason as the setter above.
         return this->get_pixel_color_xy(v_strip > 0 ? v_strip - 1 : 0, vh - i - 1);
       case M12_P_ARC:
-        return this->get_pixel_color_xy(i, 0);
+        if (i >= vw && i >= vh) {       // Barrera's circle algorithm
+          int x = vw - 1, y = vh - 1;  // default to bottom right if not found
+          int x2 = 0, y2 = i, d = -(i >> 1);
+          int valid_count = 0;  // return 2nd non mirrored pixel if available
+          while (x2 <= y2 && valid_count < 2) {
+            if (y2 < vh && x2 < vw) {
+              x = x2;
+              y = y2;
+              valid_count++;
+            } else if (y2 < vw && x2 < vh) {
+              x = y2;
+              y = x2;
+              valid_count++;
+            }
+            if (d <= 0) {
+              d += ++x2;
+            } else {
+              d -= --y2;
+            }
+          }
+          return this->get_pixel_color_xy_raw(x, y);
+        }
+        [[fallthrough]];
       case M12_P_CORNER:
         // Upstream uses the longest dimension.
         return vw > vh ? this->get_pixel_color_xy(i, 0) : this->get_pixel_color_xy(0, i);

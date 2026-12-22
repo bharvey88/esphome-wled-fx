@@ -36,6 +36,9 @@ effect looks, which follows upstream WLED.
     only when `transition:` is above 0, in internal RAM, since either
     pair can hold the running effect.
   Nothing read per pixel moved, and no effect draws anything different.
+- The random palette's two tables (108 B) and the one-shot state (48 B) are
+  made by `Engine::init()` in PSRAM first, rather than held in the
+  component's static RAM. `Engine::play_once()` before setup now returns false.
 - No more black pixels in effects drawn as rings from the corner (the arc
   mapping), from WLED (#4994): 4 pixels on a 64x64 panel and 15 on 128x64 were
   never drawn. This is the default for nine sound effects on a matrix:

@@ -1289,6 +1289,8 @@ _SELECTION_DONE_KEY = "wled_fx_selection_emitted"
 _OPTIMIZE_KEY = "wled_fx_optimize"
 _MEMORY_KEY = "wled_fx_canvas_memory"
 _HAS_CLOCK_KEY = "wled_fx_has_clock"
+# The actions that name an effect, for _effects_named_in_actions().
+_EFFECT_ACTIONS = ("wled_fx.set_effect", "wled_fx.play_once")
 # Entry id -> "rgb888" or "rgb565", decided in _final_validate() where the
 # display's platform and the rest of the configuration are in view.
 _OUTPUT_FORMAT_KEY = "wled_fx_output_format"
@@ -1402,6 +1404,24 @@ def _front_end_configs(entries, full_config):
     return out
 
 
+def _effects_named_in_actions(node):
+    """Every literal effect name an action carries, wherever the action is.
+
+    Actions sit in any component's automations, so this walks the whole
+    configuration. A lambda's name is only known on the device.
+    """
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key in _EFFECT_ACTIONS and isinstance(value, dict):
+                name = value.get(CONF_EFFECT)
+                if isinstance(name, str):
+                    yield name
+            yield from _effects_named_in_actions(value)
+    elif isinstance(node, (list, tuple)):
+        for value in node:
+            yield from _effects_named_in_actions(value)
+
+
 def _check_clock(entries, full_config) -> bool:
     """Whether the build has a clock, refusing an effect that needs a missing one.
 
@@ -1423,6 +1443,7 @@ def _check_clock(entries, full_config) -> bool:
         for config in _front_end_configs(entries, full_config)
         if CONF_EFFECT in config
     )
+    named.extend(_effects_named_in_actions(full_config))
     for name in named:
         if name.casefold() in needs_clock:
             raise cv.Invalid(

@@ -870,8 +870,10 @@ wled_fx:
 Any `time:` platform does, and its `timezone:` is the one shown. One entry carries
 the option for the whole build, and an entry with nothing else is fine beside a
 light effect. Without it the effect is left out of the firmware and of every list,
-and naming it is a configuration error. Until the clock has been set, the dial is
-drawn without hands.
+and naming it is a configuration error, in a `wled_fx.set_effect` or
+`wled_fx.play_once` action too. A name that comes from a lambda is only known on
+the device, which logs a warning and keeps the effect it is on. Until the clock has
+been set, the dial is drawn without hands.
 
 ### Which effects an output offers
 

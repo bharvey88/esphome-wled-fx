@@ -125,6 +125,40 @@ def test_naming_the_effect_without_a_clock_is_refused(tmp_path, block):
     assert "gives wled_fx no clock" in " ".join(output.split())
 
 
+ACTIONS = {
+    "set_effect": "wled_fx.set_effect: {id: fx, effect: Analog Clock 2D}",
+    "play_once": "wled_fx.play_once: {id: fx, effect: analog clock 2d, duration: 5s}",
+    "lambda": "wled_fx.set_effect: {id: fx, effect: !lambda 'return \"Analog Clock 2D\";'}",
+}
+
+
+def with_action(action: str, clock: bool) -> str:
+    """A nested action, so the check has to look below the top of a script."""
+    return (
+        "\nwled_fx:\n  - id: fx\n    display_id: matrix\n"
+        + ("    time_id: rtc_time\n" if clock else "")
+        + "\nscript:\n  - id: show_clock\n    then:\n      - if:\n"
+        + "          condition:\n            lambda: return true;\n"
+        + f"          then:\n            - {ACTIONS[action]}\n"
+    )
+
+
+@pytest.mark.parametrize("action", ["set_effect", "play_once"])
+def test_an_action_naming_the_effect_without_a_clock_is_refused(tmp_path, action):
+    code, output = run(tmp_path, with_action(action, clock=False), "config")
+    assert code != 0
+    assert "gives wled_fx no clock" in " ".join(output.split())
+
+
+@pytest.mark.parametrize(
+    ("action", "clock"),
+    [("set_effect", True), ("play_once", True), ("lambda", False)],
+)
+def test_an_action_is_accepted_otherwise(tmp_path, action, clock):
+    code, output = run(tmp_path, with_action(action, clock), "config")
+    assert code == 0, output
+
+
 def test_two_clocks_are_refused(tmp_path):
     code, output = run(
         tmp_path,

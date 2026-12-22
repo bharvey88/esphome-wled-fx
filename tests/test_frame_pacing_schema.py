@@ -206,3 +206,43 @@ def test_a_light_effect_takes_them_too(tmp_path):
     )
     assert ok, output
     assert "render_limit: 40ms" in output
+
+
+def test_an_update_interval_of_zero_is_refused_on_a_display(tmp_path):
+    # The pacing code divides by the interval.
+    ok, output = run_config(
+        tmp_path,
+        DISPLAY,
+        """
+        wled_fx:
+          id: fx
+          display_id: matrix
+          update_interval: 0ms
+        """,
+    )
+    assert not ok
+    assert "update_interval" in output
+
+
+def test_an_update_interval_of_zero_is_refused_on_a_light_effect(tmp_path):
+    ok, output = run_config(
+        tmp_path,
+        STRIP,
+        """
+        wled_fx:
+
+        light:
+          - platform: esp32_rmt_led_strip
+            id: strip
+            name: Strip
+            pin: GPIO16
+            num_leds: 60
+            rgb_order: GRB
+            chipset: WS2812
+            effects:
+              - wled_fx:
+                  update_interval: 0ms
+        """,
+    )
+    assert not ok
+    assert "update_interval" in output

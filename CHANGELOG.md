@@ -22,6 +22,21 @@ matching them. What it does not cover: everything outside the `api` namespace
 effect's index, which depends on the build's `effects:` list, and how an
 effect looks, which follows upstream WLED.
 
+## 0.7.1 (unreleased)
+
+- Less static internal RAM: a display build holds 608 B less than 0.7.0 and
+  40 B less than 0.6.2 (Game Day Scoreboard's Waveshare build, ESPHome
+  2026.11.3, read from the ELF). Three tables now exist only when a config
+  uses them:
+  - The output gamma table (256 B) is made at setup only when
+    `gamma_correct` is not 1.0, in PSRAM first. At 1.0 it was the identity.
+  - The custom palette table (192 B) is made by the first
+    `set_custom_palette()`, in PSRAM first.
+  - The second canvas and segment a crossfade uses (168 B) are made at setup
+    only when `transition:` is above 0, in internal RAM, since either
+    pair can hold the running effect.
+  Nothing read per pixel moved, and no effect draws anything different.
+
 ## 0.7.0 (2026-12-21)
 
 - Named controls: `controls: true` on an entry or light effect that pins one

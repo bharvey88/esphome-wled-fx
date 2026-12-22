@@ -323,6 +323,7 @@ enum class OutputFormat : uint8_t { RGB888, RGB565 };
  * display settings are enforced at codegen time. */
 class WledFxDisplay : public Component, public WledFxController {
  public:
+  ~WledFxDisplay() override { platform_free(this->gamma_lut_); }
   void set_display(display::Display *display) { this->display_ = display; }
   void set_dimensions(int width, int height) {
     this->width_ = width;
@@ -558,8 +559,11 @@ class WledFxDisplay : public Component, public WledFxController {
    * own wants this at 1.0 instead, and the hub75 driver is exactly that case
    * until its own `gamma_correct` is set to LINEAR. */
   float gamma_{2.2f};
-  // Gamma alone, kept so the combined table can be rebuilt without pow().
-  uint8_t gamma_lut_[256]{};
+  /* Gamma alone, kept so the combined table can be rebuilt without pow().
+   * Allocated by setup() (PSRAM first) and only when gamma_ is not 1.0; null
+   * is the identity, so a display with a curve of its own keeps the 256 bytes.
+   * Read once per rebuild of output_lut_, never per pixel. */
+  uint8_t *gamma_lut_{nullptr};
   // Gamma, the master brightness, then the cap: what the frame is built from.
   uint8_t output_lut_[256]{};
   // The brightness output_lut_ was built for. 256 is "rebuild it".

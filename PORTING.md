@@ -896,6 +896,18 @@ the display keeps its copy private. Measured on that 35x25 matrix (ESPHome
 a median of 2,598 us a frame to 1,342 us, render time unchanged, for 1,228 bytes
 of flash and the 1,750 byte table. Every other display keeps the path above.
 
+The direct push never calls the display's `update()`, so a display with a
+`lambda:`, `pages:` or `show_test_card: true` keeps the path above too, and they
+still draw over the effect. What else differs from going through the display:
+
+- `schedule_show()` runs every frame, where `display()` only calls it when an LED
+  changed. A still effect, or a light that is off, keeps resending the strip.
+- An LED the `pixel_mapper` never returns keeps whatever the light last put
+  there. `display()` wrote it black.
+- The rotation and the `pixel_mapper` are read once, in `setup()`. Changing
+  either from a lambda later does nothing, and neither does a writer, a page or
+  the test card set from one.
+
 ### The one hot spot left alone on purpose
 
 `sin16_t` is Bhaskara I's sine approximation as a 64 bit multiply and a 64 by

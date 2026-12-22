@@ -66,12 +66,14 @@ from esphome.const import (
     CONF_ICON,
     CONF_ID,
     CONF_INITIAL_STATE,
+    CONF_LAMBDA,
     CONF_MICROPHONE,
     CONF_MIRROR_X,
     CONF_MIRROR_Y,
     CONF_MODE,
     CONF_NAME,
     CONF_OUTPUT_ID,
+    CONF_PAGES,
     CONF_PIXEL_MAPPER,
     CONF_PLATFORM,
     CONF_RED,
@@ -1457,6 +1459,15 @@ def _check_named_controls(full_config, entries, allow_list):
     return allow_list
 
 
+def _display_draws(display_config) -> bool:
+    """Whether the display's own configuration draws something in update()."""
+    return bool(
+        display_config.get(CONF_LAMBDA)
+        or display_config.get(CONF_PAGES)
+        or display_config.get(display.CONF_SHOW_TEST_CARD)
+    )
+
+
 def _final_validate(config):
     """A display handed to wled_fx must not also be driven by its own poller."""
     full_config = fv.full_config.get()
@@ -1567,11 +1578,14 @@ def _final_validate(config):
         if (
             display_config.get(CONF_PLATFORM) == "addressable_light"
             and output_format == "rgb888"
+            and not _display_draws(display_config)
         ):
             # Going through the display costs a copy into its buffer and a
             # second one from there into the light every frame, so the frame
             # is written into the light directly, through the same rotation
-            # and pixel_mapper. See WledFxDisplay::set_light_display().
+            # and pixel_mapper. See WledFxDisplay::set_light_display(). A
+            # display that draws something of its own over the effect does it
+            # in update(), which that path never calls, so it keeps the other.
             CORE.data.setdefault(_LIGHT_DISPLAY_KEY, {})[str(entry[CONF_ID])] = (
                 display_config.get(CONF_PIXEL_MAPPER)
             )

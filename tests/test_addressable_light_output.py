@@ -160,6 +160,28 @@ def test_addressable_light_without_a_mapper(tmp_path):
 
 
 @needs_never
+@pytest.mark.parametrize(
+    "extra",
+    [
+        "lambda: it.line(0, 0, 7, 7);",
+        "pages:\n  - lambda: it.fill(Color::BLACK);",
+        "show_test_card: true",
+    ],
+    ids=["lambda", "pages", "test card"],
+)
+def test_a_display_that_draws_keeps_the_display_path(tmp_path, extra):
+    generated = generate(tmp_path, light_display(extra))
+    assert "set_light_display" not in generated
+    assert "WLED_FX_ADDRESSABLE_LIGHT" not in generated
+
+
+@needs_never
+def test_a_test_card_left_off_changes_nothing(tmp_path):
+    generated = generate(tmp_path, light_display("show_test_card: false"))
+    assert "fx->set_light_display(matrix, nullptr);" in generated
+
+
+@needs_never
 def test_addressable_light_in_rgb565_keeps_the_display_path(tmp_path):
     generated = generate(tmp_path, light_display(entry="output_format: rgb565"))
     assert "set_light_display" not in generated

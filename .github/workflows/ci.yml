@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, beta]
     # Contact sheets are only rendered on a tag or a manual run, so a tag has to
     # be able to start a run for that to mean anything.
     tags: ["v*"]

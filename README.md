@@ -445,7 +445,8 @@ Which of them an output offers depends on its shape: **167 on a 1D output** and 
 
 ```yaml
 external_components:
-  - source: github://bharvey88/esphome-wled-fx
+  # @main is the latest release. @beta is the next one, for testing.
+  - source: github://bharvey88/esphome-wled-fx@main
 
 # A bare wled_fx block is what puts the effect into the light effect registry.
 wled_fx:
@@ -1868,6 +1869,16 @@ python tools/compare_tags.py v0.6.2 HEAD --markdown
 Both builds run on the same machine with the same compiler, so a changed hash
 is a code change, not a platform one. `--size` and `--frames` render more than
 the golden file's 40 frames at 64x64, and `--effect` one effect only.
+
+## Branches and releases
+
+- `beta` is the default branch. Open pull requests against it.
+- A prerelease (`v0.8.0-beta.1` and so on) is tagged on `beta` once it is worth
+  testing on real hardware.
+- When a beta has held up, `beta` is merged into `main` and the release is
+  tagged there. `main` only moves for a release.
+- To try what is coming, point at `@beta`. To stay on releases, point at `@main`
+  or a tag such as `@v0.7.0`.
 
 ## Contributing an effect
 

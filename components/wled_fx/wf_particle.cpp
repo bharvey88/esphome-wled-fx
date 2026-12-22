@@ -869,7 +869,7 @@ void ParticleSystem2D::renderLargeParticle(const uint32_t size, const uint32_t p
         render_y -= matrixY;
       }
       // One wrap is not enough when the matrix is narrower than the particle
-      // box (under about 6 px): skip what is still off the matrix.
+      // box (5 px or under): skip what is still off the matrix.
       if (render_x < 0 || render_x > maxXpixel || render_y < 0 || render_y > maxYpixel)
         continue;
 

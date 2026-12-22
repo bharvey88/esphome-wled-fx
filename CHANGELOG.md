@@ -36,7 +36,8 @@ effect looks, which follows upstream WLED.
     only when `transition:` is above 0, in internal RAM, since either
     pair can hold the running effect.
   Nothing read per pixel moved, and no effect draws anything different.
-- Fixed four crashes, none of them reachable at 64x64 or 128x64:
+- Fixed four crashes. With a nonzero `update_interval`, none of them is
+  reachable at 64x64 or 128x64:
   - `update_interval: 0ms` divided by zero in the frame pacing. It is now
     refused, with 1 ms the floor.
   - A particle effect that could not fit its system (a 2x2 matrix, the audio
@@ -46,7 +47,8 @@ effect looks, which follows upstream WLED.
   - Snow Fall put its column list at an odd address on sizes such as 10x10
     and 30x30, which traps on ESP32.
   - Large particles with wrap on a matrix or strip narrower than the particle
-    (under about 6 px) wrote outside the canvas.
+    (5 px or under on a matrix, under 10 px on a strip) wrote outside the
+    canvas.
 
 ## 0.7.0 (2026-12-21)
 

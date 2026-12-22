@@ -36,8 +36,8 @@ effect looks, which follows upstream WLED.
     only when `transition:` is above 0, in internal RAM, since either
     pair can hold the running effect.
   Nothing read per pixel moved, and no effect draws anything different.
-- Rounder circles in Blobs, from WLED (#5798): a blob no longer has a single
-  pixel sticking out on each side. No other effect changes.
+- Rounder circles in Blobs, from WLED (#5798): a blob of radius 2 or more no
+  longer has a single pixel sticking out on each side. No other effect changes.
 
 ## 0.7.0 (2026-12-21)
 

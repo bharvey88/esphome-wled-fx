@@ -1440,11 +1440,11 @@ void test_hourglass_fill() {
 
 // --- circles --------------------------------------------------------------------
 
-/* WLED #5798. The hard edged outline stepped its error term after moving x and
- * y instead of before, so it ran outside the true circle; the filled disc
- * stopped at the exact radius, which leaves one pixel alone at each of the four
- * ends. A disc now holds every pixel within half a pixel of its radius, the
- * outline stays on it, and from radius 2 up an end is three pixels or wider. */
+/* WLED #5798. The filled disc stopped at the exact radius, which leaves one
+ * pixel alone at each of the four ends; the hard edged outline stepped its error
+ * term with the next pixel's x and y, and cut up to 1.2 pixels inside the circle.
+ * Both are held to the true distance from the centre here, in squares: half a
+ * pixel either side of r is r * r - r to r * r + r. */
 void test_circles() {
   printf("circles\n");
   constexpr int SIZE = 72, C = SIZE / 2;
@@ -1467,21 +1467,32 @@ void test_circles() {
         mask[y * SIZE + x] = seg.get_pixel_color_xy(x, y) != 0;
     return mask;
   };
-  int outside = 0, narrow = 0;
+  int wrong = 0, off = 0, gaps = 0;
   for (int radius = 2; radius <= 32; radius++) {
     const Mask disc = draw(true, radius);
     const Mask ring = draw(false, radius);
-    int end = 0;
-    for (int i = 0; i < SIZE * SIZE; i++) {
-      if (i / SIZE == C - radius)
-        end += disc[i];
-      outside += ring[i] && !disc[i];
+    const int inner = radius * radius - radius, outer = radius * radius + radius;
+    // The columns of the lower right octant the outline has a pixel in.
+    std::vector<uint8_t> column(radius + 1);
+    for (int y = 0; y < SIZE; y++) {
+      for (int x = 0; x < SIZE; x++) {
+        const int dx = x - C, dy = y - C;
+        const int d2 = dx * dx + dy * dy;
+        wrong += disc[y * SIZE + x] != (d2 < outer);
+        if (!ring[y * SIZE + x])
+          continue;
+        off += d2 <= inner || d2 > outer;
+        if (dx >= 0 && dy >= dx && dx <= radius)
+          column[dx] = 1;
+      }
     }
-    narrow += end < 3;
+    for (int x = 0; 2 * x * x <= radius * radius; x++)
+      gaps += !column[x];
   }
-  printf("      radius 2 to 32: %d outline pixels off the disc, %d discs with a one pixel end\n", outside, narrow);
-  check(outside == 0, "the outline of a circle stays on the filled one");
-  check(narrow == 0, "a filled circle has no pixel sticking out at its ends");
+  printf("      radius 2 to 32: %d wrong disc pixels, %d outline pixels over half a pixel off, %d gaps\n", wrong, off,
+         gaps);
+  check(wrong == 0, "a filled circle is every pixel within half a pixel of its radius");
+  check(off == 0 && gaps == 0, "the outline follows the circle all the way round");
 }
 
 int main() {

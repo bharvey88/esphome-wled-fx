@@ -1513,3 +1513,17 @@ specified.
 
     PS Fireworks 1D also takes WLED #5925's `sqrtf` for a double precision
     `sqrt` on the rocket's launch speed; its frames are unchanged.
+
+46. **Circles carry WLED's fix from after 16.0.1 (#5798).** `fill_circle()`
+    without `soft` drew the pixels within the exact radius, which leaves one
+    pixel alone at each of the four ends. It now draws those within half a
+    pixel more (`x * x + y * y < r * r + r`). `draw_circle()` without `soft`
+    stepped its error term with the x and y of the next pixel, so the outline
+    ran outside the circle; it now steps before moving, as Bresenham's does.
+    The `soft` versions are unchanged.
+
+    Blobs is the only effect that calls either one without `soft`.
+    `effect_test` draws both at radius 2 to 32: the outline must stay on the
+    filled circle and no end may be one pixel wide. Before the fix 776 outline
+    pixels were off it and all 31 circles had one pixel ends. `golden.txt`
+    changes for Blobs and the other 222 effects draw the same.

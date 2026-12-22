@@ -5,6 +5,7 @@
  * one class; nothing else needs to know how an effect is invoked. */
 
 #include <cstdint>
+#include <memory>
 
 #include "wf_canvas.h"
 #include "wf_registry.h"
@@ -104,7 +105,7 @@ class Engine {
   void set_transition_ms(uint32_t ms) { this->transition_ms_ = ms; }
   uint32_t transition_ms() const { return this->transition_ms_; }
   // Whether init() allocated the second canvas.
-  bool can_transition() const { return this->from_canvas_->is_allocated(); }
+  bool can_transition() const { return this->from_canvas_ != nullptr && this->from_canvas_->is_allocated(); }
   bool in_transition() const { return this->from_effect_ != nullptr; }
   /* The outgoing effect's canvas, while in_transition(). Its frame is the one
    * render() last drew, at the same timestamp as canvas(). */
@@ -242,15 +243,23 @@ class Engine {
   // Advances a crossfade to `now`, ending it when its time is up.
   void update_transition_(uint32_t now);
 
-  /* Two of each, for a crossfade; without one only the running effect's
-   * canvas is allocated. The pointers are the running effect's, and the
-   * other pair, which is the outgoing effect's during a crossfade. */
-  Canvas canvases_[2];
-  Segment segments_[2];
-  Canvas *canvas_{&canvases_[0]};
-  Segment *seg_{&segments_[0]};
-  Canvas *from_canvas_{&canvases_[1]};
-  Segment *from_seg_{&segments_[1]};
+  /* Two of each for a crossfade. The second pair is made by the first init()
+   * with transition_ms() above 0 and kept, so a build without crossfades
+   * keeps its 168 bytes of internal RAM (a Segment is 152). The pointers are
+   * the running effect's, and the other pair, which is the outgoing effect's
+   * during a crossfade; from_ are null until the second pair exists. The two
+   * swap at each crossfade, so either can be the running one. */
+  struct Pair {
+    Canvas canvas;
+    Segment seg;
+  };
+  Canvas first_canvas_;
+  Segment first_seg_;
+  std::unique_ptr<Pair> second_;
+  Canvas *canvas_{&first_canvas_};
+  Segment *seg_{&first_seg_};
+  Canvas *from_canvas_{nullptr};
+  Segment *from_seg_{nullptr};
   const EffectInfo *from_effect_{nullptr};
   uint32_t transition_ms_{0};
   uint32_t transition_start_{0};

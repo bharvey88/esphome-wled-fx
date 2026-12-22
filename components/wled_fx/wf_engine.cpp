@@ -3,6 +3,8 @@
 
 #include "wf_engine.h"
 
+#include <new>
+
 namespace esphome {
 namespace wled_fx {
 
@@ -17,9 +19,18 @@ bool Engine::init(uint16_t width, uint16_t height) {
    * once a frame by the blend, not drawn into pixel by pixel more than the
    * first one is. */
   if (this->transition_ms_ > 0) {
+    if (this->second_ == nullptr) {
+      /* Internal RAM, from the ordinary heap: half the time it holds the
+       * running effect's segment, which every effect reads per pixel. */
+      this->second_.reset(new (std::nothrow) Pair());
+      if (this->second_ == nullptr)
+        return false;
+      this->from_canvas_ = &this->second_->canvas;
+      this->from_seg_ = &this->second_->seg;
+    }
     if (!this->from_canvas_->allocate(width, height, false) || !this->from_seg_->set_canvas(this->from_canvas_))
       return false;
-  } else {
+  } else if (this->from_canvas_ != nullptr) {
     this->from_canvas_->release();
   }
   if (this->effect_ == nullptr && EffectRegistry::count() > 0)

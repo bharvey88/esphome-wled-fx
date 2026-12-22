@@ -1418,7 +1418,7 @@ What has been checked:
 * Render time per effect at both sizes, on the host, is in
   [docs/EFFECT-COSTS.md](docs/EFFECT-COSTS.md). The median effect takes about
   4 times as long as at 64x64 (3.9 times at 128x128, half of them between 3.7
-  and 4.0; 4.1 times at 256x64). Device frame rates at these sizes have not
+  and 4.0; 4.0 times at 256x64). Device frame rates at these sizes have not
   been measured.
 * A crossfade (`transition_length` above 0) allocates a second canvas at
   setup: 67,152 B at 128x128 and 68,688 B at 256x64, in PSRAM, plus the
@@ -1657,10 +1657,11 @@ replaced by the first effect the output offers:
 The effect select follows the switch. If the slow effect is itself the first
 one offered, there is nothing to switch to: it is logged once and keeps running.
 The guard is off unless set because what is slow depends on the canvas: on a
-128x64 Game Day panel the slowest of its 52 effects, Distortion Waves, averages
-53 ms to render, close enough to 60 that a busy loop could tip it over, and at
-256x64 it would roughly double. Set the limit from the `render_time` sensor on
-your own panel, with room to spare.
+128x64 Game Day panel the slowest of its 52 effects, Distortion Waves, averaged
+53 ms to render on the Default palette and 68 ms on a team colors palette, which
+is already over 60, and at 256x64 it would roughly double. Set the limit from
+the `render_time` sensor on your own panel, with the palettes you use and room
+to spare.
 
 `wled_fx.set_throttle` renders one frame every `divisor` intervals until it is
 set back to 1, for when something else needs the CPU for a while, a firmware
@@ -1710,6 +1711,8 @@ On the host, `tools/wsl/wfx.ps1 bench` times every effect and
 ESP32-S3, its host microseconds a frame at 64x64 and 128x64, and the fps a Game
 Day panel holds for the effects it carries, at 64x64 and 128x64. The same
 numbers are in [docs/effect-costs.json](docs/effect-costs.json) for tools.
+[docs/SOAK-0.7.0.md](docs/SOAK-0.7.0.md) is the 16.6 hour panel run behind the
+0.7.0 column: what ran, memory, and what it does not show.
 `tools/effect_costs.py` writes both, and CI fails when the flash column no
 longer matches the code: an effect added or gone, or an effect's bytes, or the
 own, shared or metadata totals, moved by more than 32 B or 3 percent,

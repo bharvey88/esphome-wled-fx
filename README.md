@@ -479,7 +479,8 @@ Which of them an output offers depends on its shape: **173 on a 1D output** and 
 
 ```yaml
 external_components:
-  - source: github://bharvey88/esphome-wled-fx
+  # @main is the latest release. @beta is the next one, for testing.
+  - source: github://bharvey88/esphome-wled-fx@main
 
 # A bare wled_fx block is what puts the effect into the light effect registry.
 wled_fx:
@@ -1474,7 +1475,7 @@ What has been checked:
 * Render time per effect at both sizes, on the host, is in
   [docs/EFFECT-COSTS.md](docs/EFFECT-COSTS.md). The median effect takes about
   4 times as long as at 64x64 (3.9 times at 128x128, half of them between 3.7
-  and 4.0; 4.1 times at 256x64). Device frame rates at these sizes have not
+  and 4.0; 4.0 times at 256x64). Device frame rates at these sizes have not
   been measured.
 * A crossfade (`transition_length` above 0) allocates a second canvas at
   setup: 67,152 B at 128x128 and 68,688 B at 256x64, in PSRAM, plus the
@@ -1713,10 +1714,11 @@ replaced by the first effect the output offers:
 The effect select follows the switch. If the slow effect is itself the first
 one offered, there is nothing to switch to: it is logged once and keeps running.
 The guard is off unless set because what is slow depends on the canvas: on a
-128x64 Game Day panel the slowest of its 52 effects, Distortion Waves, averages
-53 ms to render, close enough to 60 that a busy loop could tip it over, and at
-256x64 it would roughly double. Set the limit from the `render_time` sensor on
-your own panel, with room to spare.
+128x64 Game Day panel the slowest of its 52 effects, Distortion Waves, averaged
+53 ms to render on the Default palette and 68 ms on a team colors palette, which
+is already over 60, and at 256x64 it would roughly double. Set the limit from
+the `render_time` sensor on your own panel, with the palettes you use and room
+to spare.
 
 `wled_fx.set_throttle` renders one frame every `divisor` intervals until it is
 set back to 1, for when something else needs the CPU for a while, a firmware
@@ -1766,14 +1768,18 @@ On the host, `tools/wsl/wfx.ps1 bench` times every effect and
 ESP32-S3, its host microseconds a frame at 64x64 and 128x64, and the fps a Game
 Day panel holds for the effects it carries, at 64x64 and 128x64. The same
 numbers are in [docs/effect-costs.json](docs/effect-costs.json) for tools.
-`tools/effect_costs.py` writes both, and CI fails when the flash column no
-longer matches the code: an effect added or gone, or an effect's bytes, or the
+[docs/SOAK-0.7.0.md](docs/SOAK-0.7.0.md) is the 16.6 hour panel run behind the
+0.7.0 column: what ran, memory, and what it does not show.
+`tools/effect_costs.py` writes both. Pull requests into `beta` leave them alone:
+CI only reports what is out of date there, and a maintainer rewrites the table
+before a release. On `main`, CI fails when the flash column no longer matches
+the code: an effect added or gone, or an effect's bytes, or the
 own, shared or metadata totals, moved by more than 32 B or 3 percent,
 whichever is larger. Smaller moves are the linker shifting sections when other
 code changes, and the gap between a Windows and a Linux build, so they are
 listed in the log and do not fail. The engine row is listed, not checked: a
 front end change moves it, and each PR measures that with its own compiles.
-To rebuild the table before pushing a change to an effect, compile
+To rebuild the table, compile
 `tools/effect_costs/matrix-s3.yaml` with the ESPHome version the JSON names,
 then run `python tools/effect_costs.py flash --build
 tools/effect_costs/.esphome/build/wfx-costs-s3 --out flash.json` and
@@ -1926,7 +1932,22 @@ Both builds run on the same machine with the same compiler, so a changed hash
 is a code change, not a platform one. `--size` and `--frames` render more than
 the golden file's 40 frames at 64x64, and `--effect` one effect only.
 
-## Contributing an effect
+## Branches and releases
+
+- `beta` is the default branch. Open pull requests against it.
+- A prerelease (`v0.8.0-beta.1` and so on) is tagged on `beta` once it is worth
+  testing on real hardware.
+- When a beta has held up, `beta` is merged into `main` and the release is
+  tagged there. `main` only moves for a release.
+- To try what is coming, point at `@beta`. To stay on releases, point at `@main`
+  or a tag such as `@v0.7.0`.
+
+## Contributing
+
+[CONTRIBUTING.md](CONTRIBUTING.md) has the short version: which branch, what to
+run, and which files to leave alone.
+
+### Contributing an effect
 
 Read `PORTING.md`. It has the exact transform table, the file conventions, how the
 metadata string is parsed, the traps, and the workflow for porting a batch of

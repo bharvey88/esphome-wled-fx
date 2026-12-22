@@ -351,7 +351,15 @@ void WledFxDisplay::setup() {
     return;
   }
 
-  build_output_gamma_lut(this->gamma_, this->gamma_lut_);
+  if (this->gamma_ != 1.0f && this->gamma_lut_ == nullptr) {
+    this->gamma_lut_ = static_cast<uint8_t *>(platform_alloc(256));
+    if (this->gamma_lut_ == nullptr) {
+      ESP_LOGE(TAG, "Gamma table allocation failed");
+      this->mark_failed();
+      return;
+    }
+    build_output_gamma_lut(this->gamma_, this->gamma_lut_);
+  }
 
   /* The canvas is the output's size divided by render_scale, and halved again
    * on a mirrored axis; the effect scratch scales with it, because every effect

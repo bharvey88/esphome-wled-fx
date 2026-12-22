@@ -226,6 +226,12 @@ UPDATE_INTERVAL_NEVER = 4294967295
 # wf_segment.h and with frame_interval_ in wled_fx_light.h.
 FRAMETIME = "23ms"
 DEFAULT_FRAME_INTERVAL = cv.positive_time_period_milliseconds(FRAMETIME)
+# A frame interval of 0 would divide by zero in the pacing code, so 1 ms is
+# the floor. That is already far faster than any panel can be pushed.
+_FRAME_INTERVAL = cv.All(
+    cv.positive_time_period_milliseconds,
+    cv.Range(min=cv.TimePeriod(milliseconds=1)),
+)
 
 # WLED's own output gamma, applied to the finished frame in show()
 # (wled00/FX_fcn.cpp:1723) and on by default there (wled00/wled.h:412 and :414).
@@ -1121,7 +1127,7 @@ _ENTRY_SCHEMA = cv.Schema(
         # above: an entry with no display never becomes a component.
         cv.Optional(CONF_INCLUDE_1D_EFFECTS): cv.boolean,
         cv.Optional(CONF_AUDIO): AUDIO_SCHEMA,
-        cv.Optional(CONF_UPDATE_INTERVAL): cv.positive_time_period_milliseconds,
+        cv.Optional(CONF_UPDATE_INTERVAL): _FRAME_INTERVAL,
         cv.Optional(CONF_CONTROLS): _controls_option,
         # Build-wide, so it is allowed on an entry with no display and every
         # entry has to agree. _final_validate() checks that and emits the flag.
@@ -2057,7 +2063,7 @@ LIGHT_EFFECT_SCHEMA = cv.Schema(
         cv.Optional(CONF_INCLUDE_1D_EFFECTS, default=False): cv.boolean,
         cv.Optional(
             CONF_UPDATE_INTERVAL, default=FRAMETIME
-        ): cv.positive_time_period_milliseconds,
+        ): _FRAME_INTERVAL,
         cv.Optional(CONF_CONTROLS): _controls_option,
         **PACING_SCHEMA,
         **CONTROL_SCHEMA,

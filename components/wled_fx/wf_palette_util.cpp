@@ -10,9 +10,11 @@
 #include "wf_optimize.h"
 
 #include <cstring>
+#include <new>
 #include <utility>
 
 #include "wf_palettes.h"
+#include "wf_platform.h"
 
 namespace esphome {
 namespace wled_fx {
@@ -70,8 +72,12 @@ namespace {
 
 const char *const CUSTOM_PALETTE_NAMES[CUSTOM_PALETTE_SLOTS] = {"Team", "Team 2", "Team 3", "Team 4"};
 
-// 4 x 48 bytes, built when a slot is set and only read after that.
-CRGBPalette16 custom_palettes[CUSTOM_PALETTE_SLOTS];
+/* 4 x 48 bytes, built when a slot is set and only read after that. Allocated
+ * by the first set_custom_palette() (PSRAM first, like the effect scratch), so
+ * a build that never sets one keeps the 192 bytes of internal RAM a static
+ * table would hold. A palette is copied out of here once per palette load,
+ * never read per pixel. Kept for the life of the device once made. */
+CRGBPalette16 *custom_palettes = nullptr;
 uint8_t custom_set_mask = 0;
 uint8_t custom_generation = 0;
 
@@ -108,6 +114,14 @@ bool set_custom_palette(uint8_t slot, const PaletteStop *stops, size_t count) {
     buffer[i].r = stops[i].r;
     buffer[i].g = stops[i].g;
     buffer[i].b = stops[i].b;
+  }
+  if (custom_palettes == nullptr) {
+    void *block = platform_alloc(sizeof(CRGBPalette16) * CUSTOM_PALETTE_SLOTS);
+    if (block == nullptr)
+      return false;
+    custom_palettes = static_cast<CRGBPalette16 *>(block);
+    for (uint8_t i = 0; i < CUSTOM_PALETTE_SLOTS; i++)
+      new (&custom_palettes[i]) CRGBPalette16();
   }
   // FastLED's loadDynamicGradientPalette() and the operator= the cpt-city
   // palettes use are the same code; this port has the one.

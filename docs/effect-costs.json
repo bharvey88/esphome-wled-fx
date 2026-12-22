@@ -210,17 +210,19 @@
   }
  },
  "panels": {
-  "128x64": {
-   "host": "gameday-74e004.local",
+  "128x64 v0.6.2": {
    "settle_s": 25.0,
    "measured": "2026-12-08T14:30-06:00",
-   "description": "Game Day Scoreboard v2026.11.7 (wled-fx v0.6.2, optimize: speed) on an ESP32-S3 MoonHub75 driving two 64x64 HUB75 panels as one 128x64 canvas, with its fps, render and output time sensors made visible for the run. Each of the 52 effects Game Day carries for 25 s at speed and intensity 128 and the Default palette, then the sensors read over the web API. Measured 2026-12-08."
+   "description": "Game Day Scoreboard v2026.11.7 (wled-fx v0.6.2, optimize: speed) on an ESP32-S3 MoonHub75 driving two 64x64 HUB75 panels as one 128x64 canvas, with its fps, render and output time sensors made visible for the run. Each of the 52 effects Game Day carries for 25 s at speed and intensity 128 and the Default palette, then the sensors read over the web API. Measured 2026-12-08. 0.7.0 changed Colored Bursts, Crazy Bees, Metaballs, Plasma Ball, Polar Lights, Rotozoomer and Sun Radiation at this size, so take the v0.7.0 column for those."
   },
-  "64x64": {
-   "host": "gameday-500ebc.local",
+  "64x64 v0.6.2": {
    "settle_s": 25.0,
    "measured": "2026-12-08T14:30-06:00",
-   "description": "The same build and method on a MoonHub75 driving one 64x64 panel. Measured 2026-12-08."
+   "description": "The same build and method as the 128x64 v0.6.2 column, on a MoonHub75 driving one 64x64 panel. Measured 2026-12-08. Not measured again since: 0.7.0 changed Crazy Bees, Metaballs, Plasma Ball, Polar Lights and Sun Radiation at this size, so theirs are out of date."
+  },
+  "128x64 v0.7.0": {
+   "measured": "2026-12-20 to 2026-12-21",
+   "description": "A development build of Game Day Scoreboard with wled-fx at 18d4e7a, the code 0.7.0 shipped, on an ESP32-S3 MoonHub75 driving two 64x64 HUB75 panels as one 128x64 canvas. The median of 4 or 5 readings an effect over a 16.6 hour run ([SOAK-0.7.0.md](SOAK-0.7.0.md)). It used that panel's own settings, a team colors palette with speed 50 and intensity 200 as read partway through, not the Default palette and 128 of the v0.6.2 column, so a difference between the two is not always the code: Distortion Waves has not changed, and from its code should be slower on any palette but Default. Measured 2026-12-20 to 2026-12-21."
   }
  },
  "effects": [
@@ -244,15 +246,20 @@
     "256x64": 133.3
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 37,
      "render_us": 5698,
      "output_us": 12744
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 2716,
      "output_us": 6323
+    },
+    "128x64 v0.7.0": {
+     "fps": 36.3,
+     "render_us": 5711,
+     "output_us": 13394
     }
    }
   },
@@ -276,15 +283,20 @@
     "256x64": 30.5
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 918,
      "output_us": 12721
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 284,
      "output_us": 6323
+    },
+    "128x64 v0.7.0": {
+     "fps": 43.4,
+     "render_us": 912,
+     "output_us": 13371
     }
    }
   },
@@ -308,15 +320,20 @@
     "256x64": 18.9
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 866,
      "output_us": 12768
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 311,
      "output_us": 6322
+    },
+    "128x64 v0.7.0": {
+     "fps": 43.3,
+     "render_us": 888,
+     "output_us": 13392
     }
    }
   },
@@ -340,15 +357,20 @@
     "256x64": 18.8
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 873,
      "output_us": 12766
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 313,
      "output_us": 6320
+    },
+    "128x64 v0.7.0": {
+     "fps": 43.3,
+     "render_us": 897,
+     "output_us": 13393
     }
    }
   },
@@ -372,15 +394,20 @@
     "256x64": 179.9
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 33.3,
      "render_us": 8777,
      "output_us": 12753
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 5199,
      "output_us": 6322
+    },
+    "128x64 v0.7.0": {
+     "fps": 31.1,
+     "render_us": 10369,
+     "output_us": 13405
     }
    }
   },
@@ -404,15 +431,20 @@
     "256x64": 19.0
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 651,
      "output_us": 12742
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 64,
      "output_us": 6318
+    },
+    "128x64 v0.7.0": {
+     "fps": 43.4,
+     "render_us": 650,
+     "output_us": 13396
     }
    }
   },
@@ -436,15 +468,20 @@
     "256x64": 29.2
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 690,
      "output_us": 12739
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 263,
      "output_us": 6321
+    },
+    "128x64 v0.7.0": {
+     "fps": 43.4,
+     "render_us": 690,
+     "output_us": 13373
     }
    }
   },
@@ -2988,15 +3025,20 @@
     "256x64": 31.7
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 413,
      "output_us": 12877
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 188,
      "output_us": 6322
+    },
+    "128x64 v0.7.0": {
+     "fps": 43.4,
+     "render_us": 427,
+     "output_us": 13524
     }
    }
   },
@@ -3020,15 +3062,20 @@
     "256x64": 788.1
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 26.4,
      "render_us": 16694,
      "output_us": 12769
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 7829,
      "output_us": 6322
+    },
+    "128x64 v0.7.0": {
+     "fps": 25.8,
+     "render_us": 16690,
+     "output_us": 13425
     }
    }
   },
@@ -3052,15 +3099,20 @@
     "256x64": 21.9
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 797,
      "output_us": 12727
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 368,
      "output_us": 6326
+    },
+    "128x64 v0.7.0": {
+     "fps": 43.4,
+     "render_us": 893,
+     "output_us": 13369
     }
    }
   },
@@ -3084,15 +3136,20 @@
     "256x64": 32.8
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 731,
      "output_us": 12746
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 290,
      "output_us": 6322
+    },
+    "128x64 v0.7.0": {
+     "fps": 43.4,
+     "render_us": 747,
+     "output_us": 13393
     }
    }
   },
@@ -3116,15 +3173,20 @@
     "256x64": 188.6
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 35.8,
      "render_us": 6855,
      "output_us": 12741
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 3438,
      "output_us": 6323
+    },
+    "128x64 v0.7.0": {
+     "fps": 34.6,
+     "render_us": 6942,
+     "output_us": 13395
     }
    }
   },
@@ -3148,15 +3210,20 @@
     "256x64": 40.0
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 1117,
      "output_us": 12739
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 463,
      "output_us": 6320
+    },
+    "128x64 v0.7.0": {
+     "fps": 43.4,
+     "render_us": 1152,
+     "output_us": 13394
     }
    }
   },
@@ -3180,15 +3247,20 @@
     "256x64": 99.3
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 41.7,
      "render_us": 2904,
      "output_us": 12747
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 1559,
      "output_us": 6323
+    },
+    "128x64 v0.7.0": {
+     "fps": 40.1,
+     "render_us": 3081,
+     "output_us": 13396
     }
    }
   },
@@ -3212,15 +3284,20 @@
     "256x64": 39.4
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 1218,
      "output_us": 12749
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 512,
      "output_us": 6321
+    },
+    "128x64 v0.7.0": {
+     "fps": 43.4,
+     "render_us": 1220,
+     "output_us": 13396
     }
    }
   },
@@ -3244,15 +3321,20 @@
     "256x64": 290.7
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 34.4,
      "render_us": 8324,
      "output_us": 12744
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 4114,
      "output_us": 6320
+    },
+    "128x64 v0.7.0": {
+     "fps": 33.2,
+     "render_us": 8320,
+     "output_us": 13399
     }
    }
   },
@@ -3276,15 +3358,20 @@
     "256x64": 138.2
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 37,
      "render_us": 5734,
      "output_us": 12738
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 2810,
      "output_us": 6322
+    },
+    "128x64 v0.7.0": {
+     "fps": 35.7,
+     "render_us": 5787,
+     "output_us": 13394
     }
    }
   },
@@ -3308,15 +3395,20 @@
     "256x64": 187.5
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 34.7,
      "render_us": 7682,
      "output_us": 12896
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 3019,
      "output_us": 6329
+    },
+    "128x64 v0.7.0": {
+     "fps": 34.1,
+     "render_us": 7227,
+     "output_us": 13537
     }
    }
   },
@@ -3340,15 +3432,20 @@
     "256x64": 295.9
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 26.2,
      "render_us": 17161,
      "output_us": 12756
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 8590,
      "output_us": 6324
+    },
+    "128x64 v0.7.0": {
+     "fps": 25.6,
+     "render_us": 17174,
+     "output_us": 13400
     }
    }
   },
@@ -3372,15 +3469,20 @@
     "256x64": 268.1
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 32.2,
      "render_us": 9829,
      "output_us": 12759
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 4930,
      "output_us": 6320
+    },
+    "128x64 v0.7.0": {
+     "fps": 31.4,
+     "render_us": 9845,
+     "output_us": 13402
     }
    }
   },
@@ -3404,15 +3506,20 @@
     "256x64": 36.5
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 1142,
      "output_us": 12744
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 702,
      "output_us": 6323
+    },
+    "128x64 v0.7.0": {
+     "fps": 43.4,
+     "render_us": 1158,
+     "output_us": 13394
     }
    }
   },
@@ -3436,15 +3543,20 @@
     "256x64": 516.1
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 26.9,
      "render_us": 16164,
      "output_us": 12760
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 8059,
      "output_us": 6324
+    },
+    "128x64 v0.7.0": {
+     "fps": 26.2,
+     "render_us": 16343,
+     "output_us": 13410
     }
    }
   },
@@ -3468,15 +3580,20 @@
     "256x64": 205.7
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 23,
      "render_us": 22509,
      "output_us": 12751
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 38.4,
      "render_us": 11443,
      "output_us": 6324
+    },
+    "128x64 v0.7.0": {
+     "fps": 33.3,
+     "render_us": 8106,
+     "output_us": 13397
     }
    }
   },
@@ -3500,15 +3617,20 @@
     "256x64": 575.1
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 25.6,
      "render_us": 18100,
      "output_us": 12750
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 41.8,
      "render_us": 9022,
      "output_us": 6320
+    },
+    "128x64 v0.7.0": {
+     "fps": 24.9,
+     "render_us": 17919,
+     "output_us": 13398
     }
    }
   },
@@ -3532,15 +3654,20 @@
     "256x64": 134.9
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 37,
      "render_us": 5714,
      "output_us": 12750
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 2759,
      "output_us": 6327
+    },
+    "128x64 v0.7.0": {
+     "fps": 36.3,
+     "render_us": 5725,
+     "output_us": 13394
     }
    }
   },
@@ -3564,15 +3691,20 @@
     "256x64": 137.6
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 37,
      "render_us": 5746,
      "output_us": 12748
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 2792,
      "output_us": 6325
+    },
+    "128x64 v0.7.0": {
+     "fps": 35.8,
+     "render_us": 5764,
+     "output_us": 13394
     }
    }
   },
@@ -3596,15 +3728,20 @@
     "256x64": 142.8
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 37,
      "render_us": 5724,
      "output_us": 12749
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 2772,
      "output_us": 6328
+    },
+    "128x64 v0.7.0": {
+     "fps": 36.2,
+     "render_us": 5736,
+     "output_us": 13394
     }
    }
   },
@@ -3628,15 +3765,20 @@
     "256x64": 612.6
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 24.9,
      "render_us": 19143,
      "output_us": 12803
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 41.5,
      "render_us": 9678,
      "output_us": 6331
+    },
+    "128x64 v0.7.0": {
+     "fps": 24.2,
+     "render_us": 19477,
+     "output_us": 13442
     }
    }
   },
@@ -3660,15 +3802,20 @@
     "256x64": 403.3
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 23.7,
      "render_us": 21200,
      "output_us": 12760
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 39.9,
      "render_us": 10635,
      "output_us": 6326
+    },
+    "128x64 v0.7.0": {
+     "fps": 23.2,
+     "render_us": 21272,
+     "output_us": 13402
     }
    }
   },
@@ -3692,15 +3839,20 @@
     "256x64": 179.7
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 36.5,
      "render_us": 6524,
      "output_us": 12745
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 3196,
      "output_us": 6320
+    },
+    "128x64 v0.7.0": {
+     "fps": 34.5,
+     "render_us": 7086,
+     "output_us": 13397
     }
    }
   },
@@ -3724,15 +3876,20 @@
     "256x64": 24.2
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 363,
      "output_us": 12836
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 161,
      "output_us": 6329
+    },
+    "128x64 v0.7.0": {
+     "fps": 43.4,
+     "render_us": 380,
+     "output_us": 13490
     }
    }
   },
@@ -3756,15 +3913,20 @@
     "256x64": 139.1
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 37,
      "render_us": 6042,
      "output_us": 12740
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 3072,
      "output_us": 6326
+    },
+    "128x64 v0.7.0": {
+     "fps": 35.7,
+     "render_us": 6070,
+     "output_us": 13394
     }
    }
   },
@@ -3788,15 +3950,20 @@
     "256x64": 175.5
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 37,
      "render_us": 6021,
      "output_us": 12742
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 2839,
      "output_us": 6326
+    },
+    "128x64 v0.7.0": {
+     "fps": 35.7,
+     "render_us": 5792,
+     "output_us": 13396
     }
    }
   },
@@ -3820,15 +3987,20 @@
     "256x64": 143.8
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 37,
      "render_us": 5953,
      "output_us": 12741
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 3013,
      "output_us": 6322
+    },
+    "128x64 v0.7.0": {
+     "fps": 35.7,
+     "render_us": 5990,
+     "output_us": 13394
     }
    }
   },
@@ -3852,15 +4024,20 @@
     "256x64": 569.5
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 24.6,
      "render_us": 19581,
      "output_us": 12881
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 41.6,
      "render_us": 9476,
      "output_us": 6334
+    },
+    "128x64 v0.7.0": {
+     "fps": 24.1,
+     "render_us": 19426,
+     "output_us": 13552
     }
    }
   },
@@ -3884,15 +4061,20 @@
     "256x64": 702.8
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 13.4,
      "render_us": 53255,
      "output_us": 12764
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 20.4,
      "render_us": 34020,
      "output_us": 6323
+    },
+    "128x64 v0.7.0": {
+     "fps": 11.1,
+     "render_us": 68010,
+     "output_us": 13394
     }
    }
   },
@@ -3916,15 +4098,20 @@
     "256x64": 688.8
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 18.5,
      "render_us": 32620,
      "output_us": 13012
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 35.6,
      "render_us": 13298,
      "output_us": 6361
+    },
+    "128x64 v0.7.0": {
+     "fps": 17.8,
+     "render_us": 33632,
+     "output_us": 13684
     }
    }
   },
@@ -3948,15 +4135,20 @@
     "256x64": 305.8
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 28.5,
      "render_us": 13441,
      "output_us": 12958
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 6076,
      "output_us": 6333
+    },
+    "128x64 v0.7.0": {
+     "fps": 28.5,
+     "render_us": 12910,
+     "output_us": 13597
     }
    }
   },
@@ -3980,15 +4172,20 @@
     "256x64": 271.7
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 27,
      "render_us": 15642,
      "output_us": 12753
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 7834,
      "output_us": 6324
+    },
+    "128x64 v0.7.0": {
+     "fps": 26.7,
+     "render_us": 15657,
+     "output_us": 13398
     }
    }
   },
@@ -5104,15 +5301,20 @@
     "256x64": 49.0
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 2128,
      "output_us": 12913
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 1034,
      "output_us": 6324
+    },
+    "128x64 v0.7.0": {
+     "fps": 41.0,
+     "render_us": 2141,
+     "output_us": 13578
     }
    }
   },
@@ -5388,15 +5590,20 @@
     "256x64": 141.0
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 31.1,
      "render_us": 10882,
      "output_us": 13035
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 4900,
      "output_us": 6370
+    },
+    "128x64 v0.7.0": {
+     "fps": 30.2,
+     "render_us": 10902,
+     "output_us": 13656
     }
    }
   },
@@ -5420,15 +5627,20 @@
     "256x64": 23.1
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 1342,
      "output_us": 13029
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 1017,
      "output_us": 6416
+    },
+    "128x64 v0.7.0": {
+     "fps": 42.8,
+     "render_us": 1390,
+     "output_us": 13657
     }
    }
   },
@@ -5452,15 +5664,20 @@
     "256x64": 56.9
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 41.3,
      "render_us": 3240,
      "output_us": 12961
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 2175,
      "output_us": 6388
+    },
+    "128x64 v0.7.0": {
+     "fps": 39.8,
+     "render_us": 3292,
+     "output_us": 13584
     }
    }
   },
@@ -5484,15 +5701,20 @@
     "256x64": 38.2
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 1919,
      "output_us": 13031
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 1376,
      "output_us": 6419
+    },
+    "128x64 v0.7.0": {
+     "fps": 41.6,
+     "render_us": 1918,
+     "output_us": 13654
     }
    }
   },
@@ -5516,15 +5738,20 @@
     "256x64": 62.8
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 41.7,
      "render_us": 2506,
      "output_us": 13077
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 1288,
      "output_us": 6341
+    },
+    "128x64 v0.7.0": {
+     "fps": 39.9,
+     "render_us": 2904,
+     "output_us": 13695
     }
    }
   },
@@ -5548,15 +5775,20 @@
     "256x64": 248.6
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 28.6,
      "render_us": 13872,
      "output_us": 12802
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 42.8,
      "render_us": 8354,
      "output_us": 6352
+    },
+    "128x64 v0.7.0": {
+     "fps": 27.1,
+     "render_us": 14830,
+     "output_us": 13444
     }
    }
   },
@@ -5580,15 +5812,20 @@
     "256x64": 43.5
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 40.6,
      "render_us": 3349,
      "output_us": 12880
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 2701,
      "output_us": 6329
+    },
+    "128x64 v0.7.0": {
+     "fps": 39.1,
+     "render_us": 3594,
+     "output_us": 13468
     }
    }
   },
@@ -5612,15 +5849,20 @@
     "256x64": 88.3
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 39.2,
      "render_us": 4457,
      "output_us": 12928
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 3884,
      "output_us": 6342
+    },
+    "128x64 v0.7.0": {
+     "fps": 37.7,
+     "render_us": 4506,
+     "output_us": 13590
     }
    }
   },
@@ -5644,15 +5886,20 @@
     "256x64": 141.0
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 37,
      "render_us": 5925,
      "output_us": 13016
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 42.4,
      "render_us": 4659,
      "output_us": 6390
+    },
+    "128x64 v0.7.0": {
+     "fps": 36.2,
+     "render_us": 5514,
+     "output_us": 13644
     }
    }
   },
@@ -5676,15 +5923,20 @@
     "256x64": 22.4
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 1420,
      "output_us": 13014
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 940,
      "output_us": 6336
+    },
+    "128x64 v0.7.0": {
+     "fps": 42.5,
+     "render_us": 1470,
+     "output_us": 13626
     }
    }
   },
@@ -5708,15 +5960,20 @@
     "256x64": 42.5
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 42.1,
      "render_us": 2344,
      "output_us": 13007
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 1687,
      "output_us": 6423
+    },
+    "128x64 v0.7.0": {
+     "fps": 41.3,
+     "render_us": 2394,
+     "output_us": 13624
     }
    }
   },
@@ -5740,15 +5997,20 @@
     "256x64": 24.3
    },
    "panel": {
-    "128x64": {
+    "128x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 1632,
      "output_us": 13052
     },
-    "64x64": {
+    "64x64 v0.6.2": {
      "fps": 43.4,
      "render_us": 1313,
      "output_us": 6370
+    },
+    "128x64 v0.7.0": {
+     "fps": 39.8,
+     "render_us": 3015,
+     "output_us": 13658
     }
    }
   }

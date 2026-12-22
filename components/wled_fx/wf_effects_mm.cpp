@@ -1042,7 +1042,9 @@ void mode_2DSnowFall(Segment &seg) {  // By: Brandon Butler
     FX_FALLBACK_STATIC;  // Not a 2D set-up
   const uint16_t cols = seg.width();
   const uint16_t rows = seg.height();
-  const size_t dataSize = (seg.length() + 7) / 8;  // Round up to nearest byte
+  // The bit grid, rounded up to a whole uint16_t so the column scratch after it
+  // is 2-byte aligned: an odd address traps on Xtensa (10x10 gives 13 bytes).
+  const size_t dataSize = ((seg.length() + 15) / 16) * 2;
 
   /* MM puts its shuffled column order on the stack as `uint16_t
    * shuffledIndices[cols]`, a variable length array, which this port does not

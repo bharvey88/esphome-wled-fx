@@ -5,12 +5,17 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Without this CMake passes no optimisation flag at all, and an unoptimised
-# build of 236 effects over a 16384 pixel canvas is slow enough to change what
+# build of 238 effects over a 16384 pixel canvas is slow enough to change what
 # is practical to run. RelWithDebInfo keeps the line numbers the sanitizers
 # need. Pass -DCMAKE_BUILD_TYPE=Debug to override.
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "Build type" FORCE)
 endif()
+
+# golden.txt has to match on every machine. A GCC that targets x86-64-v3, as on
+# GitHub's ubuntu-26.04 image, or ARM turns a * b + c into one instruction that
+# rounds once instead of twice, and 3D Cube then draws a few pixels differently.
+add_compile_options(-ffp-contract=off)
 
 option(WLED_FX_SANITIZE "Build the simulator with the address and undefined behaviour sanitizers" OFF)
 

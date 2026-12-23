@@ -1,6 +1,6 @@
 # Apollo M-1 (ESP32-S3, 64x64 HUB75 panel): the hardware review firmware.
 #
-# Flash this first. It carries all 236 effects, the tour harness, every runtime
+# Flash this first. It carries all 238 effects, the tour harness, every runtime
 # control and the diagnostic sensors, and it needs nothing but a browser on the
 # same network. docs/HARDWARE-TESTING.md is the session guide.
 #

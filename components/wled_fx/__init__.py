@@ -1199,7 +1199,7 @@ def _reject_esp8266(config):
     Nothing here has been built or run on one. WLED's own ESP8266 build gives an
     effect a scratch budget of 384 bytes against the 4096 an ESP32-S3 gets, the
     engine keeps a full RGB canvas of its own on top of whatever the output
-    needs, and 236 effect bodies is a lot of flash for a 1 MB part. A branch
+    needs, and 238 effect bodies is a lot of flash for a 1 MB part. A branch
     nobody can test is worse than an honest refusal.
     """
     if CORE.is_esp8266:
@@ -1514,7 +1514,7 @@ def _check_named_controls(full_config, entries, allow_list):
             )
     elif len(pinned) == len(front_ends):
         # Every output in the build is pinned, so nothing can ever select
-        # anything else and the other 235 effects are flash spent on nothing.
+        # anything else and the other 237 effects are flash spent on nothing.
         allow_list = names
     return allow_list
 

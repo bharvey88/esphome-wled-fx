@@ -217,6 +217,8 @@ GEQ 3D	ebcfaea367a09483
 Paintbrush	1ab1f32d671ab91a
 Snow Fall	78a5fbe4f84ef683
 Blurz Plus	e75b370c20bbdf36
+Pong	9b96bebf737ac4c8
+3D Cube	51d8d464b7ba5751
 PS DripDrop	d13a8c8adef316dc
 PS Pinball	bc2683d4bee878e7
 PS Dancing Shadows	5a6a29db07f8a488

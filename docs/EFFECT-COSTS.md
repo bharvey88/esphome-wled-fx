@@ -6,7 +6,7 @@ Regenerate with the commands in the header of that script.
 ## Columns
 
 - **Flash**: bytes an effect takes in the image, measured on an ESP32-S3 build of
-  `tools/effect_costs/matrix-s3.yaml` (all 223 effects, `optimize: speed`, the default),
+  `tools/effect_costs/matrix-s3.yaml` (all 236 effects, `optimize: speed`, the default),
   ESPHome 2026.11.3, built on Linux by CI. Its own function, its literal pool, the helpers,
   tables and strings only it reaches, its metadata string and its eight byte registry entry.
   This is what an `effects:` allow-list gives back for leaving it out while the effects that
@@ -14,265 +14,279 @@ Regenerate with the commands in the header of that script.
 - **+ shared**: its even share of the helpers two or more effects use. The column sums to
   what all the effects cost together.
 - **Host 64x64 / 128x64 / 128x128 / 256x64**: microseconds a frame on the host simulator's bench
-  (`tools/sim/bench.cpp`, 200 frames, best of 3, AMD Ryzen 7 3700X, WSL2).
+  (`tools/sim/bench.cpp`, 200 frames, best of 3, AMD Ryzen 5 5600G, WSL2).
   A desktop CPU, so read them as a ranking, not as device time; the panel columns are the device.
   128x128 is four 64x64 panels and 256x64 two 128x64 panels side by side. No panel of either
   size has been measured, so they have no panel column.
-- **Panel 128x64 fps**: Game Day Scoreboard v2026.11.7 (wled-fx v0.6.2, optimize: speed) on an ESP32-S3 MoonHub75 driving two 64x64 HUB75 panels as one 128x64 canvas, with its fps, render and output time sensors made visible for the run. Each of the 52 effects Game Day carries for 25 s at speed and intensity 128 and the Default palette, then the sensors read over the web API. Measured 2026-12-08. Frame clock 43.4 fps; blank where the panel's build does not carry the effect.
-- **Panel 64x64 fps**: The same build and method on a MoonHub75 driving one 64x64 panel. Measured 2026-12-08. Frame clock 43.4 fps; blank where the panel's build does not carry the effect.
+- **Panel 128x64 v0.6.2 fps**: Game Day Scoreboard v2026.11.7 (wled-fx v0.6.2, optimize: speed) on an ESP32-S3 MoonHub75 driving two 64x64 HUB75 panels as one 128x64 canvas, with its fps, render and output time sensors made visible for the run. Each of the 52 effects Game Day carries for 25 s at speed and intensity 128 and the Default palette, then the sensors read over the web API. Measured 2026-12-08. 0.7.0 changed Colored Bursts, Crazy Bees, Metaballs, Plasma Ball, Polar Lights, Rotozoomer and Sun Radiation at this size, so take the v0.7.0 column for those. Frame clock 43.4 fps; blank where the panel's build does not carry the effect.
+- **Panel 128x64 v0.7.0 fps**: A development build of Game Day Scoreboard with wled-fx at 18d4e7a, the code 0.7.0 shipped, on an ESP32-S3 MoonHub75 driving two 64x64 HUB75 panels as one 128x64 canvas. The median of 4 or 5 readings an effect over a 16.6 hour run ([SOAK-0.7.0.md](SOAK-0.7.0.md)). It used that panel's own settings, a team colors palette with speed 50 and intensity 200 as read partway through, not the Default palette and 128 of the v0.6.2 column, so a difference between the two is not always the code: Distortion Waves has not changed, and from its code should be slower on any palette but Default. Measured 2026-12-20 to 2026-12-21. Frame clock 43.4 fps; blank where the panel's build does not carry the effect.
+- **Panel 64x64 v0.6.2 fps**: The same build and method as the 128x64 v0.6.2 column, on a MoonHub75 driving one 64x64 panel. Measured 2026-12-08. Not measured again since: 0.7.0 changed Crazy Bees, Metaballs, Plasma Ball, Polar Lights and Sun Radiation at this size, so theirs are out of date. Frame clock 43.4 fps; blank where the panel's build does not carry the effect.
 
 ## Where the component's flash goes
 
 | Part | Bytes |
 |---|---:|
-| Owned by one effect (functions, literals, private helpers and tables) | 102,246 |
-| Shared between two or more effects | 30,308 |
-| Metadata strings and registry entries | 13,437 |
-| Engine: reached from the front ends, used whatever effects are built | 19,990 |
-| Other: reached from neither, such as the group tables | 457 |
-| Total in the wled_fx objects | 166,438 |
+| Owned by one effect (functions, literals, private helpers and tables) | 117,885 |
+| Shared between two or more effects | 30,580 |
+| Metadata strings and registry entries | 14,887 |
+| Engine: reached from the front ends, used whatever effects are built | 20,224 |
+| Other: reached from neither, such as the group tables | 526 |
+| Total in the wled_fx objects | 184,102 |
 
 ## Every effect
 
 Sorted by flash, largest first.
 
-| Effect | Kind | Flash | + shared | Host 64x64 us | Host 128x64 us | Host 128x128 us | Host 256x64 us | Panel 128x64 fps | Panel 64x64 fps |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Scrolling Text | 2D | 4,070 | 4,080 | 5.9 | 11.8 | 23.3 | 24.2 | 43.4 | 43.4 |
-| Akemi | 2D audio | 2,003 | 2,035 | 59.6 | 118.8 | 234.9 | 239.9 |  |  |
-| Snow Fall | 2D | 1,852 | 1,856 | 18.7 | 37.7 | 73.3 | 93.4 | 43.4 | 43.4 |
-| GEQ 3D | 2D audio | 1,793 | 2,182 | 18.5 | 31.7 | 61.9 | 80.5 |  |  |
-| PacMan | 1D | 1,706 | 1,738 | 14.9 | 29.4 | 60.6 | 59.6 |  |  |
-| Fireworks 1D | 1D+2D | 1,700 | 1,745 | 7.4 | 13.6 | 27.6 | 25.0 | 43.4 | 43.4 |
-| Blobs | 2D | 1,606 | 1,817 | 40.4 | 86.1 | 152.3 | 194.6 | 37.0 | 43.4 |
-| PS Springy | 1D audio | 1,592 | 1,977 | 57.9 | 92.3 | 157.2 | 163.2 |  |  |
-| Game Of Life | 2D | 1,508 | 1,555 | 61.3 | 116.7 | 233.0 | 243.6 | 34.7 | 43.4 |
-| Pacifica | 1D | 1,492 | 1,577 | 702.8 | 1,438.5 | 2,872.5 | 2,891.9 |  |  |
-| Soap | 2D | 1,298 | 1,383 | 184.9 | 368.3 | 736.0 | 824.5 | 18.5 | 35.6 |
-| PS Fire | 2D | 1,267 | 1,693 | 78.3 | 155.5 | 185.0 | 202.2 | 31.1 | 43.4 |
-| Dancing Shadows | 1D | 1,259 | 1,310 | 6.9 | 11.6 | 21.1 | 21.7 |  |  |
-| PS Hourglass | 1D | 1,209 | 1,525 | 281.3 | 416.0 | 676.6 | 984.8 |  |  |
-| Fw Starburst audio | 1D audio | 1,201 | 1,249 | 19.0 | 24.0 | 33.8 | 35.6 |  |  |
-| Rolling Balls | 1D | 1,197 | 1,222 | 5.3 | 10.5 | 20.6 | 21.2 |  |  |
-| PS Fireworks | 2D | 1,187 | 1,615 | 11.7 | 16.9 | 23.8 | 28.9 | 43.4 | 43.4 |
-| Fireworks audio | 1D+2D audio | 1,133 | 1,233 | 32.8 | 65.5 | 128.2 | 164.1 |  |  |
-| Popcorn audio | 1D audio | 1,060 | 1,106 | 11.2 | 22.7 | 33.8 | 57.2 |  |  |
-| Fireworks Starburst | 1D | 1,052 | 1,074 | 13.3 | 18.1 | 28.1 | 28.6 |  |  |
-| Distortion Waves | 2D | 1,049 | 1,095 | 299.5 | 593.5 | 1,173.6 | 1,279.4 | 13.4 | 20.4 |
-| PS Fireworks 1D | 1D | 1,025 | 1,418 | 17.7 | 25.5 | 41.8 | 48.3 |  |  |
-| Crazy Bees | 2D | 1,020 | 1,063 | 6.1 | 11.9 | 23.5 | 24.0 | 43.4 | 43.4 |
-| Julia | 2D | 978 | 1,001 | 88.2 | 162.7 | 320.6 | 334.8 | 32.2 | 43.4 |
-| PS Chase | 1D | 967 | 1,258 | 24.5 | 32.3 | 48.0 | 62.4 |  |  |
-| PS Pinball | 1D | 935 | 1,288 | 51.3 | 99.1 | 191.4 | 230.5 |  |  |
-| Ghost Rider | 2D | 892 | 1,092 | 40.8 | 73.8 | 141.2 | 149.6 | 37.0 | 43.4 |
-| Slow Transition | 1D | 876 | 893 | 43.4 | 86.8 | 172.8 | 185.8 |  |  |
-| Swirl | 2D audio | 851 | 894 | 32.5 | 61.8 | 121.2 | 130.0 |  |  |
-| Tetrix | 1D | 834 | 881 | 28.9 | 58.2 | 113.3 | 118.8 |  |  |
-| Aurora | 1D | 833 | 861 | 139.9 | 288.2 | 553.2 | 575.2 |  |  |
-| PS Impact | 2D | 822 | 1,246 | 157.5 | 205.5 | 129.8 | 199.0 | 37.0 | 42.4 |
-| PS Galaxy | 2D | 819 | 1,196 | 13.1 | 17.3 | 24.9 | 29.9 | 43.4 | 43.4 |
-| Drip | 1D | 817 | 833 | 10.6 | 21.5 | 31.5 | 44.9 |  |  |
-| Meteor | 1D | 814 | 833 | 58.1 | 114.3 | 232.2 | 268.0 |  |  |
-| PS Blobs | 2D audio | 813 | 1,196 | 17.0 | 25.3 | 41.5 | 43.5 |  |  |
-| PS Sonic Stream | 1D audio | 805 | 1,158 | 51.7 | 86.7 | 154.3 | 164.8 |  |  |
-| TV Simulator | 0D+1D | 803 | 819 | 21.9 | 43.9 | 91.5 | 94.5 |  |  |
-| Fireworks | 1D+2D | 800 | 867 | 33.1 | 65.8 | 129.1 | 128.2 | 37.0 | 43.4 |
-| Fairy | 1D | 784 | 803 | 100.9 | 197.3 | 398.2 | 497.1 |  |  |
-| Octopus | 2D | 776 | 782 | 93.6 | 184.1 | 363.9 | 381.5 | 28.5 | 43.4 |
-| Halloween Eyes | 1D+2D | 773 | 794 | 4.9 | 9.8 | 19.6 | 19.4 | 43.4 | 43.4 |
-| Metaballs | 2D | 773 | 857 | 246.0 | 550.3 | 1,067.1 | 1,248.6 | 26.4 | 43.4 |
-| Bouncing Balls | 1D | 762 | 782 | 16.8 | 33.4 | 39.9 | 70.8 |  |  |
-| PS 1D Balance | 1D | 749 | 1,135 | 117.2 | 161.1 | 242.2 | 351.3 |  |  |
-| PS Attractor | 2D | 742 | 1,295 | 11.4 | 15.0 | 22.8 | 28.2 | 43.4 | 43.4 |
-| PS Box | 2D | 738 | 1,354 | 48.1 | 49.0 | 53.1 | 60.4 | 40.6 | 43.4 |
-| Paintbrush | 2D audio | 728 | 1,122 | 9.3 | 17.8 | 33.8 | 43.5 |  |  |
-| Fire 2012 | 1D | 722 | 755 | 100.5 | 199.6 | 375.3 | 399.5 |  |  |
-| PS Sonic Boom | 1D audio | 721 | 1,060 | 54.8 | 118.2 | 213.3 | 223.8 |  |  |
-| PS Vortex | 2D | 714 | 1,089 | 33.0 | 46.1 | 66.3 | 81.7 | 41.3 | 43.4 |
-| Polar Lights | 2D | 705 | 794 | 139.2 | 276.2 | 551.9 | 600.3 | 25.6 | 41.8 |
-| Shimmer | 1D | 704 | 738 | 41.6 | 88.3 | 163.8 | 173.1 |  |  |
-| Palette | 1D+2D | 701 | 720 | 57.0 | 110.6 | 216.7 | 221.3 | 33.3 | 43.4 |
-| Ripple Peak | 1D audio | 700 | 750 | 11.0 | 19.0 | 34.2 | 36.6 |  |  |
-| Black Hole | 2D | 698 | 726 | 8.2 | 16.0 | 31.5 | 33.2 | 43.4 | 43.4 |
-| Fairytwinkle | 1D | 698 | 726 | 86.2 | 178.1 | 363.3 | 373.9 |  |  |
-| PS Dancing Shadows | 1D | 688 | 1,015 | 23.6 | 27.8 | 35.7 | 42.3 |  |  |
-| PS Ghost Rider | 2D | 685 | 1,057 | 20.6 | 29.6 | 46.5 | 57.3 | 42.1 | 43.4 |
-| Spaceships | 2D | 684 | 924 | 41.9 | 81.4 | 170.8 | 183.9 | 36.5 | 43.4 |
-| PS DripDrop | 1D | 680 | 1,017 | 20.9 | 29.2 | 45.3 | 60.5 |  |  |
-| Colored Bursts | 2D | 674 | 699 | 53.4 | 103.9 | 198.9 | 222.3 | 35.8 | 43.4 |
-| GEQ | 2D audio | 671 | 706 | 19.6 | 39.6 | 77.2 | 80.0 |  |  |
-| Rotozoomer | 2D | 670 | 754 | 145.8 | 289.2 | 573.2 | 603.6 | 24.6 | 41.6 |
-| Popcorn | 1D | 667 | 687 | 5.4 | 11.0 | 20.6 | 22.5 |  |  |
-| PS Fuzzy Noise | 2D | 659 | 1,207 | 64.3 | 75.7 | 90.5 | 125.0 | 39.2 | 43.4 |
-| Sun Radiation | 2D | 654 | 732 | 146.9 | 295.8 | 560.9 | 594.9 | 24.9 | 41.5 |
-| PS Spray | 2D audio | 627 | 1,051 | 45.7 | 80.3 | 148.8 | 154.9 |  |  |
-| Freqwave | 0D+1D audio | 626 | 706 | 35.2 | 85.5 | 134.2 | 280.2 |  |  |
-| DNA Spiral | 2D | 623 | 648 | 30.6 | 57.1 | 114.6 | 115.2 | 41.7 | 43.4 |
-| PS Sparkler | 1D | 623 | 936 | 7.7 | 11.7 | 19.9 | 22.6 |  |  |
-| PS Ballpit | 2D | 620 | 1,015 | 21.1 | 37.3 | 44.4 | 85.3 | 41.7 | 43.4 |
-| Waterfall | 0D+1D audio | 619 | 670 | 34.5 | 87.1 | 134.6 | 279.4 |  |  |
-| PS Waterfall | 2D | 612 | 1,015 | 90.2 | 150.7 | 218.0 | 349.2 | 28.6 | 42.8 |
-| Color Clouds | 1D | 603 | 644 | 135.5 | 273.7 | 537.8 | 584.5 |  |  |
-| PS GEQ 2D | 2D audio | 589 | 968 | 18.5 | 22.1 | 29.6 | 31.0 |  |  |
-| Freqmatrix | 0D+1D audio | 588 | 661 | 5.1 | 12.1 | 20.0 | 35.0 |  |  |
-| Percent | 1D | 587 | 604 | 46.0 | 91.8 | 185.7 | 194.5 |  |  |
-| Matrix | 2D | 571 | 582 | 10.1 | 19.9 | 51.3 | 40.8 | 43.4 | 43.4 |
-| ICU | 1D | 566 | 584 | 5.0 | 9.9 | 19.7 | 20.1 |  |  |
-| Colortwinkles | 1D | 563 | 616 | 59.3 | 120.6 | 247.6 | 256.7 |  |  |
-| Noisefire | 0D+1D audio | 547 | 587 | 91.0 | 223.9 | 353.7 | 761.0 |  |  |
-| Multi Comet audio | 1D audio | 545 | 594 | 32.3 | 52.8 | 98.9 | 67.7 |  |  |
-| Noise Pal | 1D | 545 | 576 | 83.8 | 167.7 | 332.2 | 342.3 |  |  |
-| Stream 2 | 1D | 541 | 572 | 44.8 | 102.2 | 211.7 | 215.1 |  |  |
-| PS GEQ Nova | 2D audio | 517 | 914 | 31.2 | 38.5 | 49.9 | 51.2 |  |  |
-| Party jerk | 1D audio | 517 | 560 | 75.5 | 157.6 | 304.4 | 380.8 |  |  |
-| Oscillate | 1D | 502 | 518 | 28.5 | 58.6 | 119.1 | 121.7 |  |  |
-| PS Starburst | 1D | 500 | 836 | 173.2 | 339.5 | 652.0 | 976.3 |  |  |
-| PS Fire 1D | 1D | 496 | 821 | 23.0 | 30.6 | 46.7 | 69.9 |  |  |
-| Colorful | 1D | 490 | 507 | 23.1 | 46.4 | 93.1 | 94.2 |  |  |
-| Midnoise | 1D audio | 486 | 541 | 57.1 | 113.5 | 223.5 | 237.9 |  |  |
-| Android | 1D | 485 | 503 | 5.7 | 11.1 | 22.5 | 22.0 |  |  |
-| Squared Swirl | 2D | 484 | 508 | 36.2 | 69.6 | 135.8 | 144.2 | 37.0 | 43.4 |
-| Plasma Ball | 2D | 478 | 595 | 178.5 | 326.5 | 661.7 | 657.6 | 23.0 | 38.4 |
-| Freqmap | 1D audio | 477 | 526 | 4.9 | 9.4 | 18.2 | 18.7 |  |  |
-| Freqpixels | 1D audio | 477 | 527 | 7.6 | 13.0 | 23.2 | 23.8 |  |  |
-| Rocktaves | 0D+1D audio | 476 | 554 | 8.0 | 16.0 | 31.5 | 32.0 |  |  |
-| Traffic Light | 1D | 474 | 497 | 63.1 | 132.8 | 276.2 | 271.6 |  |  |
-| Plasmoid | 0D+1D audio | 470 | 563 | 132.8 | 266.7 | 526.9 | 614.0 |  |  |
-| Dynamic | 1D | 469 | 518 | 47.7 | 95.1 | 194.2 | 213.8 |  |  |
-| Noisemeter | 1D audio | 466 | 521 | 66.9 | 150.9 | 255.1 | 438.0 |  |  |
-| Funky Plank | 2D audio | 463 | 495 | 5.5 | 10.6 | 20.6 | 21.3 |  |  |
-| PS Volcano | 2D | 461 | 848 | 17.3 | 25.6 | 42.0 | 53.2 | 43.4 | 43.4 |
-| Glitter | 1D | 460 | 477 | 49.8 | 99.1 | 195.7 | 206.7 |  |  |
-| Lightning | 1D | 460 | 478 | 5.4 | 10.9 | 21.5 | 21.9 |  |  |
-| Meteor Smooth | 1D | 459 | 477 | 49.0 | 98.0 | 197.2 | 218.4 |  |  |
-| Drift | 2D | 450 | 473 | 10.0 | 20.2 | 35.3 | 41.5 | 43.4 | 43.4 |
-| Waverly | 2D audio | 440 | 565 | 77.4 | 139.6 | 274.5 | 317.9 |  |  |
-| Sunrise | 1D | 438 | 463 | 33.8 | 69.4 | 137.6 | 144.5 |  |  |
-| Rain | 1D+2D | 435 | 718 | 9.0 | 18.0 | 45.2 | 37.0 | 43.4 | 43.4 |
-| PS Spray 1D | 1D | 434 | 776 | 12.5 | 16.6 | 24.5 | 29.0 |  |  |
-| Scanner | 1D | 434 | 456 | 7.9 | 16.3 | 33.2 | 32.7 |  |  |
-| Twinkleup | 1D | 431 | 471 | 122.3 | 243.7 | 491.4 | 480.8 |  |  |
-| PS GEQ 1D | 1D audio | 428 | 760 | 14.1 | 17.9 | 26.4 | 28.0 |  |  |
-| Fire Flicker | 0D+1D | 424 | 441 | 12.8 | 24.7 | 51.0 | 53.2 |  |  |
-| Lake | 1D | 424 | 458 | 81.3 | 162.7 | 317.8 | 338.5 |  |  |
-| Tartan | 2D | 424 | 450 | 129.4 | 251.4 | 495.3 | 528.2 | 23.7 | 39.9 |
-| Blends | 1D | 422 | 442 | 28.3 | 53.9 | 105.7 | 109.7 |  |  |
-| Drift Rose | 2D | 414 | 616 | 47.1 | 80.4 | 151.3 | 158.6 | 37.0 | 43.4 |
-| Blurz | 1D audio | 413 | 479 | 31.4 | 63.1 | 121.9 | 129.0 |  |  |
-| DJ Light | 0D+1D audio | 412 | 485 | 34.9 | 84.2 | 135.6 | 277.1 |  |  |
-| Breathe | 0D+1D | 395 | 413 | 66.1 | 134.1 | 260.5 | 277.7 |  |  |
-| Noisemove | 0D+1D audio | 392 | 448 | 8.2 | 16.0 | 31.7 | 32.3 |  |  |
-| Tri Wipe | 1D | 391 | 408 | 65.7 | 137.8 | 270.3 | 289.6 |  |  |
-| Firenoise | 2D | 389 | 397 | 73.8 | 147.5 | 277.9 | 305.5 | 34.4 | 43.4 |
-| Pixelwave | 1D audio | 386 | 458 | 35.8 | 84.3 | 138.5 | 310.0 |  |  |
-| Lighthouse | 1D | 381 | 403 | 26.7 | 54.0 | 105.8 | 109.0 |  |  |
-| Matripix | 1D audio | 380 | 425 | 34.3 | 84.7 | 135.4 | 275.4 |  |  |
-| Flow | 1D | 375 | 392 | 6.0 | 11.4 | 22.9 | 21.9 |  |  |
-| Stream | 1D | 374 | 393 | 51.5 | 106.2 | 205.8 | 220.3 |  |  |
-| Chase Flash Rnd | 1D | 364 | 387 | 4.0 | 8.0 | 15.9 | 16.0 |  |  |
-| Plasma | 1D | 363 | 397 | 104.5 | 213.6 | 431.8 | 439.1 |  |  |
-| Lissajous | 2D | 361 | 400 | 12.9 | 21.9 | 36.0 | 37.5 | 43.4 | 43.4 |
-| Sparkle+ | 1D | 356 | 373 | 55.2 | 110.5 | 218.2 | 230.3 |  |  |
-| Juggle | 1D | 352 | 426 | 8.1 | 16.1 | 32.0 | 32.3 |  |  |
-| Tri Fade | 1D | 351 | 369 | 56.9 | 111.1 | 229.8 | 239.4 |  |  |
-| Multi Comet | 1D | 347 | 371 | 4.4 | 8.6 | 17.1 | 17.6 |  |  |
-| Chase Flash | 1D | 346 | 363 | 54.5 | 109.7 | 219.8 | 225.3 |  |  |
-| DNA | 2D | 345 | 369 | 10.2 | 20.0 | 36.3 | 43.1 | 43.4 | 43.4 |
-| Twinkle | 1D | 345 | 367 | 6.1 | 12.0 | 23.7 | 23.6 |  |  |
-| Sindots | 2D | 343 | 369 | 37.0 | 70.7 | 137.0 | 148.0 | 37.0 | 43.4 |
-| Juggles | 0D+1D audio | 342 | 409 | 9.0 | 15.4 | 27.4 | 34.4 |  |  |
-| Pixels | 1D audio | 341 | 391 | 18.3 | 27.1 | 40.2 | 44.4 |  |  |
-| Railway | 1D | 338 | 355 | 41.7 | 83.4 | 167.4 | 173.9 |  |  |
-| Perlin Move | 1D | 334 | 370 | 10.5 | 19.4 | 31.9 | 32.4 |  |  |
-| Chase 3 | 1D | 327 | 344 | 35.9 | 72.0 | 140.8 | 145.6 |  |  |
-| Heartbeat | 0D+1D | 325 | 343 | 6.0 | 11.4 | 23.0 | 21.9 |  |  |
-| Sparkle Dark | 1D | 324 | 341 | 55.0 | 112.3 | 216.4 | 228.6 |  |  |
-| Wavesins | 1D | 323 | 347 | 97.4 | 195.1 | 393.5 | 403.7 |  |  |
-| Waving Cell | 2D | 323 | 355 | 92.1 | 181.7 | 363.3 | 374.2 | 27.0 | 43.4 |
-| Sine | 1D | 320 | 342 | 61.8 | 130.5 | 257.6 | 263.1 |  |  |
-| Noise 1 | 1D | 318 | 424 | 217.3 | 428.9 | 882.4 | 847.8 |  |  |
-| Flow Stripe | 1D | 317 | 338 | 147.2 | 284.7 | 578.9 | 619.6 |  |  |
-| Two Dots | 1D | 313 | 327 | 21.2 | 43.0 | 86.3 | 87.2 |  |  |
-| Strobe Mega | 0D+1D | 309 | 326 | 54.7 | 112.4 | 223.3 | 227.3 |  |  |
-| Frizzles | 2D | 299 | 323 | 39.3 | 74.8 | 141.5 | 154.4 | 37.0 | 43.4 |
-| Noise 2 | 1D | 298 | 402 | 180.0 | 350.3 | 719.0 | 728.7 |  |  |
-| Fill Noise | 1D | 297 | 323 | 92.8 | 182.7 | 360.6 | 377.7 |  |  |
-| Chunchun | 1D | 294 | 316 | 37.9 | 70.0 | 130.9 | 127.8 |  |  |
-| Bpm | 1D | 285 | 305 | 50.3 | 99.4 | 199.9 | 211.1 |  |  |
-| Sparkle | 1D | 284 | 301 | 57.3 | 115.5 | 219.7 | 231.2 |  |  |
-| Noise 3 | 1D | 282 | 386 | 176.7 | 348.2 | 705.6 | 758.6 |  |  |
-| Solid Pattern | 1D | 280 | 297 | 27.5 | 57.0 | 110.1 | 117.7 |  |  |
-| Washing Machine | 1D | 279 | 338 | 83.1 | 166.3 | 341.9 | 372.6 |  |  |
-| Fade | 0D+1D | 276 | 302 | 66.5 | 130.7 | 261.6 | 266.9 |  |  |
-| Rainbow | 1D | 250 | 269 | 54.6 | 110.8 | 218.7 | 214.0 |  |  |
-| Hiphotic | 2D | 247 | 265 | 108.8 | 215.3 | 435.6 | 464.1 | 26.2 | 43.4 |
-| Solid Pattern Tri | 1D | 242 | 256 | 24.4 | 48.4 | 97.8 | 98.1 |  |  |
-| Pulser | 2D | 239 | 265 | 35.5 | 68.8 | 135.4 | 142.6 | 37.0 | 43.4 |
-| Ripple Rainbow | 1D+2D | 238 | 826 | 7.4 | 12.4 | 22.3 | 21.8 | 43.4 | 43.4 |
-| Noise 4 | 1D | 230 | 261 | 86.7 | 169.1 | 344.5 | 361.3 |  |  |
-| Rainbow Runner | 1D | 219 | 384 | 9.6 | 19.0 | 38.3 | 39.1 |  |  |
-| Solid Glitter | 1D | 211 | 225 | 4.9 | 9.9 | 19.8 | 20.1 |  |  |
-| Chase Rainbow | 1D | 192 | 357 | 9.6 | 19.3 | 38.5 | 39.2 |  |  |
-| Ripple | 1D+2D | 185 | 776 | 7.4 | 12.4 | 23.6 | 21.9 | 43.4 | 43.4 |
-| Random Colors | 0D+1D | 184 | 195 | 5.0 | 9.9 | 19.8 | 20.6 |  |  |
-| Noise2D | 2D | 181 | 259 | 127.3 | 244.2 | 484.0 | 535.1 | 26.9 | 43.4 |
-| Dissolve | 1D | 114 | 383 | 29.0 | 58.7 | 117.0 | 119.0 |  |  |
-| Colorloop | 0D+1D | 113 | 120 | 4.9 | 9.8 | 19.7 | 20.2 |  |  |
-| Puddlepeak | 1D audio | 106 | 326 | 6.4 | 12.2 | 23.8 | 25.7 |  |  |
-| Scanner Dual | 1D | 91 | 113 | 9.7 | 20.6 | 51.6 | 41.8 |  |  |
-| Spots Fade | 1D | 90 | 277 | 54.3 | 109.8 | 226.1 | 227.1 |  |  |
-| Gravcentric | 1D audio | 88 | 528 | 23.6 | 52.6 | 91.4 | 117.6 |  |  |
-| Gravcenter | 1D audio | 87 | 527 | 73.5 | 160.8 | 270.3 | 486.2 |  |  |
-| Gravimeter | 1D audio | 87 | 527 | 58.7 | 129.9 | 216.4 | 413.9 |  |  |
-| Gravfreq | 1D audio | 85 | 525 | 90.7 | 204.7 | 393.0 | 390.4 |  |  |
-| Blink Rainbow | 0D+1D | 84 | 171 | 5.1 | 9.8 | 19.6 | 19.7 |  |  |
-| Dissolve Rnd | 1D | 78 | 347 | 29.2 | 57.9 | 121.2 | 117.5 |  |  |
-| Puddles | 1D audio | 74 | 294 | 8.9 | 14.8 | 26.4 | 28.4 |  |  |
-| Spots | 1D | 73 | 260 | 53.7 | 104.8 | 217.5 | 220.4 |  |  |
-| Twinklecat | 1D | 72 | 419 | 121.2 | 248.0 | 491.3 | 669.8 |  |  |
-| Theater Rainbow | 1D | 68 | 233 | 37.2 | 73.5 | 152.4 | 155.6 |  |  |
-| Candle Multi | 1D | 67 | 451 | 99.1 | 197.8 | 393.2 | 412.8 |  |  |
-| Scan Dual | 1D | 66 | 253 | 30.9 | 60.9 | 126.6 | 128.0 |  |  |
-| Chase Random | 1D | 64 | 229 | 19.5 | 39.1 | 78.8 | 83.6 |  |  |
-| Twinklefox | 1D | 64 | 411 | 123.9 | 252.7 | 502.8 | 516.5 |  |  |
-| Candle | 0D+1D | 63 | 447 | 39.0 | 76.2 | 148.4 | 161.0 |  |  |
-| Scan | 1D | 61 | 248 | 17.5 | 35.0 | 73.3 | 71.3 |  |  |
-| Strobe Rainbow | 0D+1D | 61 | 148 | 4.9 | 9.9 | 19.7 | 19.6 |  |  |
-| Chase | 1D | 58 | 223 | 60.1 | 117.0 | 236.7 | 262.8 |  |  |
-| Running Dual | 1D | 58 | 259 | 145.1 | 288.1 | 579.4 | 625.5 |  |  |
-| Blink | 0D+1D | 56 | 141 | 33.1 | 68.2 | 132.1 | 130.2 |  |  |
-| Gradient | 1D | 55 | 248 | 70.1 | 140.2 | 280.3 | 402.8 |  |  |
-| Dynamic Smooth | 1D | 54 | 103 | 71.0 | 144.7 | 288.4 | 313.5 |  |  |
-| Sinelon Rainbow | 1D | 54 | 226 | 22.6 | 44.5 | 89.9 | 91.4 |  |  |
-| Colorwaves | 1D | 53 | 480 | 100.8 | 192.8 | 381.9 | 402.9 |  |  |
-| Sinelon Dual | 1D | 53 | 225 | 29.6 | 60.4 | 120.5 | 124.4 |  |  |
-| Theater | 1D | 53 | 216 | 60.5 | 115.2 | 236.6 | 241.1 |  |  |
-| Loading | 1D | 52 | 245 | 67.4 | 135.3 | 272.7 | 327.4 |  |  |
-| Running | 1D | 51 | 252 | 91.4 | 178.8 | 359.3 | 371.1 |  |  |
-| Chase 2 | 1D | 50 | 213 | 63.6 | 122.7 | 249.2 | 248.7 |  |  |
-| Sinelon | 1D | 48 | 220 | 22.4 | 44.9 | 92.0 | 90.1 |  |  |
-| Phased Noise | 1D | 47 | 303 | 125.6 | 254.8 | 512.5 | 556.7 |  |  |
-| Strobe | 0D+1D | 46 | 131 | 5.8 | 11.4 | 23.1 | 22.6 |  |  |
-| Saw | 1D | 42 | 243 | 99.9 | 198.6 | 406.9 | 446.3 |  |  |
-| Sweep Random | 1D | 42 | 213 | 51.1 | 100.4 | 202.9 | 198.8 |  |  |
-| Phased | 1D | 41 | 297 | 102.1 | 208.1 | 411.5 | 444.9 |  |  |
-| Wipe Random | 1D | 41 | 212 | 52.3 | 103.7 | 198.8 | 201.1 |  |  |
-| Sweep | 1D | 40 | 211 | 60.2 | 114.8 | 236.8 | 232.6 |  |  |
-| Pride 2015 | 1D | 39 | 466 | 102.7 | 206.9 | 433.4 | 415.8 |  |  |
-| Wipe | 1D | 39 | 210 | 57.3 | 114.3 | 244.5 | 229.9 |  |  |
-| Solid | 1D | 30 | 30 | 4.9 | 9.9 | 19.6 | 19.4 |  |  |
+| Effect | Kind | Flash | + shared | Host 64x64 us | Host 128x64 us | Host 128x128 us | Host 256x64 us | Panel 128x64 v0.6.2 fps | Panel 128x64 v0.7.0 fps | Panel 64x64 v0.6.2 fps |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Scrolling Text | 2D | 4,070 | 4,080 | 6.2 | 11.4 | 23.8 | 21.9 | 43.4 | 43.4 | 43.4 |
+| Jack-o-Lantern | 2D audio | 2,370 | 2,445 | 58.1 | 68.7 | 233.3 | 82.9 |  |  |  |
+| Lava Lamp | 2D | 2,205 | 2,216 | 48.1 | 120.2 | 138.5 | 139.8 |  |  |  |
+| Magma | 2D | 2,099 | 2,188 | 146.7 | 319.4 | 654.6 | 654.0 |  |  |  |
+| Akemi | 2D audio | 1,995 | 2,025 | 46.8 | 100.5 | 197.8 | 214.0 |  |  |  |
+| Snow Fall | 2D | 1,852 | 1,856 | 12.5 | 27.1 | 52.9 | 49.0 | 43.4 | 41.0 | 43.4 |
+| GEQ 3D | 2D audio | 1,789 | 2,079 | 13.0 | 26.9 | 51.4 | 51.2 |  |  |  |
+| PacMan | 1D | 1,706 | 1,736 | 13.6 | 26.7 | 55.3 | 53.7 |  |  |  |
+| Fireworks 1D | 1D+2D | 1,700 | 1,743 | 6.5 | 12.4 | 27.1 | 29.2 | 43.4 | 43.4 | 43.4 |
+| Blobs | 2D | 1,606 | 1,770 | 36.8 | 81.4 | 154.6 | 175.5 | 37.0 | 35.7 | 43.4 |
+| PS Springy | 1D audio | 1,592 | 1,973 | 49.7 | 85.2 | 152.8 | 152.5 |  |  |  |
+| Ants | 1D | 1,546 | 1,593 | 5.8 | 9.1 | 18.9 | 19.3 |  |  |  |
+| Dissolve Plus | 1D | 1,519 | 1,540 | 35.4 | 54.2 | 117.5 | 121.2 |  |  |  |
+| Game Of Life | 2D | 1,508 | 1,552 | 63.9 | 93.3 | 210.2 | 187.5 | 34.7 | 34.1 | 43.4 |
+| Pacifica | 1D | 1,492 | 1,577 | 625.5 | 1,237.0 | 2,267.3 | 2,290.6 |  |  |  |
+| Spinning Wheel | 1D | 1,344 | 1,360 | 5.7 | 9.9 | 19.6 | 21.5 |  |  |  |
+| Soap | 2D | 1,298 | 1,373 | 171.1 | 343.0 | 715.1 | 688.8 | 18.5 | 17.8 | 35.6 |
+| Dancing Shadows | 1D | 1,259 | 1,307 | 5.9 | 10.5 | 18.0 | 19.5 |  |  |  |
+| PS Hourglass | 1D | 1,209 | 1,523 | 253.2 | 429.9 | 659.0 | 729.4 |  |  |  |
+| Fw Starburst audio | 1D audio | 1,201 | 1,246 | 14.0 | 20.0 | 32.7 | 32.5 |  |  |  |
+| Rolling Balls | 1D | 1,197 | 1,221 | 4.8 | 9.7 | 17.8 | 19.2 |  |  |  |
+| PS Fireworks | 2D | 1,187 | 1,603 | 9.8 | 14.7 | 21.6 | 23.1 | 43.4 | 42.8 | 43.4 |
+| Morse Code | 1D | 1,146 | 1,166 | 24.1 | 42.8 | 92.5 | 94.5 |  |  |  |
+| Fireworks audio | 1D+2D audio | 1,133 | 1,228 | 30.6 | 67.0 | 134.9 | 124.3 |  |  |  |
+| Xmas Twinkle | 0D+1D | 1,096 | 1,139 | 14.1 | 25.6 | 55.5 | 57.2 |  |  |  |
+| Perlinscape | 2D | 1,083 | 1,163 | 191.2 | 423.2 | 856.9 | 827.2 |  |  |  |
+| Popcorn audio | 1D audio | 1,060 | 1,104 | 8.2 | 18.2 | 28.9 | 36.1 |  |  |  |
+| Fireworks Starburst | 1D | 1,052 | 1,073 | 11.9 | 14.2 | 22.2 | 24.3 |  |  |  |
+| Distortion Waves | 2D | 1,049 | 1,094 | 169.6 | 349.0 | 722.9 | 702.8 | 13.4 | 11.1 | 20.4 |
+| PS Fireworks 1D | 1D | 1,025 | 1,416 | 14.2 | 23.2 | 40.2 | 35.3 |  |  |  |
+| Crazy Bees | 2D | 1,020 | 1,062 | 6.6 | 11.8 | 24.0 | 24.2 | 43.4 | 43.4 | 43.4 |
+| PS Fire | 2D | 999 | 1,535 | 66.7 | 129.8 | 158.3 | 141.0 | 31.1 | 30.2 | 43.4 |
+| Julia | 2D | 978 | 999 | 85.4 | 137.3 | 297.3 | 268.1 | 32.2 | 31.4 | 43.4 |
+| PS Chase | 1D | 967 | 1,256 | 18.7 | 28.4 | 39.6 | 50.5 |  |  |  |
+| PS Pinball | 1D | 935 | 1,285 | 42.8 | 91.9 | 182.5 | 172.3 |  |  |  |
+| Ghost Rider | 2D | 888 | 1,087 | 41.3 | 72.6 | 146.8 | 139.1 | 37.0 | 35.7 | 43.4 |
+| Blurz Plus | 0D+1D audio | 880 | 967 | 70.6 | 156.0 | 278.2 | 257.2 |  |  |  |
+| Slow Transition | 1D | 876 | 892 | 45.4 | 64.4 | 140.6 | 149.0 |  |  |  |
+| Swirl | 2D audio | 851 | 892 | 31.1 | 65.6 | 130.1 | 163.9 |  |  |  |
+| Analog Clock 2D | 2D | 842 | 1,182 | 11.6 | 21.9 | 43.7 | 36.3 |  |  |  |
+| Tetrix | 1D | 834 | 878 | 29.2 | 59.2 | 106.6 | 121.5 |  |  |  |
+| Aurora | 1D | 833 | 859 | 120.9 | 226.5 | 420.6 | 453.5 |  |  |  |
+| PS Impact | 2D | 822 | 1,235 | 125.9 | 191.4 | 132.1 | 141.0 | 37.0 | 36.2 | 42.4 |
+| Drip | 1D | 817 | 832 | 9.9 | 20.1 | 36.4 | 38.7 |  |  |  |
+| PS Galaxy | 2D | 815 | 1,178 | 10.6 | 16.3 | 24.3 | 24.3 | 43.4 | 39.8 | 43.4 |
+| Meteor | 1D | 814 | 832 | 53.7 | 107.9 | 212.9 | 219.1 |  |  |  |
+| PS Blobs | 2D audio | 813 | 1,184 | 11.9 | 20.6 | 35.6 | 35.2 |  |  |  |
+| PS Sonic Stream | 1D audio | 805 | 1,155 | 47.6 | 85.8 | 159.5 | 156.6 |  |  |  |
+| TV Simulator | 0D+1D | 803 | 818 | 21.9 | 41.8 | 89.9 | 90.6 |  |  |  |
+| Fireworks | 1D+2D | 800 | 863 | 33.4 | 67.1 | 135.8 | 133.3 | 37.0 | 36.3 | 43.4 |
+| Fairy | 1D | 784 | 803 | 92.3 | 187.7 | 391.8 | 375.8 |  |  |  |
+| Octopus | 2D | 776 | 782 | 73.6 | 158.7 | 302.9 | 305.8 | 28.5 | 28.5 | 43.4 |
+| Halloween Eyes | 1D+2D | 773 | 793 | 4.2 | 8.5 | 17.9 | 19.0 | 43.4 | 43.4 | 43.4 |
+| Metaballs | 2D | 773 | 846 | 227.5 | 392.2 | 880.4 | 788.1 | 26.4 | 25.8 | 43.4 |
+| Bouncing Balls | 1D | 762 | 782 | 18.7 | 22.5 | 30.9 | 50.2 |  |  |  |
+| PS 1D Balance | 1D | 749 | 1,123 | 107.8 | 163.3 | 242.9 | 272.9 |  |  |  |
+| PS Attractor | 2D | 742 | 1,279 | 9.4 | 14.3 | 21.5 | 22.4 | 43.4 | 42.5 | 43.4 |
+| PS Box | 2D | 738 | 1,333 | 37.4 | 41.0 | 42.2 | 43.5 | 40.6 | 39.1 | 43.4 |
+| Paintbrush | 2D audio | 727 | 1,021 | 9.1 | 19.4 | 37.4 | 35.8 |  |  |  |
+| Fire 2012 | 1D | 722 | 753 | 81.7 | 168.7 | 312.9 | 520.0 |  |  |  |
+| PS Sonic Boom | 1D audio | 721 | 1,056 | 44.7 | 96.2 | 170.1 | 167.9 |  |  |  |
+| PS Vortex | 2D | 714 | 1,077 | 27.8 | 42.1 | 67.9 | 56.9 | 41.3 | 39.8 | 43.4 |
+| Shimmer | 1D | 704 | 737 | 34.7 | 71.9 | 132.5 | 141.7 |  |  |  |
+| Palette | 1D+2D | 701 | 719 | 43.6 | 94.5 | 197.2 | 179.9 | 33.3 | 31.1 | 43.4 |
+| Ripple Peak | 1D audio | 700 | 748 | 10.0 | 18.7 | 35.2 | 38.5 |  |  |  |
+| Black Hole | 2D | 698 | 724 | 9.3 | 16.5 | 35.9 | 32.8 | 43.4 | 43.4 | 43.4 |
+| Fairytwinkle | 1D | 698 | 725 | 68.1 | 155.1 | 304.5 | 320.7 |  |  |  |
+| Polar Lights | 2D | 697 | 775 | 180.2 | 283.9 | 573.8 | 575.1 | 25.6 | 24.9 | 41.8 |
+| PS Dancing Shadows | 1D | 688 | 1,013 | 14.2 | 19.7 | 27.9 | 25.9 |  |  |  |
+| PS Ghost Rider | 2D | 685 | 1,046 | 16.7 | 27.9 | 49.4 | 42.5 | 42.1 | 41.3 | 43.4 |
+| Spaceships | 2D | 684 | 923 | 45.1 | 77.3 | 181.4 | 179.7 | 36.5 | 34.5 | 43.4 |
+| PS DripDrop | 1D | 680 | 1,014 | 17.7 | 27.0 | 41.8 | 39.8 |  |  |  |
+| PS Comet | 2D | 679 | 1,002 | 11.7 | 22.0 | 34.7 | 36.8 |  |  |  |
+| Colored Bursts | 2D | 674 | 698 | 53.6 | 93.1 | 198.8 | 188.6 | 35.8 | 34.6 | 43.4 |
+| GEQ | 2D audio | 671 | 704 | 17.0 | 37.1 | 74.5 | 83.3 |  |  |  |
+| Rotozoomer | 2D | 670 | 743 | 141.3 | 289.1 | 574.6 | 569.5 | 24.6 | 24.1 | 41.6 |
+| Popcorn | 1D | 667 | 687 | 4.9 | 9.8 | 17.2 | 19.9 |  |  |  |
+| PS Fuzzy Noise | 2D | 659 | 1,187 | 59.1 | 79.9 | 102.4 | 88.3 | 39.2 | 37.7 | 43.4 |
+| Sun Radiation | 2D | 654 | 722 | 165.9 | 290.2 | 568.7 | 612.6 | 24.9 | 24.2 | 41.5 |
+| PS Spray | 2D audio | 627 | 1,037 | 39.9 | 79.0 | 154.8 | 148.4 |  |  |  |
+| Freqwave | 0D+1D audio | 626 | 702 | 26.2 | 69.0 | 112.8 | 216.5 |  |  |  |
+| DNA Spiral | 2D | 623 | 647 | 32.0 | 50.3 | 111.1 | 99.3 | 41.7 | 40.1 | 43.4 |
+| PS Sparkler | 1D | 623 | 934 | 6.9 | 11.6 | 19.9 | 18.6 |  |  |  |
+| PS Ballpit | 2D | 620 | 1,003 | 17.7 | 34.5 | 43.8 | 62.8 | 41.7 | 39.9 | 43.4 |
+| Waterfall | 0D+1D audio | 619 | 668 | 25.8 | 69.7 | 113.9 | 249.0 |  |  |  |
+| PS Waterfall | 2D | 612 | 1,004 | 74.8 | 141.6 | 233.3 | 248.6 | 28.6 | 27.1 | 42.8 |
+| Color Clouds | 1D | 603 | 643 | 166.3 | 243.7 | 533.7 | 545.1 |  |  |  |
+| PS GEQ 2D | 2D audio | 589 | 958 | 15.5 | 21.4 | 28.9 | 29.5 |  |  |  |
+| Freqmatrix | 0D+1D audio | 588 | 656 | 4.7 | 11.8 | 20.2 | 32.2 |  |  |  |
+| Percent | 1D | 587 | 603 | 41.4 | 76.0 | 152.2 | 163.0 |  |  |  |
+| Diffusion Fire | 2D | 581 | 586 | 17.7 | 38.4 | 70.3 | 76.0 |  |  |  |
+| Matrix | 2D | 571 | 581 | 8.2 | 14.7 | 39.5 | 31.7 | 43.4 | 43.4 | 43.4 |
+| ICU | 1D | 566 | 583 | 4.5 | 9.0 | 17.3 | 18.2 |  |  |  |
+| Colortwinkles | 1D | 563 | 612 | 48.7 | 107.8 | 213.3 | 218.5 |  |  |  |
+| Noisefire | 0D+1D audio | 547 | 586 | 66.7 | 182.7 | 288.2 | 634.5 |  |  |  |
+| Multi Comet audio | 1D audio | 545 | 592 | 26.1 | 46.5 | 91.2 | 50.0 |  |  |  |
+| Noise Pal | 1D | 545 | 574 | 83.0 | 192.1 | 306.5 | 304.8 |  |  |  |
+| Stream 2 | 1D | 541 | 572 | 47.9 | 85.0 | 180.8 | 198.4 |  |  |  |
+| PS GEQ Nova | 2D audio | 517 | 902 | 26.3 | 35.6 | 47.5 | 45.1 |  |  |  |
+| Party jerk | 1D audio | 517 | 558 | 52.5 | 114.0 | 233.7 | 214.0 |  |  |  |
+| Oscillate | 1D | 502 | 517 | 26.8 | 54.7 | 133.5 | 106.3 |  |  |  |
+| PS Starburst | 1D | 500 | 833 | 146.6 | 312.3 | 558.4 | 610.1 |  |  |  |
+| PS Fire 1D | 1D | 496 | 819 | 18.8 | 27.9 | 54.9 | 43.4 |  |  |  |
+| Colorful | 1D | 490 | 506 | 21.2 | 42.9 | 80.7 | 88.3 |  |  |  |
+| Midnoise | 1D audio | 486 | 539 | 46.6 | 102.6 | 212.3 | 226.5 |  |  |  |
+| Android | 1D | 485 | 503 | 7.5 | 10.2 | 20.2 | 21.1 |  |  |  |
+| Squared Swirl | 2D | 484 | 507 | 46.2 | 67.9 | 135.1 | 142.8 | 37.0 | 36.2 | 43.4 |
+| Plasma Ball | 2D | 478 | 583 | 64.5 | 107.6 | 216.2 | 205.7 | 23.0 | 33.3 | 38.4 |
+| Freqmap | 1D audio | 477 | 524 | 4.5 | 9.6 | 18.5 | 19.4 |  |  |  |
+| Freqpixels | 1D audio | 477 | 525 | 6.3 | 12.5 | 22.8 | 23.7 |  |  |  |
+| Rocktaves | 0D+1D audio | 476 | 549 | 8.1 | 17.9 | 35.4 | 36.3 |  |  |  |
+| Traffic Light | 1D | 474 | 496 | 58.4 | 112.8 | 238.1 | 218.3 |  |  |  |
+| Plasmoid | 0D+1D audio | 470 | 558 | 101.0 | 216.7 | 447.1 | 394.4 |  |  |  |
+| Dynamic | 1D | 469 | 515 | 41.3 | 93.6 | 166.4 | 184.6 |  |  |  |
+| Noisemeter | 1D audio | 466 | 519 | 51.4 | 122.6 | 226.2 | 290.7 |  |  |  |
+| Funky Plank | 2D audio | 463 | 493 | 4.6 | 10.0 | 19.7 | 20.2 |  |  |  |
+| PS Volcano | 2D | 461 | 837 | 13.6 | 22.5 | 35.5 | 38.2 | 43.4 | 41.6 | 43.4 |
+| Glitter | 1D | 460 | 477 | 38.4 | 85.6 | 171.6 | 168.9 |  |  |  |
+| Lightning | 1D | 460 | 477 | 5.8 | 8.9 | 18.5 | 19.4 |  |  |  |
+| Meteor Smooth | 1D | 459 | 477 | 40.4 | 91.1 | 181.6 | 161.7 |  |  |  |
+| Drift | 2D | 450 | 472 | 12.5 | 19.7 | 40.5 | 39.4 | 43.4 | 43.4 | 43.4 |
+| Waverly | 2D audio | 440 | 551 | 60.6 | 133.7 | 260.9 | 283.7 |  |  |  |
+| Sunrise | 1D | 438 | 463 | 30.5 | 63.3 | 146.4 | 122.3 |  |  |  |
+| Rain | 1D+2D | 435 | 714 | 7.9 | 13.6 | 37.2 | 30.5 | 43.4 | 43.4 | 43.4 |
+| PS Spray 1D | 1D | 434 | 774 | 11.7 | 17.0 | 25.2 | 27.2 |  |  |  |
+| Scanner | 1D | 434 | 456 | 7.8 | 16.2 | 37.5 | 32.5 |  |  |  |
+| Twinkleup | 1D | 431 | 470 | 78.3 | 163.3 | 322.7 | 354.7 |  |  |  |
+| PS GEQ 1D | 1D audio | 428 | 756 | 12.5 | 17.4 | 25.6 | 26.1 |  |  |  |
+| Fire Flicker | 0D+1D | 424 | 440 | 12.1 | 25.0 | 56.3 | 45.2 |  |  |  |
+| Lake | 1D | 424 | 457 | 68.6 | 124.9 | 259.2 | 284.8 |  |  |  |
+| Tartan | 2D | 424 | 449 | 112.7 | 203.8 | 417.6 | 403.3 | 23.7 | 23.2 | 39.9 |
+| Blends | 1D | 422 | 441 | 25.4 | 42.1 | 84.1 | 92.8 |  |  |  |
+| Drift Rose | 2D | 414 | 614 | 41.5 | 77.6 | 156.7 | 143.8 | 37.0 | 35.7 | 43.4 |
+| Blurz | 1D audio | 413 | 476 | 29.5 | 63.6 | 127.5 | 127.1 |  |  |  |
+| DJ Light | 0D+1D audio | 412 | 480 | 26.0 | 70.3 | 115.7 | 258.5 |  |  |  |
+| Breathe | 0D+1D | 395 | 413 | 68.7 | 106.0 | 213.2 | 242.7 |  |  |  |
+| Tri Wipe | 1D | 391 | 407 | 65.3 | 108.4 | 223.6 | 242.3 |  |  |  |
+| Firenoise | 2D | 389 | 396 | 92.4 | 144.0 | 323.5 | 290.7 | 34.4 | 33.2 | 43.4 |
+| Noisemove | 0D+1D audio | 388 | 441 | 8.4 | 18.0 | 36.2 | 38.4 |  |  |  |
+| Pixelwave | 1D audio | 386 | 453 | 26.4 | 68.7 | 112.0 | 193.4 |  |  |  |
+| Lighthouse | 1D | 381 | 403 | 27.1 | 43.6 | 87.9 | 95.6 |  |  |  |
+| Matripix | 1D audio | 380 | 423 | 25.8 | 67.5 | 115.7 | 241.6 |  |  |  |
+| Flow | 1D | 375 | 392 | 6.0 | 10.5 | 20.8 | 23.7 |  |  |  |
+| Stream | 1D | 374 | 392 | 45.5 | 92.6 | 185.0 | 186.3 |  |  |  |
+| Chase Flash Rnd | 1D | 364 | 387 | 4.1 | 8.0 | 16.5 | 14.8 |  |  |  |
+| Plasma | 1D | 363 | 396 | 79.0 | 164.7 | 322.5 | 366.1 |  |  |  |
+| Lissajous | 2D | 361 | 398 | 13.2 | 19.8 | 39.3 | 36.5 | 43.4 | 43.4 | 43.4 |
+| Sparkle+ | 1D | 356 | 373 | 47.9 | 99.9 | 183.6 | 194.6 |  |  |  |
+| Juggle | 1D | 352 | 422 | 8.9 | 17.6 | 36.8 | 32.0 |  |  |  |
+| Tri Fade | 1D | 351 | 369 | 49.8 | 98.6 | 198.3 | 200.0 |  |  |  |
+| Multi Comet | 1D | 347 | 370 | 4.6 | 8.0 | 15.9 | 17.4 |  |  |  |
+| Chase Flash | 1D | 346 | 363 | 47.5 | 97.0 | 213.9 | 189.9 |  |  |  |
+| DNA | 2D | 345 | 368 | 11.1 | 19.8 | 41.0 | 40.0 | 43.4 | 43.4 | 43.4 |
+| Twinkle | 1D | 345 | 366 | 5.5 | 11.0 | 27.0 | 25.0 |  |  |  |
+| Sindots | 2D | 343 | 367 | 38.8 | 68.0 | 136.8 | 137.6 | 37.0 | 35.8 | 43.4 |
+| Juggles | 0D+1D audio | 342 | 407 | 7.5 | 14.7 | 28.0 | 26.1 |  |  |  |
+| Pixels | 1D audio | 341 | 389 | 13.0 | 22.0 | 36.1 | 32.6 |  |  |  |
+| Railway | 1D | 338 | 355 | 41.1 | 70.7 | 145.8 | 165.2 |  |  |  |
+| Perlin Move | 1D | 334 | 369 | 9.8 | 16.9 | 28.1 | 31.1 |  |  |  |
+| Chase 3 | 1D | 327 | 343 | 37.0 | 58.0 | 117.5 | 126.6 |  |  |  |
+| Heartbeat | 0D+1D | 325 | 343 | 6.8 | 10.3 | 22.7 | 21.5 |  |  |  |
+| Sparkle Dark | 1D | 324 | 341 | 47.0 | 94.5 | 179.0 | 192.6 |  |  |  |
+| Wavesins | 1D | 323 | 346 | 85.9 | 174.0 | 338.6 | 370.6 |  |  |  |
+| Waving Cell | 2D | 323 | 354 | 63.5 | 141.9 | 262.1 | 271.7 | 27.0 | 26.7 | 43.4 |
+| Sine | 1D | 320 | 342 | 54.7 | 109.7 | 202.3 | 241.3 |  |  |  |
+| Noise 1 | 1D | 318 | 414 | 197.9 | 396.1 | 805.5 | 893.5 |  |  |  |
+| Flow Stripe | 1D | 317 | 337 | 134.3 | 204.9 | 413.7 | 451.4 |  |  |  |
+| Two Dots | 1D | 313 | 326 | 13.8 | 27.3 | 58.2 | 50.3 |  |  |  |
+| Strobe Mega | 0D+1D | 309 | 326 | 48.8 | 87.3 | 179.9 | 196.2 |  |  |  |
+| Frizzles | 2D | 299 | 322 | 50.6 | 72.5 | 157.4 | 138.2 | 37.0 | 35.7 | 43.4 |
+| Noise 2 | 1D | 298 | 391 | 198.9 | 376.3 | 690.1 | 699.6 |  |  |  |
+| Fill Noise | 1D | 297 | 322 | 90.4 | 176.3 | 321.4 | 335.3 |  |  |  |
+| Chunchun | 1D | 294 | 316 | 32.1 | 59.9 | 100.2 | 120.4 |  |  |  |
+| Bpm | 1D | 285 | 304 | 44.7 | 80.4 | 166.8 | 177.9 |  |  |  |
+| Sparkle | 1D | 284 | 301 | 56.8 | 94.6 | 177.3 | 186.9 |  |  |  |
+| Noise 3 | 1D | 282 | 375 | 187.2 | 375.0 | 693.9 | 683.6 |  |  |  |
+| Solid Pattern | 1D | 280 | 296 | 27.3 | 51.1 | 103.2 | 109.8 |  |  |  |
+| Washing Machine | 1D | 279 | 337 | 65.9 | 133.6 | 310.8 | 278.3 |  |  |  |
+| Fade | 0D+1D | 276 | 302 | 56.8 | 118.3 | 238.2 | 215.6 |  |  |  |
+| Rainbow | 1D | 250 | 268 | 43.8 | 90.0 | 179.3 | 205.1 |  |  |  |
+| Hiphotic | 2D | 247 | 265 | 93.8 | 149.1 | 330.0 | 295.9 | 26.2 | 25.6 | 43.4 |
+| Solid Pattern Tri | 1D | 242 | 255 | 22.2 | 45.0 | 83.7 | 94.1 |  |  |  |
+| Pulser | 2D | 239 | 263 | 40.3 | 66.8 | 134.6 | 134.9 | 37.0 | 36.3 | 43.4 |
+| Ripple Rainbow | 1D+2D | 238 | 776 | 6.2 | 10.2 | 20.2 | 18.8 | 43.4 | 43.3 | 43.4 |
+| Noise 4 | 1D | 230 | 260 | 83.1 | 169.4 | 314.3 | 309.6 |  |  |  |
+| Rainbow Runner | 1D | 219 | 384 | 8.9 | 15.6 | 32.5 | 34.2 |  |  |  |
+| Solid Glitter | 1D | 211 | 225 | 4.1 | 9.0 | 18.7 | 18.1 |  |  |  |
+| Chase Rainbow | 1D | 192 | 357 | 9.0 | 15.8 | 32.3 | 34.2 |  |  |  |
+| Ripple | 1D+2D | 185 | 726 | 7.9 | 10.2 | 20.4 | 18.9 | 43.4 | 43.3 | 43.4 |
+| Random Colors | 0D+1D | 184 | 195 | 4.8 | 9.1 | 18.2 | 17.1 |  |  |  |
+| Noise2D | 2D | 181 | 248 | 139.8 | 256.5 | 555.4 | 516.1 | 26.9 | 26.2 | 43.4 |
+| Dissolve | 1D | 114 | 380 | 26.5 | 54.9 | 99.1 | 111.4 |  |  |  |
+| Colorloop | 0D+1D | 113 | 120 | 4.5 | 9.0 | 19.2 | 16.5 |  |  |  |
+| Puddlepeak | 1D audio | 106 | 324 | 5.7 | 12.2 | 24.2 | 22.0 |  |  |  |
+| Scanner Dual | 1D | 91 | 113 | 9.5 | 20.3 | 48.8 | 41.4 |  |  |  |
+| Spots Fade | 1D | 90 | 276 | 37.0 | 76.6 | 156.4 | 160.6 |  |  |  |
+| Gravcentric | 1D audio | 88 | 524 | 19.3 | 46.4 | 86.3 | 110.7 |  |  |  |
+| Gravcenter | 1D audio | 87 | 523 | 57.2 | 134.0 | 234.9 | 415.5 |  |  |  |
+| Gravimeter | 1D audio | 87 | 523 | 45.7 | 115.7 | 192.4 | 358.5 |  |  |  |
+| Gravfreq | 1D audio | 85 | 521 | 45.8 | 102.7 | 198.8 | 202.3 |  |  |  |
+| Blink Rainbow | 0D+1D | 84 | 171 | 4.1 | 8.2 | 16.7 | 19.7 |  |  |  |
+| Dissolve Rnd | 1D | 78 | 344 | 26.3 | 53.4 | 121.1 | 113.8 |  |  |  |
+| Puddles | 1D audio | 74 | 292 | 7.5 | 14.6 | 26.4 | 23.9 |  |  |  |
+| Spots | 1D | 73 | 259 | 36.1 | 72.7 | 147.6 | 147.5 |  |  |  |
+| Twinklecat | 1D | 72 | 418 | 84.1 | 204.5 | 365.1 | 399.6 |  |  |  |
+| Theater Rainbow | 1D | 68 | 232 | 24.3 | 47.0 | 93.6 | 89.7 |  |  |  |
+| Candle Multi | 1D | 67 | 450 | 113.0 | 185.6 | 381.2 | 408.6 |  |  |  |
+| Scan Dual | 1D | 66 | 253 | 26.3 | 53.4 | 114.3 | 113.7 |  |  |  |
+| Chase Random | 1D | 64 | 229 | 20.0 | 31.8 | 67.5 | 69.8 |  |  |  |
+| Twinklefox | 1D | 64 | 410 | 86.9 | 207.7 | 371.0 | 403.9 |  |  |  |
+| Candle | 0D+1D | 63 | 446 | 60.8 | 71.1 | 149.5 | 159.6 |  |  |  |
+| Scan | 1D | 61 | 248 | 15.3 | 30.4 | 74.6 | 63.3 |  |  |  |
+| Strobe Rainbow | 0D+1D | 61 | 148 | 4.1 | 8.5 | 16.7 | 18.5 |  |  |  |
+| Chase | 1D | 58 | 223 | 84.8 | 94.9 | 190.1 | 209.6 |  |  |  |
+| Running Dual | 1D | 58 | 258 | 146.5 | 235.3 | 469.3 | 458.0 |  |  |  |
+| Blink | 0D+1D | 56 | 141 | 26.7 | 55.9 | 108.7 | 110.3 |  |  |  |
+| Gradient | 1D | 55 | 247 | 56.9 | 124.8 | 224.3 | 256.3 |  |  |  |
+| Dynamic Smooth | 1D | 54 | 100 | 64.0 | 137.0 | 284.2 | 283.7 |  |  |  |
+| Sinelon Rainbow | 1D | 54 | 225 | 20.5 | 40.6 | 84.8 | 87.9 |  |  |  |
+| Colorwaves | 1D | 53 | 477 | 85.8 | 147.4 | 305.7 | 328.8 |  |  |  |
+| Sinelon Dual | 1D | 53 | 224 | 26.5 | 54.5 | 126.8 | 106.5 |  |  |  |
+| Theater | 1D | 53 | 215 | 52.4 | 102.3 | 203.9 | 190.2 |  |  |  |
+| Loading | 1D | 52 | 244 | 53.2 | 120.1 | 215.9 | 238.3 |  |  |  |
+| Running | 1D | 51 | 251 | 84.9 | 137.5 | 283.6 | 264.2 |  |  |  |
+| Chase 2 | 1D | 50 | 212 | 54.7 | 111.3 | 220.9 | 219.8 |  |  |  |
+| Sinelon | 1D | 48 | 219 | 20.2 | 41.3 | 81.4 | 85.3 |  |  |  |
+| Phased Noise | 1D | 47 | 293 | 102.2 | 184.2 | 403.3 | 407.8 |  |  |  |
+| Strobe | 0D+1D | 46 | 131 | 4.7 | 9.4 | 22.3 | 21.2 |  |  |  |
+| Saw | 1D | 42 | 242 | 75.3 | 144.9 | 287.6 | 279.2 |  |  |  |
+| Sweep Random | 1D | 42 | 212 | 42.6 | 86.3 | 177.5 | 189.4 |  |  |  |
+| Phased | 1D | 41 | 287 | 90.8 | 123.2 | 265.3 | 267.2 |  |  |  |
+| Wipe Random | 1D | 41 | 211 | 43.0 | 86.6 | 171.9 | 206.9 |  |  |  |
+| Sweep | 1D | 40 | 210 | 46.5 | 99.9 | 186.0 | 203.3 |  |  |  |
+| Pride 2015 | 1D | 39 | 463 | 77.5 | 157.4 | 317.7 | 406.9 |  |  |  |
+| Wipe | 1D | 39 | 209 | 46.4 | 95.6 | 185.7 | 192.9 |  |  |  |
+| Solid | 1D | 30 | 30 | 4.2 | 8.6 | 18.0 | 17.0 |  |  |  |
 
 ## The largest shared helpers
 
 | Bytes | Effects | Section | Some of its users |
 |---:|---:|---|---|
-| 1,692 | 165 | `_ZNK7esphome7wled_fx7Segment15set_pixel_colorEim` (wf_segment.cpp.obj) | Android, Aurora, Blends, Blink, Blink Rainbow, Blurz |
+| 1,692 | 171 | `_ZNK7esphome7wled_fx7Segment15set_pixel_colorEim` (wf_segment.cpp.obj) | Android, Ants, Aurora, Blends, Blink, Blink Rainbow |
 | 1,496 | 4 | `mode_gravcenter_base` (wf_fx_shared.cpp.obj) | Gravcenter, Gravcentric, Gravfreq, Gravimeter |
-| 912 | 13 | `perlin3d_raw` (wf_math.cpp.obj) | Metaballs, Noise 1, Noise 2, Noise 3, Noise2D, PS Fire |
+| 912 | 15 | `perlin3d_raw` (wf_math.cpp.obj) | Magma, Metaballs, Noise 1, Noise 2, Noise 3, Noise2D |
 | 744 | 15 | `collideParticles` (wf_particle.cpp.obj) | PS Attractor, PS Ballpit, PS Blobs, PS Box, PS Fireworks, PS Fuzzy Noise |
 | 728 | 2 | `candle` (wf_effects_1d_e.cpp.obj) | Candle, Candle Multi |
 | 684 | 2 | `mode_colorwaves_pride_base` (wf_fx_shared.cpp.obj) | Colorwaves, Pride 2015 |
 | 632 | 2 | `twinklefox_base` (wf_effects_1d_b.cpp.obj) | Twinklecat, Twinklefox |
 | 628 | 2 | `ripple_base` (wf_effects_1d2d.cpp.obj) | Ripple, Ripple Rainbow |
 | 620 | 15 | `initParticleSystem1D` (wf_particle.cpp.obj) | PS 1D Balance, PS Chase, PS Dancing Shadows, PS DripDrop, PS Fire 1D, PS Fireworks 1D |
-| 588 | 2 | `_ZNK7esphome7wled_fx7Segment9draw_lineEiiiimb` (wf_segment.cpp.obj) | GEQ 3D, Paintbrush |
+| 588 | 3 | `_ZNK7esphome7wled_fx7Segment9draw_lineEiiiimb` (wf_segment.cpp.obj) | Analog Clock 2D, GEQ 3D, Paintbrush |

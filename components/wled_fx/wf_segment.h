@@ -240,8 +240,7 @@ class Segment {
       case M12_P_CORNER:
         return this->vw_ > this->vh_ ? this->vw_ : this->vh_;
       case M12_P_ARC:
-        return sqrt32_bw(static_cast<unsigned>(this->vw_) * this->vw_ +
-                         static_cast<unsigned>(this->vh_) * this->vh_);
+        return arc_length(this->vw_, this->vh_);
       case M12_S_PINWHEEL:
         return pinwheel_length(this->vw_, this->vh_);
       default:
@@ -256,6 +255,11 @@ class Segment {
 
   // WLED's getPinwheelLength(). A multiple of 8, which stops the rays overdrawing.
   static int pinwheel_length(int vw, int vh) { return ((vw > vh ? vw : vh) + 15) & ~7; }
+
+  // The number of rings in the arc mapping: the diagonal, rounded to nearest. The
+  // particle system must size its buffer with this too. Out of line because length()
+  // is inlined into most 1D effects.
+  static unsigned arc_length(unsigned vw, unsigned vh);
 
   // --- colour and palette --------------------------------------------------------
   uint32_t color(unsigned i) const { return this->colors[i < 3 ? i : 0]; }

@@ -2,6 +2,7 @@
 #include "wf_optimize.h"
 
 #include "wled_fx.h"
+#include "wf_clock.h"
 #include "wf_output.h"
 
 #include <cinttypes>
@@ -350,7 +351,15 @@ void WledFxDisplay::setup() {
     return;
   }
 
-  build_output_gamma_lut(this->gamma_, this->gamma_lut_);
+  if (this->gamma_ != 1.0f && this->gamma_lut_ == nullptr) {
+    this->gamma_lut_ = static_cast<uint8_t *>(platform_alloc(256));
+    if (this->gamma_lut_ == nullptr) {
+      ESP_LOGE(TAG, "Gamma table allocation failed");
+      this->mark_failed();
+      return;
+    }
+    build_output_gamma_lut(this->gamma_, this->gamma_lut_);
+  }
 
   /* The canvas is the output's size divided by render_scale, and halved again
    * on a mirrored axis; the effect scratch scales with it, because every effect
@@ -842,6 +851,25 @@ void WledFxDisplay::dump_config() {
 }
 
 #endif  // USE_DISPLAY
+
+#ifdef USE_TIME
+static time::RealTimeClock *s_time_source = nullptr;
+
+static bool read_time_source(LocalTime &out) {
+  const ESPTime now = s_time_source->now();
+  if (!now.is_valid())
+    return false;
+  out.hour = now.hour;
+  out.minute = now.minute;
+  out.second = now.second;
+  return true;
+}
+
+void set_time_source(time::RealTimeClock *source) {
+  s_time_source = source;
+  set_clock_source(source == nullptr ? nullptr : read_time_source);
+}
+#endif  // USE_TIME
 
 }  // namespace wled_fx
 }  // namespace esphome

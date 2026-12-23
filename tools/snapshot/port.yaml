@@ -68,7 +68,7 @@ wled_fx:
   # a comparison harness has to say what it is comparing.
   gamma_correct: 1.0
   # A display offers only the 2D-capable effects. This harness has to reach all
-  # 223, because the point is to compare every one of them against the device.
+  # of them, because the point is to compare every one of them against the device.
   include_1d_effects: true
   # Nothing pins a control here. That is deliberate: selecting an effect then
   # refills every control from the effect's own metadata, which is what WLED's

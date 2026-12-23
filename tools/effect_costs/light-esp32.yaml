@@ -1,8 +1,9 @@
 # The totals check's second build: an ESP32 (esp32dev, esp-idf) with nothing
 # but the component and one 64 LED strip wired as an 8x8 matrix, so that
-# `include_1d_effects: true` compiles all 223 effects in. Close to the config
-# PLAN.md's allow-list measurement used, which predates the 1D and 2D split
-# and compiled all 223 into a plain strip.
+# `include_1d_effects: true` compiles in every effect but Analog Clock 2D,
+# which needs a time source: 235. Close to the config PLAN.md's allow-list
+# measurement used, which predates the 1D and 2D split and compiled all 223
+# into a plain strip.
 #
 #   esphome -s optimize size compile tools/effect_costs/light-esp32.yaml
 

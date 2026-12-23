@@ -3,7 +3,7 @@
  * Everything on the page comes out of effects.json, which the simulator writes.
  * A card shows the still frame until it scrolls into view, then swaps to the
  * animated file and swaps back when it leaves, so a few dozen previews animate
- * at a time rather than all 223. */
+ * at a time rather than all 236. */
 
 const PREVIEWS = "previews/";
 const MAPPINGS = ["Pixels", "Bar", "Arc", "Corner", "Pinwheel"];

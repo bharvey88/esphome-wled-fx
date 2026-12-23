@@ -45,7 +45,8 @@
   "2D",
   "Audio reactive",
   "Particle",
-  "WLED-MM"
+  "WLED-MM",
+  "clock"
  ],
  "effects": [
   {
@@ -2905,12 +2906,23 @@
      "label": "Trail",
      "default": 128,
      "max": 255
+    },
+    {
+     "key": "custom1",
+     "label": "# of Meteors",
+     "default": 0,
+     "max": 255
     }
    ],
    "checks": [
     {
      "key": "check1",
      "label": "Gradient",
+     "default": false
+    },
+    {
+     "key": "check2",
+     "label": "Slow",
      "default": false
     },
     {
@@ -5677,6 +5689,357 @@
    }
   },
   {
+   "name": "Xmas Twinkle",
+   "group": "1d_f",
+   "family": "1D",
+   "dims": [
+    "1D",
+    "0D"
+   ],
+   "offeredOn": [
+    "1D"
+   ],
+   "optIn": "include_1d_effects",
+   "audio": null,
+   "particle": false,
+   "palette": 0,
+   "paletteName": "Default",
+   "speed": 128,
+   "intensity": 128,
+   "m12": 0,
+   "sliders": [
+    {
+     "key": "speed",
+     "label": "Speed",
+     "default": 128,
+     "max": 255
+    },
+    {
+     "key": "intensity",
+     "label": "Density",
+     "default": 128,
+     "max": 255
+    },
+    {
+     "key": "custom1",
+     "label": "Duty Cycle",
+     "default": 43,
+     "max": 255
+    },
+    {
+     "key": "custom2",
+     "label": "Pattern",
+     "default": 255,
+     "max": 255
+    },
+    {
+     "key": "custom3",
+     "label": "Glow",
+     "default": 0,
+     "max": 31
+    }
+   ],
+   "checks": [
+    {
+     "key": "check1",
+     "label": "Random",
+     "default": false
+    }
+   ],
+   "colors": [],
+   "preview": {
+    "stem": "xmas_twinkle",
+    "w": 64,
+    "h": 1,
+    "palette": null,
+    "paletteName": null
+   }
+  },
+  {
+   "name": "Morse Code",
+   "group": "1d_f",
+   "family": "1D",
+   "dims": [
+    "1D"
+   ],
+   "offeredOn": [
+    "1D"
+   ],
+   "optIn": "include_1d_effects",
+   "audio": null,
+   "particle": false,
+   "palette": 0,
+   "paletteName": "Default",
+   "speed": 192,
+   "intensity": 128,
+   "m12": 0,
+   "sliders": [
+    {
+     "key": "speed",
+     "label": "Speed",
+     "default": 192,
+     "max": 255
+    },
+    {
+     "key": "custom3",
+     "label": "Color",
+     "default": 0,
+     "max": 31
+    }
+   ],
+   "checks": [
+    {
+     "key": "check1",
+     "label": "Flash",
+     "default": false
+    },
+    {
+     "key": "check2",
+     "label": "Punctuation",
+     "default": true
+    },
+    {
+     "key": "check3",
+     "label": "EndOfMessage",
+     "default": false
+    }
+   ],
+   "colors": [],
+   "preview": {
+    "stem": "morse_code",
+    "w": 64,
+    "h": 1,
+    "palette": null,
+    "paletteName": null
+   }
+  },
+  {
+   "name": "Ants",
+   "group": "1d_g",
+   "family": "1D",
+   "dims": [
+    "1D"
+   ],
+   "offeredOn": [
+    "1D"
+   ],
+   "optIn": "include_1d_effects",
+   "audio": null,
+   "particle": false,
+   "palette": 0,
+   "paletteName": "Default",
+   "speed": 192,
+   "intensity": 255,
+   "m12": 0,
+   "sliders": [
+    {
+     "key": "speed",
+     "label": "Ant speed",
+     "default": 192,
+     "max": 255
+    },
+    {
+     "key": "intensity",
+     "label": "# of ants",
+     "default": 255,
+     "max": 255
+    },
+    {
+     "key": "custom1",
+     "label": "Ant size",
+     "default": 32,
+     "max": 255
+    },
+    {
+     "key": "custom2",
+     "label": "Blur",
+     "default": 0,
+     "max": 255
+    }
+   ],
+   "checks": [
+    {
+     "key": "check1",
+     "label": "Gathering food",
+     "default": true
+    },
+    {
+     "key": "check2",
+     "label": "Smear",
+     "default": false
+    },
+    {
+     "key": "check3",
+     "label": "Pass by",
+     "default": true
+    }
+   ],
+   "colors": [
+    "Colour 1",
+    "Colour 2",
+    "Colour 3"
+   ],
+   "preview": {
+    "stem": "ants",
+    "w": 64,
+    "h": 1,
+    "palette": null,
+    "paletteName": null
+   }
+  },
+  {
+   "name": "Dissolve Plus",
+   "group": "1d_g",
+   "family": "1D",
+   "dims": [
+    "1D"
+   ],
+   "offeredOn": [
+    "1D"
+   ],
+   "optIn": "include_1d_effects",
+   "audio": null,
+   "particle": false,
+   "palette": 0,
+   "paletteName": "Default",
+   "speed": 128,
+   "intensity": 128,
+   "m12": 0,
+   "sliders": [
+    {
+     "key": "speed",
+     "label": "Repeat speed",
+     "default": 128,
+     "max": 255
+    },
+    {
+     "key": "intensity",
+     "label": "Dissolve speed",
+     "default": 128,
+     "max": 255
+    },
+    {
+     "key": "custom1",
+     "label": "Fill speed",
+     "default": 128,
+     "max": 255
+    },
+    {
+     "key": "custom2",
+     "label": "Last one delay",
+     "default": 128,
+     "max": 255
+    },
+    {
+     "key": "custom3",
+     "label": "Fade rate",
+     "default": 16,
+     "max": 31
+    }
+   ],
+   "checks": [
+    {
+     "key": "check1",
+     "label": "Random",
+     "default": false
+    },
+    {
+     "key": "check2",
+     "label": "Complete",
+     "default": true
+    },
+    {
+     "key": "check3",
+     "label": "Last one",
+     "default": false
+    }
+   ],
+   "colors": [
+    "Colour 1",
+    "Colour 2"
+   ],
+   "preview": {
+    "stem": "dissolve_plus",
+    "w": 64,
+    "h": 1,
+    "palette": null,
+    "paletteName": null
+   }
+  },
+  {
+   "name": "Spinning Wheel",
+   "group": "1d_g",
+   "family": "1D",
+   "dims": [
+    "1D"
+   ],
+   "offeredOn": [
+    "1D"
+   ],
+   "optIn": "include_1d_effects",
+   "audio": null,
+   "particle": false,
+   "palette": 0,
+   "paletteName": "Default",
+   "speed": 128,
+   "intensity": 128,
+   "m12": 1,
+   "sliders": [
+    {
+     "key": "speed",
+     "label": "Speed (0=random)",
+     "default": 128,
+     "max": 255
+    },
+    {
+     "key": "intensity",
+     "label": "Slowdown (0=random)",
+     "default": 128,
+     "max": 255
+    },
+    {
+     "key": "custom1",
+     "label": "Spinner size",
+     "default": 1,
+     "max": 255
+    },
+    {
+     "key": "custom3",
+     "label": "Spin delay",
+     "default": 8,
+     "max": 31
+    }
+   ],
+   "checks": [
+    {
+     "key": "check1",
+     "label": "Spin me!",
+     "default": true
+    },
+    {
+     "key": "check2",
+     "label": "Color per block",
+     "default": false
+    },
+    {
+     "key": "check3",
+     "label": "Sync restart",
+     "default": true
+    }
+   ],
+   "colors": [
+    "Colour 1",
+    "Colour 2"
+   ],
+   "preview": {
+    "stem": "spinning_wheel",
+    "w": 64,
+    "h": 1,
+    "palette": null,
+    "paletteName": null
+   }
+  },
+  {
    "name": "Matrix",
    "group": "2d_a",
    "family": "2D",
@@ -7351,6 +7714,381 @@
    "colors": [],
    "preview": {
     "stem": "waving_cell",
+    "w": 64,
+    "h": 32,
+    "palette": null,
+    "paletteName": null
+   }
+  },
+  {
+   "name": "Diffusion Fire",
+   "group": "2d_c",
+   "family": "2D",
+   "dims": [
+    "2D"
+   ],
+   "offeredOn": [
+    "2D"
+   ],
+   "optIn": null,
+   "audio": null,
+   "particle": false,
+   "palette": 35,
+   "paletteName": "Fire",
+   "speed": 128,
+   "intensity": 128,
+   "m12": 0,
+   "sliders": [
+    {
+     "key": "speed",
+     "label": "Speed",
+     "default": 128,
+     "max": 255
+    },
+    {
+     "key": "intensity",
+     "label": "Spark rate",
+     "default": 128,
+     "max": 255
+    },
+    {
+     "key": "custom1",
+     "label": "Diffusion Speed",
+     "default": 128,
+     "max": 255
+    },
+    {
+     "key": "custom2",
+     "label": "Turbulence",
+     "default": 128,
+     "max": 255
+    }
+   ],
+   "checks": [
+    {
+     "key": "check1",
+     "label": "Use palette",
+     "default": false
+    }
+   ],
+   "colors": [
+    "Color"
+   ],
+   "preview": {
+    "stem": "diffusion_fire",
+    "w": 64,
+    "h": 32,
+    "palette": null,
+    "paletteName": null
+   }
+  },
+  {
+   "name": "Jack-o-Lantern",
+   "group": "2d_c",
+   "family": "2D",
+   "dims": [
+    "2D"
+   ],
+   "offeredOn": [
+    "2D"
+   ],
+   "optIn": null,
+   "audio": "volume",
+   "particle": false,
+   "palette": 0,
+   "paletteName": "Default",
+   "speed": 96,
+   "intensity": 128,
+   "m12": 0,
+   "sliders": [
+    {
+     "key": "speed",
+     "label": "Mouth speed",
+     "default": 96,
+     "max": 255
+    },
+    {
+     "key": "intensity",
+     "label": "Flicker",
+     "default": 128,
+     "max": 255
+    },
+    {
+     "key": "custom1",
+     "label": "Glow",
+     "default": 96,
+     "max": 255
+    },
+    {
+     "key": "custom2",
+     "label": "Sensitivity",
+     "default": 128,
+     "max": 255
+    }
+   ],
+   "checks": [
+    {
+     "key": "check1",
+     "label": "Chomp",
+     "default": false
+    },
+    {
+     "key": "check2",
+     "label": "Animate in silence",
+     "default": true
+    },
+    {
+     "key": "check3",
+     "label": "Custom colors",
+     "default": false
+    }
+   ],
+   "colors": [
+    "Pumpkin",
+    "Light",
+    "Stem"
+   ],
+   "preview": {
+    "stem": "jack_o_lantern",
+    "w": 64,
+    "h": 32,
+    "palette": null,
+    "paletteName": null
+   }
+  },
+  {
+   "name": "Lava Lamp",
+   "group": "2d_c",
+   "family": "2D",
+   "dims": [
+    "2D"
+   ],
+   "offeredOn": [
+    "2D"
+   ],
+   "optIn": null,
+   "audio": null,
+   "particle": false,
+   "palette": 47,
+   "paletteName": "Orangery",
+   "speed": 128,
+   "intensity": 64,
+   "m12": 0,
+   "sliders": [
+    {
+     "key": "intensity",
+     "label": "# of blobs",
+     "default": 64,
+     "max": 255
+    },
+    {
+     "key": "custom1",
+     "label": "Blob size",
+     "default": 128,
+     "max": 255
+    },
+    {
+     "key": "custom2",
+     "label": "H. Damping",
+     "default": 192,
+     "max": 255
+    }
+   ],
+   "checks": [
+    {
+     "key": "check2",
+     "label": "Attract",
+     "default": true
+    },
+    {
+     "key": "check3",
+     "label": "Keep Color Ratio",
+     "default": true
+    }
+   ],
+   "colors": [],
+   "preview": {
+    "stem": "lava_lamp",
+    "w": 64,
+    "h": 32,
+    "palette": null,
+    "paletteName": null
+   }
+  },
+  {
+   "name": "Magma",
+   "group": "2d_c",
+   "family": "2D",
+   "dims": [
+    "2D"
+   ],
+   "offeredOn": [
+    "2D"
+   ],
+   "optIn": null,
+   "audio": null,
+   "particle": false,
+   "palette": 35,
+   "paletteName": "Fire",
+   "speed": 128,
+   "intensity": 192,
+   "m12": 0,
+   "sliders": [
+    {
+     "key": "speed",
+     "label": "Flow rate",
+     "default": 128,
+     "max": 255
+    },
+    {
+     "key": "intensity",
+     "label": "Magma height",
+     "default": 192,
+     "max": 255
+    },
+    {
+     "key": "custom1",
+     "label": "Lava bombs",
+     "default": 128,
+     "max": 255
+    },
+    {
+     "key": "custom2",
+     "label": "Gravity",
+     "default": 32,
+     "max": 255
+    }
+   ],
+   "checks": [
+    {
+     "key": "check2",
+     "label": "Bombs in front",
+     "default": true
+    }
+   ],
+   "colors": [],
+   "preview": {
+    "stem": "magma",
+    "w": 64,
+    "h": 32,
+    "palette": null,
+    "paletteName": null
+   }
+  },
+  {
+   "name": "Perlinscape",
+   "group": "2d_c",
+   "family": "2D",
+   "dims": [
+    "2D"
+   ],
+   "offeredOn": [
+    "2D"
+   ],
+   "optIn": null,
+   "audio": null,
+   "particle": false,
+   "palette": 0,
+   "paletteName": "Default",
+   "speed": 128,
+   "intensity": 128,
+   "m12": 0,
+   "sliders": [
+    {
+     "key": "speed",
+     "label": "Speed",
+     "default": 128,
+     "max": 255
+    },
+    {
+     "key": "intensity",
+     "label": "Zoom (In/Out)",
+     "default": 128,
+     "max": 255
+    },
+    {
+     "key": "custom1",
+     "label": "X multiplier",
+     "default": 128,
+     "max": 255
+    },
+    {
+     "key": "custom2",
+     "label": "Y multiplier",
+     "default": 128,
+     "max": 255
+    },
+    {
+     "key": "custom3",
+     "label": "Rotation speed",
+     "default": 0,
+     "max": 31
+    }
+   ],
+   "checks": [
+    {
+     "key": "check1",
+     "label": "Random direction",
+     "default": true
+    }
+   ],
+   "colors": [],
+   "preview": {
+    "stem": "perlinscape",
+    "w": 64,
+    "h": 32,
+    "palette": null,
+    "paletteName": null
+   }
+  },
+  {
+   "name": "PS Comet",
+   "group": "2d_c",
+   "family": "2D",
+   "dims": [
+    "2D"
+   ],
+   "offeredOn": [
+    "2D"
+   ],
+   "optIn": null,
+   "audio": null,
+   "particle": false,
+   "palette": 35,
+   "paletteName": "Fire",
+   "speed": 128,
+   "intensity": 255,
+   "m12": 0,
+   "sliders": [
+    {
+     "key": "speed",
+     "label": "Falling Speed",
+     "default": 128,
+     "max": 255
+    },
+    {
+     "key": "intensity",
+     "label": "Comet Frequency",
+     "default": 255,
+     "max": 255
+    },
+    {
+     "key": "custom1",
+     "label": "Large Comet Probability",
+     "default": 32,
+     "max": 255
+    },
+    {
+     "key": "custom2",
+     "label": "Comet Length",
+     "default": 128,
+     "max": 255
+    }
+   ],
+   "checks": [],
+   "colors": [],
+   "preview": {
+    "stem": "ps_comet",
     "w": 64,
     "h": 32,
     "palette": null,
@@ -9321,6 +10059,50 @@
    }
   },
   {
+   "name": "Analog Clock 2D",
+   "group": "clock",
+   "family": "clock",
+   "dims": [
+    "2D"
+   ],
+   "offeredOn": [
+    "2D"
+   ],
+   "optIn": null,
+   "audio": null,
+   "particle": false,
+   "palette": 0,
+   "paletteName": "Default",
+   "speed": 128,
+   "intensity": 128,
+   "m12": 0,
+   "sliders": [],
+   "checks": [
+    {
+     "key": "check1",
+     "label": "Seconds",
+     "default": true
+    },
+    {
+     "key": "check2",
+     "label": "Soft",
+     "default": true
+    }
+   ],
+   "colors": [
+    "Hour",
+    "Minute",
+    "Second"
+   ],
+   "preview": {
+    "stem": "analog_clock_2d",
+    "w": 64,
+    "h": 32,
+    "palette": null,
+    "paletteName": null
+   }
+  },
+  {
    "name": "Meteor Smooth",
    "group": "mm",
    "family": "WLED-MM",
@@ -9700,8 +10482,8 @@
    "optIn": null,
    "audio": "FFT",
    "particle": false,
-   "palette": 72,
-   "paletteName": "72",
+   "palette": 6,
+   "paletteName": "Party",
    "speed": 160,
    "intensity": 255,
    "m12": 0,
@@ -9835,6 +10617,63 @@
     "stem": "snow_fall",
     "w": 64,
     "h": 32,
+    "palette": null,
+    "paletteName": null
+   }
+  },
+  {
+   "name": "Blurz Plus",
+   "group": "mm",
+   "family": "WLED-MM",
+   "dims": [
+    "1D",
+    "0D"
+   ],
+   "offeredOn": [
+    "1D"
+   ],
+   "optIn": "include_1d_effects",
+   "audio": "FFT",
+   "particle": false,
+   "palette": 0,
+   "paletteName": "Default",
+   "speed": 48,
+   "intensity": 127,
+   "m12": 4,
+   "sliders": [
+    {
+     "key": "speed",
+     "label": "Fade rate",
+     "default": 48,
+     "max": 255
+    },
+    {
+     "key": "intensity",
+     "label": "Blur",
+     "default": 127,
+     "max": 255
+    }
+   ],
+   "checks": [
+    {
+     "key": "check1",
+     "label": "FreqMap",
+     "default": false
+    },
+    {
+     "key": "check2",
+     "label": "GEQ Scanner",
+     "default": false
+    }
+   ],
+   "colors": [
+    "Colour 1",
+    "Color mix"
+   ],
+   "preview": {
+    "stem": "blurz_plus",
+    "w": 64,
+    "h": 1,
     "palette": null,
     "paletteName": null
    }

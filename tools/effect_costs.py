@@ -24,7 +24,9 @@ subcommand each, and a fifth that merges them:
   write   merges whatever it is given into the JSON and the Markdown table,
           keeping the parts it was not given from the JSON already there.
   check   fails if the flash part of the committed JSON no longer matches a
-          fresh build, which is what CI runs. An effect's numbers may move by
+          fresh build, which is what CI runs for main and release tags. With
+          --report-only, which CI uses everywhere else, it prints the same
+          list and passes. An effect's numbers may move by
           --bytes or --percent, whichever is larger, before it fails: layout
           drift from unrelated code, and between a Windows and a Linux build,
           stays under that, and a real change to an effect goes over it. The
@@ -737,7 +739,7 @@ def render_markdown(data: dict) -> str:
         "## Columns",
         "",
         "- **Flash**: bytes an effect takes in the image, measured on an ESP32-S3 build of",
-        "  `tools/effect_costs/matrix-s3.yaml` (all 223 effects, `optimize: speed`, the default),",
+        "  `tools/effect_costs/matrix-s3.yaml` (all 236 effects, `optimize: speed`, the default),",
         f"  ESPHome {build.get('esphome') or 'unknown'}, built on {build.get('built_on') or 'unknown'} by CI."
         " Its own function, its literal pool, the helpers,",
         "  tables and strings only it reaches, its metadata string and its eight byte registry entry.",
@@ -877,6 +879,7 @@ def main() -> int:
     p.add_argument("--flash", type=pathlib.Path, required=True)
     p.add_argument("--bytes", type=int, default=32, help="bytes a number may move without failing")
     p.add_argument("--percent", type=float, default=3.0, help="percent a number may move without failing")
+    p.add_argument("--report-only", action="store_true", help="list what is stale and exit 0")
     p.add_argument("--json", type=pathlib.Path, default=JSON_PATH)
     p.add_argument("--md", type=pathlib.Path, default=MD_PATH)
 
@@ -1043,6 +1046,14 @@ def main() -> int:
                     f"The committed table was built on {built_on} and this build on {platform.system()}. "
                     "The same compiler lays the image out a few bytes differently on each, so compare like with like."
                 )
+            if args.report_only:
+                print("Reported only: the table is brought up to date before a release.")
+                if os.environ.get("GITHUB_ACTIONS"):
+                    print(
+                        f"::notice title=Effect cost table::{len(problems)} numbers are out of date. "
+                        "Nothing to do in this pull request, a maintainer updates the table before a release."
+                    )
+                return 0
             return 1
         print(f"{len(new)} effects, flash columns match {args.json} within the tolerance")
         return 0

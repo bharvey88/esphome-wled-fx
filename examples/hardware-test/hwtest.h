@@ -42,7 +42,7 @@ enum Filter : int {
   /* What a panel and a strip offer with no opt-in, which is the same rule the
    * component applies to a configuration that did not set
    * `include_1d_effects`. These firmwares do set it, so that the tour and the
-   * profile run can reach all 223, and the price is that a 1D effect like
+   * profile run can reach all 236, and the price is that a 1D effect like
    * Gradient on a 64x64 panel is a short line crawling along a 4096 pixel
    * strip: faithful to WLED, and not what anybody wants to see first. "Panel"
    * is the group that hides those, and it is the default on the two matrix
@@ -82,10 +82,10 @@ inline const char *const CHECKLIST[] = {
  * gives the group name back.
  *
  * The names are the ones the wf_effects_*.cpp files register: 1d2d, 1d_a to
- * 1d_e, 2d_a, 2d_b, audio_fft, audio_particle, audio_vol, mm, particle_1d and
- * particle_2d. matches() below tests prefixes of those, so a build with an
- * `effects:` allow-list, which links only some of the groups, still sorts
- * correctly. */
+ * 1d_g, 2d_a, 2d_b, 2d_c, audio_fft, audio_particle, audio_vol, clock, mm,
+ * particle_1d and particle_2d. matches() below tests prefixes of those, so a
+ * build with an `effects:` allow-list, which links only some of the groups,
+ * still sorts correctly. */
 inline const char *group_of(size_t index) {
   for (size_t g = 0; g < EffectRegistry::group_count(); g++) {
     const auto &group = EffectRegistry::group(g);
@@ -139,10 +139,12 @@ inline bool matches(const WledFxController *ctrl, int filter, size_t index) {
     case FILTER_STRIP:
       return info != nullptr && esphome::wled_fx::effect_available(*info, false, false);
     case FILTER_1D:
-      // 1d_a through 1d_e, and 1d2d, whose effects all run on a strip too.
+      // 1d_a through 1d_g, and 1d2d, whose effects all run on a strip too.
       return strncmp(group, "1d", 2) == 0;
     case FILTER_2D:
-      return strncmp(group, "2d", 2) == 0;
+      // The clock is a 2D effect in a group of its own, linked only when the
+      // build has a time source.
+      return strncmp(group, "2d", 2) == 0 || strcmp(group, "clock") == 0;
     case FILTER_PARTICLE_2D:
       return strcmp(group, "particle_2d") == 0;
     case FILTER_PARTICLE_1D:

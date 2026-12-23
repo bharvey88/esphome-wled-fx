@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Without this CMake passes no optimisation flag at all, and an unoptimised
-# build of 223 effects over a 16384 pixel canvas is slow enough to change what
+# build of 236 effects over a 16384 pixel canvas is slow enough to change what
 # is practical to run. RelWithDebInfo keeps the line numbers the sanitizers
 # need. Pass -DCMAKE_BUILD_TYPE=Debug to override.
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)

@@ -972,7 +972,7 @@ binary, because they want the same run.
 `bench` prints microseconds a frame for every effect, slowest first. `optbench`
 builds the engine twice, at -Os and at -O2, and runs both, which is the
 measurement behind the `optimize:` option. `golden` compares a hash of every
-pixel of every frame of all 223 effects against `tools/sim/golden.txt`, and the
+pixel of every frame of all 236 effects against `tools/sim/golden.txt`, and the
 sweep runs it too. An optimisation that moves a pixel fails there, which is what
 makes "faster" safe to claim; a commit that deliberately corrects an effect
 regenerates the file with `bench --write tools/sim/golden.txt` and says so.
@@ -1216,7 +1216,7 @@ specified.
     system uses it to make `data` null when there is no valid system in it.
 
 26. **A 2D-only effect on a 1D strip renders a solid colour, and the config
-    validation says so.** 56 of the 223 effects are 2D only. Every one of them
+    validation says so.** 63 of the 236 effects are 2D only. Every one of them
     falls back to `FX_FALLBACK_STATIC` on a canvas one pixel high, either from
     its own `is_2d()` guard or because `initParticleSystem2D()` refuses, which
     is what upstream does. That is deterministic but never what anyone meant, so
@@ -1297,8 +1297,8 @@ specified.
     enum above Corner (`WLED-MM/wled00/FX.h:406-413`), so its Pinwheel is 7
     where stock WLED's is 4 (`wf_segment.h`, `Mapping1D2D`). The port uses stock
     WLED's numbering throughout, so the one MM metadata string that names
-    Pinwheel is translated. It is the only `m12` in the `mm` group outside the
-    0 to 3 range the two agree on. Do not change it back.
+    Pinwheel is translated. It and Blurz Plus's (44) are the only `m12` in the
+    `mm` group outside the 0 to 3 range the two agree on. Do not change it back.
 
     It is not the only metadata string that differs from its upstream, which is
     what this said until round 2 checked all 223 against both sources. Of those
@@ -1544,3 +1544,101 @@ specified.
 
     PS Fireworks 1D also takes WLED #5925's `sqrtf` for a double precision
     `sqrt` on the rocket's launch speed; its frames are unchanged.
+
+43. **Some effects are not in WLED 16.0.1's `FX.cpp`.** WLED added them later,
+    or keeps them in a usermod, which a stock build leaves out.
+    Their bodies follow WLED's `main` at commit `40ffb77`, and `EXTRA_EFFECTS`
+    in `tools/sim/expected_names.py` lists each with the pull request it came
+    from. When the port moves to a release that has them in `FX.cpp`, diff them
+    against it and drop them from that list.
+
+    - Xmas Twinkle (#5928) is the upstream body.
+    - Morse Code (#5898) reads the `text:` option, where WLED reads the
+      segment's name, and does not cut it at 64 characters; the pattern still
+      stops at 1023 pixels. Characters go through `unsigned char` before
+      `<cctype>`, which a UTF-8 byte in a signed `char` would break.
+    - Analog Clock 2D (#3943) reads the `time:` component `time_id:` names,
+      where WLED reads its own `localTime`. A build without `time_id:` does
+      not link it. Until the clock is set WLED shows the time since boot; here
+      the dial has no hands.
+    - Diffusion Fire (#4667), Lava Lamp (#5253), Magma (#5360), Perlinscape
+      (#5587), Ants (#5251), Dissolve Plus (#5440), Spinning Wheel (#5293) and
+      Jack-o-Lantern (#5917) come from the `user_fx` usermod, PS Comet (#5347)
+      from `PS_Comet`.
+    - Diffusion Fire and Lava Lamp look their palette up at the index itself.
+      Upstream scales the index by the number of pixels, which changes nothing
+      to speak of at 16x16 but leaves only the first 16 of the 256 steps in
+      use at 64x64, where the fire is nearly black and every blob has the same
+      colour.
+    - Diffusion Fire's metadata had its groups one place too far along
+      (`;;Color;;2;`), so neither its colour nor its 2D flag was read. Its
+      scratch row is in the effect's data instead of on the stack.
+    - Magma caps its lava bombs at 255. The count is a `uint8_t` of half the
+      width, which wraps to 0 from 512 columns and left a solid colour. Its
+      noise offsets wrap at 65536, the range they are read in.
+    - Dissolve Plus ends a fade once a step no longer changes the pixel. The
+      blend rounds down, so over a secondary colour that is not black upstream
+      stops a level or two short of it, and with Complete on, the default, it
+      then waits for good.
+    - Dissolve Plus keeps 4 bytes a pixel and 4 more, as upstream does. At
+      16384 pixels, 128x128 or 256x64, that is 65,540 bytes, just over the
+      64 KB `MAX_SEGMENT_DATA` allows on a board without PSRAM, so there it
+      falls back to Static. Soap does the same at those sizes.
+    - Jack-o-Lantern asks `seg.has_real_audio()` (20) where upstream looks the
+      audioreactive usermod up, so the simulated sound never moves its mouth.
+    - PS Comet keeps the time of its last comet and the wait after it, per
+      segment. Upstream keeps the time of the next one in a global, which two
+      outputs would share and which stops the comets when `millis()` wraps, as
+      in 39. Its comets also spread over the whole width when the particle
+      system has fewer sources than columns, where upstream's keep to the left.
+
+44. **Blurz Plus is WLED-MM's Blurz, under its own name.** WLED-MM replaced
+    WLED's Blurz (`wled00/FX.cpp:7918`) and shows its own as "Blurz Plus"; here
+    both are offered. Its metadata loses the moon glyphs, two of them on slider
+    names, and its `m12` is renumbered as in 30. WLED-MM also asks for a frame
+    every 18 ms outside GEQ Scanner; here it runs at the output's frame time.
+
+45. **Fireworks is palette 72, from WLED after 16.0.1 (#5910).** It comes after
+    Traffic Light, as on WLED's `main`, so no palette changes its ID, and the
+    custom ones keep 200 to 197. `EXTRA_PALETTES` in
+    `tools/sim/expected_names.py` lists it. WLED-MM's Paintbrush declares
+    `pal=72`, which is WLED-MM's Audio Responsive Hue; here it declares 6,
+    Party, which is what it drew while 72 was no palette.
+
+46. **Circles carry WLED's fix from after 16.0.1 (#5798).** `fill_circle()`
+    without `soft` drew the pixels within the exact radius, which leaves one
+    pixel alone at each of the four ends. It now draws those within half a
+    pixel more (`x * x + y * y < r * r + r`). `draw_circle()` without `soft`
+    stepped its error term with the x and y of the next pixel, so the outline
+    cut inside the circle, by up to 1.2 pixels; it now steps before moving, as
+    Bresenham's does. The `soft` versions draw the same as before.
+
+    Blobs is the only effect that calls either one without `soft`.
+    `effect_test` draws both at radius 2 to 32 and holds every pixel to its
+    true distance from the centre. Before the fix the filled circles had 1,888
+    wrong pixels, and the outlines 1,128 pixels over half a pixel off and 9
+    gaps. `golden.txt` changes for Blobs and the other 222 effects draw the
+    same.
+
+47. **The arc mapping carries WLED's fix from after 16.0.1 (#4994), and sizes
+    the particle buffer to match, which upstream doesn't.**
+    - A ring was sampled by angle, which left pixels no ring touched. It is
+      now walked with Barrera's circle algorithm in whole numbers, and every
+      pixel is on a ring.
+    - The number of rings is the diagonal rounded to nearest, where it was
+      rounded down, so 64x64 has 91 rings instead of 90.
+    - Reading ring `i` back looked at `(i, 0)` only, so every ring past the
+      right hand edge read black, and on a tall matrix some that upstream
+      reads down the left edge. It now reads a pixel on the ring, as WLED
+      `main` does.
+    - The 1D particle system draws a mapped effect into its own buffer, sized
+      by WLED's `maxMappingLength()`. WLED `main` still rounds the diagonal
+      down there, one pixel short of the rings at 64x64 (2026-12-22), and
+      PS Fire 1D writes past its block. Here both call
+      `Segment::arc_length()`.
+
+    `effect_test` draws every ring at 12 sizes: no pixel may be left over and
+    each ring, drawn alone, must read back what was drawn on it. Before the fix both
+    failed. `golden.txt` changes for the nine effects that use the arc by
+    default (Freqwave, Waterfall, DJ Light, Gravcenter, Gravimeter, Matripix,
+    Noisefire, Noisemeter and Pixelwave) and the other 214 draw the same.

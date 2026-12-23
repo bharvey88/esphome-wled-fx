@@ -114,12 +114,12 @@ bool Segment::allocate_data(size_t len) {
   }
   /* WLED FX_fcn.cpp:163-171 caps the total effect scratch at MAX_SEGMENT_DATA on
    * builds without PSRAM, and lets it run on the builds that have some. Same rule
-   * here, with one segment so the total is this one block. It cannot fire on any
-   * effect shipped today, the largest of which is a 2D particle system at about
-   * 24 KB, but the budget an effect sizes itself from is a fair share of this
-   * number and a future effect could ask for all of it at once on a board that
-   * has nowhere to put it. Failing here rather than in the allocator leaves the
-   * previous block intact and the effect on its static fallback. */
+   * here, with one segment so the total is this one block. The effects that keep
+   * 4 bytes a pixel are the ones that reach it: at 16384 pixels, 128x128 or
+   * 256x64, Soap and Dissolve Plus ask for a little more than 64 KB. An ESP32-S2,
+   * capped at 20 KB, gets there on a smaller panel. Failing here rather than in
+   * the allocator leaves the previous block intact and the effect on its static
+   * fallback. */
   if (SEGMENT_DATA_IS_CAPPED && len > MAX_SEGMENT_DATA)
     return false;
 
@@ -154,6 +154,8 @@ void Segment::deallocate_data() {
   this->data_cap_ = 0;
 }
 
+unsigned Segment::arc_length(unsigned vw, unsigned vh) { return (sqrt32_bw((vh * vh + vw * vw) << 2) + 1) >> 1; }
+
 void Segment::set_pixel_color(int n, uint32_t c) const {
   if (!this->is_active() || n < 0)
     return;
@@ -182,25 +184,35 @@ void Segment::set_pixel_color(int n, uint32_t c) const {
             this->set_pixel_color_xy_raw(x, vh - n - 1, c);
         }
         break;
-      case M12_P_ARC:
-        if (n == 0) {
+      case M12_P_ARC: {
+        // expand in circular fashion from top left corner
+        // Tony Barrera's circle algorithm
+        // https://softwareengineering.stackexchange.com/questions/287478/drawing-concentric-circles-without-gaps/357445#357445
+        if (n == 0) {  // 0 and 2 special cases to prevent square
           this->set_pixel_color_xy_raw(0, 0, c);
-        } else {
-          const float r = static_cast<float>(n);
-          const float step = 1.5707963f / (2.8284f * r + 4);
-          /* WLED walks rad from 0 while rad <= pi/4 + step/2. Counting the steps
-           * reaches the same samples without accumulating the increment, so the
-           * last one is not a few ulps off where it should be. */
-          const int steps = static_cast<int>(((1.5707963f / 2) + step / 2) / step);
-          for (int s = 0; s <= steps; s++) {
-            const float rad = static_cast<float>(s) * step;
-            const int x = static_cast<int>(std::lround(sin_approx(rad) * r));
-            const int y = static_cast<int>(std::lround(cos_approx(rad) * r));
-            this->set_pixel_color_xy(x, y, c);
-            this->set_pixel_color_xy(y, x, c);
+        } else if (n == 2) {
+          this->set_pixel_color_xy_raw(1, 1, c);
+        } else if (n == v_len - 1) {  // last n always draws bottom right corner
+          this->set_pixel_color_xy_raw(vw - 1, vh - 1, c);
+        }
+
+        int x = 0, y = n;   // n is the radius
+        int d = -(n >> 1);  // Initial decision parameter
+        while (x <= y) {
+          if (n != x || n != y) {  // prevent early square
+            if (y < vh && x < vw)
+              this->set_pixel_color_xy_raw(x, y, c);
+            if (y < vw && x < vh)
+              this->set_pixel_color_xy_raw(y, x, c);
+          }
+          if (d <= 0) {
+            d += ++x;
+          } else {
+            d -= --y;
           }
         }
         break;
+      }
       case M12_P_CORNER:
         for (int x = 0; x <= n; x++)
           this->set_pixel_color_xy(x, n, c);
@@ -353,7 +365,29 @@ uint32_t Segment::get_pixel_color(int i) const {
         // Bounds checked for the same reason as the setter above.
         return this->get_pixel_color_xy(v_strip > 0 ? v_strip - 1 : 0, vh - i - 1);
       case M12_P_ARC:
-        return this->get_pixel_color_xy(i, 0);
+        if (i >= vw && i >= vh) {       // Barrera's circle algorithm
+          int x = vw - 1, y = vh - 1;  // default to bottom right if not found
+          int x2 = 0, y2 = i, d = -(i >> 1);
+          int valid_count = 0;  // return 2nd non mirrored pixel if available
+          while (x2 <= y2 && valid_count < 2) {
+            if (y2 < vh && x2 < vw) {
+              x = x2;
+              y = y2;
+              valid_count++;
+            } else if (y2 < vw && x2 < vh) {
+              x = y2;
+              y = x2;
+              valid_count++;
+            }
+            if (d <= 0) {
+              d += ++x2;
+            } else {
+              d -= --y2;
+            }
+          }
+          return this->get_pixel_color_xy_raw(x, y);
+        }
+        [[fallthrough]];
       case M12_P_CORNER:
         // Upstream uses the longest dimension.
         return vw > vh ? this->get_pixel_color_xy(i, 0) : this->get_pixel_color_xy(0, i);
@@ -645,13 +679,13 @@ void Segment::draw_circle(int cx, int cy, uint8_t radius, uint32_t col, bool sof
         this->set_pixel_color_xy(cx + dx, cy + dy, col);
         this->set_pixel_color_xy(cx + dy, cy + dx, col);
       }
-      x++;
       if (d > 0) {
-        y--;
         d += 4 * (x - y) + 10;
+        y--;
       } else {
         d += 4 * x + 6;
       }
+      x++;
     }
   }
 }
@@ -663,9 +697,11 @@ void Segment::fill_circle(int cx, int cy, uint8_t radius, uint32_t col, bool sof
   const int vh = this->height();
   if (soft)
     this->draw_circle(cx, cy, radius, col, soft);
+  // (r + 0.5)^2 is r * r + r + 0.25. A soft circle keeps the exact radius, to sit inside its drawn edge.
+  const int radius2 = soft ? radius * radius : radius * radius + radius;
   for (int y = -radius; y <= radius; y++) {
     for (int x = -radius; x <= radius; x++) {
-      if (x * x + y * y <= radius * radius && cx + x >= 0 && cy + y >= 0 && cx + x < vw && cy + y < vh)
+      if (x * x + y * y < radius2 && cx + x >= 0 && cy + y >= 0 && cx + x < vw && cy + y < vh)
         this->set_pixel_color_xy(cx + x, cy + y, col);
     }
   }

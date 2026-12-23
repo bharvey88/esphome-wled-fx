@@ -2,7 +2,7 @@
 
 Nothing in this repository has ever run on hardware. This is the plan for the
 session that changes that: four firmwares, a tour mode that walks every effect
-so you are not typing names into a select box 223 times, and a table to fill in
+so you are not typing names into a select box 236 times, and a table to fill in
 as you go.
 
 [HARDWARE-CHECKLIST.md](../HARDWARE-CHECKLIST.md) is the list of open questions.
@@ -14,7 +14,7 @@ optional and nothing in the session needs it.
 ## The first ten minutes
 
 Flash [examples/hardware-test/m1-test.yaml](../examples/hardware-test/m1-test.yaml).
-It is the 64x64 HUB75 build with all 223 effects, the tour and the diagnostic
+It is the 64x64 HUB75 build with all 236 effects, the tour and the diagnostic
 sensors, and nothing else in the session means much until the panel and the
 frame clock are known good.
 
@@ -56,10 +56,10 @@ its first line at the end of setup:
 [C][wled_fx:139]: WLED FX display:
 [C][wled_fx:139]:   Canvas: 64x64
 [C][wled_fx:139]:   Frame interval: 23 ms
-[C][wled_fx:139]:   Effects compiled in: 223
+[C][wled_fx:139]:   Effects compiled in: 236
 [C][wled_fx:139]:   Effect: Fire 2012
 [C][wled_fx:139]:   Palette: Fire
-[I][tour:049]: [tour] 12/223 "Fire 2012" group=1d_a
+[I][tour:049]: [tour] 12/236 "Fire 2012" group=1d_a
 [D][sensor:094]: 'Effect frame rate': Sending state 43.2 fps
 ```
 
@@ -184,44 +184,44 @@ Turn on **Tour auto advance** and the device steps to the next effect every
 pauses on whatever is showing. Every change logs one line:
 
 ```
-[I][tour:049]: [tour] 37/223 "PS Vortex" group=particle_2d
+[I][tour:049]: [tour] 37/236 "PS Vortex" group=particle_2d
 ```
 
 The two numbers are the position in the current filter and the size of that
-filter, so with **Tour group** set to `All` they count to 223.
+filter, so with **Tour group** set to `All` they count to 236.
 
 The tour only ever walks effects the output can actually run, because the
 component will not select the others and the **Effect** select does not list
 them. All four test firmwares set `include_1d_effects: true` on purpose, which
-is what makes `All` mean 223 on the two panel builds and the matrix build; a
+is what makes `All` mean 236 on the two panel builds and the matrix build; a
 panel firmware you would actually want to look at should leave that out and
-offer the 64 effects written for a matrix.
+offer the 71 effects written for a matrix.
 
 That opt-in is why the panel and matrix firmwares start on the **Panel** group
 rather than on `All`. A 1D effect on a 64x64 panel is drawn on a 4096 pixel
 strip wrapped across the panel, so `Gradient` is a short line crawling along
 it: exactly what WLED does, and not what a panel looks like when it is working.
-**Panel** is the 64 effects a 2D output offers without the opt-in, read from
+**Panel** is the 71 effects a 2D output offers without the opt-in, read from
 the same rule the component itself applies, and **Strip** is the other side of
 it, which is what `strip-test.yaml` starts on. Switch to `All` whenever you
 want the mapped ones; the **Effect group** sensor marks them
 `(strip effect, mapped)` so it is clear which is which, and **Profile run**
-always covers all 223 whatever group you were on.
+always covers all 236 whatever group you were on.
 
 The **Effect** dropdown follows the same rule. On the three matrix builds it
-lists those same 64 and nothing else, so scrolling it cannot land you on a
-crawling strip effect without meaning to; the other 167 are on a second select
-called **Strip effect (mapped)**, under Config, which says in its name what
-picking one will look like. While one of those is running, **Effect** holds its
-last value rather than showing an option it does not have, and **Effect name**
-is always what the engine is actually running.
+lists those same 71 and nothing else, so scrolling it cannot land you on a
+crawling strip effect without meaning to; the 173 a strip can run are on a
+second select called **Strip effect (mapped)**, under Config, which says in its
+name what picking one will look like. While one of those is running,
+**Effect** holds its last value rather than showing an option it does not
+have, and **Effect name** is always what the engine is actually running.
 
 If you saw a strip effect on the panel with the group reading `Panel`, that is
 what it was: the **Panel** group has never contained one. Either the dropdown
 was used, or the firmware predates the group. A host test now pins the group at
-exactly 64 effects with `Gradient` and `Fireworks Starburst` outside it
+exactly 71 effects with `Gradient` and `Fireworks Starburst` outside it
 (`tools/sim/effect_test.cpp`, "what each output shape offers"). On `strip-test.yaml`, a real one
-dimensional strip, `All` is 167 and the `2D` and `Particle 2D` groups are
+dimensional strip, `All` is 173 and the `2D` and `Particle 2D` groups are
 empty: picking one logs
 
 ```
@@ -241,9 +241,9 @@ and leaves the current effect on screen. That is the rule working, not a fault.
 | Pin controls | Off by default. See [Controls](#controls). |
 | Unpin controls | Puts Speed, Intensity, Custom and Check back on the effect's own defaults, including anything the YAML pinned. |
 | Profile run | One unattended timed pass over every effect. See [Profile run](#profile-run). |
-| Effect | The component's own effect select. On the three matrix builds it lists the same 64 the **Panel** group walks, so a 1D effect cannot be picked here by accident; on `strip-test.yaml` it lists all 167 a strip can run. It follows the engine, so it tracks the tour as it moves, and it holds its last value while a mapped strip effect is running. |
-| Strip effect (mapped) | Matrix builds only, under Config. The 167 effects a strip can run, drawn here through WLED's 1D to 2D mapping. This is the deliberate way to reach `Gradient` or `Fireworks Starburst` on a panel. |
-| Palette | The component's palette select, all 72. |
+| Effect | The component's own effect select. On the three matrix builds it lists the same 71 the **Panel** group walks, so a 1D effect cannot be picked here by accident; on `strip-test.yaml` it lists all 173 a strip can run. It follows the engine, so it tracks the tour as it moves, and it holds its last value while a mapped strip effect is running. |
+| Strip effect (mapped) | Matrix builds only, under Config. The 173 effects a strip can run, drawn here through WLED's 1D to 2D mapping. This is the deliberate way to reach `Gradient` or `Fireworks Starburst` on a panel. |
+| Palette | The component's palette select, all 73. |
 | Speed, Intensity, Custom 1 to 3 | The component's numbers. |
 | Check 1 to 3 | The component's switches. |
 | Color 1, Color 2, Color 3 | The three WLED colour slots, one colour picker each. |
@@ -422,7 +422,7 @@ probably "change something", so they are worth doing before the long tours.
 
 ### Frame rate at 64x64
 
-A [profile run](#profile-run) measures all 223 of these in one unattended pass
+A [profile run](#profile-run) measures all 236 of these in one unattended pass
 and is the better way to fill this table in. Doing it by hand: pause the tour on
 each of these, let it settle for ten seconds, then read `Effect frame rate`.
 These are the heaviest things in the port: the particle systems, the per pixel
@@ -462,7 +462,7 @@ One button, one unattended pass, one line per effect. **Profile run** sets the
 dwell to 5 seconds, the group to `All`, goes to the first effect, turns auto
 advance on and logs `[tour] PROFILE START`. Every time it moves on it writes the
 timings for the effect it is leaving, and when it comes back round to the first
-effect it logs `[tour] PROFILE DONE` and stops. All 223 effects at 5 seconds
+effect it logs `[tour] PROFILE DONE` and stops. All 236 effects at 5 seconds
 each is about twenty minutes, a little more because two slow-paced effects,
 Sunrise and PS Galaxy, are given six times the dwell.
 

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, beta]
     # Contact sheets are only rendered on a tag or a manual run, so a tag has to
     # be able to start a run for that to mean anything.
     tags: ["v*"]
@@ -239,7 +239,7 @@ jobs:
   # display's own update(), into an in-memory display that writes the frames
   # out. It is what caught the red and blue swap that hub75 was hiding.
   #
-  # Eight effects at three seconds, not all 223: this is here to keep the
+  # Eight effects at three seconds, not all 236: this is here to keep the
   # harness working, and the full capture is a local job against a real device.
   # It needs the `snapshot` component, which is on ESPHome's dev branch and is
   # not in any release, so this is the one job that installs from dev.
@@ -415,8 +415,11 @@ jobs:
   # docs/effect-costs.json and docs/EFFECT-COSTS.md: what each effect costs in
   # flash, read from the linker map and the object files of one ESP32-S3 build
   # by tools/effect_costs.py. The same sources and the same ESPHome give the
-  # same bytes on this runner every time, so this fails when the committed table
-  # no longer matches the code. A Windows build of the same sources comes out
+  # same bytes on this runner every time, so this can tell when the committed
+  # table no longer matches the code. That fails a pull request into main, main
+  # itself and a tag. Anywhere else it is only reported: two open pull requests
+  # that both rewrite the table conflict, so the table is written once, before
+  # a release. A Windows build of the same sources comes out
   # differently: 41 effects moved, most by four bytes, Scrolling Text by 68. So
   # the committed table is written from this job's own flash.json, which the
   # artifact below carries. ESPHome is
@@ -454,7 +457,7 @@ jobs:
           key: effect-costs-py${{ steps.python.outputs.python-version }}-${{ hashFiles('docs/effect-costs.json', 'tools/effect_costs/*.yaml') }}
           restore-keys: effect-costs-py${{ steps.python.outputs.python-version }}-
 
-      - name: Compile all 223 effects for an ESP32-S3 matrix
+      - name: Compile all 236 effects for an ESP32-S3 matrix
         run: esphome compile tools/effect_costs/matrix-s3.yaml
 
       - name: Attribute the flash to each effect
@@ -464,7 +467,10 @@ jobs:
             --out "$RUNNER_TEMP/flash.json"
 
       - name: The committed table matches this build
-        run: python tools/effect_costs.py check --flash "$RUNNER_TEMP/flash.json"
+        env:
+          # Empty on main, on a tag and on a pull request into main.
+          REPORT_ONLY: ${{ github.base_ref != 'main' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') && '--report-only' || '' }}
+        run: python tools/effect_costs.py check --flash "$RUNNER_TEMP/flash.json" $REPORT_ONLY
 
       - name: Install build tools
         run: sudo apt-get update && sudo apt-get install -y ninja-build

@@ -110,6 +110,9 @@ microphone:
 wled_fx:
   id: fx
   display_id: matrix
+  # The clock Analog Clock 2D shows, from network.yaml; without it the tour
+  # has no clock to walk onto.
+  time_id: hwtest_time
   update_interval: 23ms
   # WLED applies gamma 2.2 to the finished frame in show(), and so does this.
   # It is the default; 1.0 turns the stage off for a display that already

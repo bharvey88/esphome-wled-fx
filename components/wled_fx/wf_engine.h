@@ -5,6 +5,7 @@
  * one class; nothing else needs to know how an effect is invoked. */
 
 #include <cstdint>
+#include <memory>
 
 #include "wf_canvas.h"
 #include "wf_registry.h"
@@ -104,7 +105,7 @@ class Engine {
   void set_transition_ms(uint32_t ms) { this->transition_ms_ = ms; }
   uint32_t transition_ms() const { return this->transition_ms_; }
   // Whether init() allocated the second canvas.
-  bool can_transition() const { return this->from_canvas_->is_allocated(); }
+  bool can_transition() const { return this->from_canvas_ != nullptr && this->from_canvas_->is_allocated(); }
   bool in_transition() const { return this->from_effect_ != nullptr; }
   /* The outgoing effect's canvas, while in_transition(). Its frame is the one
    * render() last drew, at the same timestamp as canvas(). */
@@ -242,21 +243,41 @@ class Engine {
   // Advances a crossfade to `now`, ending it when its time is up.
   void update_transition_(uint32_t now);
 
-  /* Two of each, for a crossfade; without one only the running effect's
-   * canvas is allocated. The pointers are the running effect's, and the
-   * other pair, which is the outgoing effect's during a crossfade. */
-  Canvas canvases_[2];
-  Segment segments_[2];
-  Canvas *canvas_{&canvases_[0]};
-  Segment *seg_{&segments_[0]};
-  Canvas *from_canvas_{&canvases_[1]};
-  Segment *from_seg_{&segments_[1]};
+  /* Two of each for a crossfade. The second pair is made by the first init()
+   * with transition_ms() above 0 and kept, so a build without crossfades
+   * keeps its 168 bytes of internal RAM (a Segment is 152). The pointers are
+   * the running effect's, and the other pair, which is the outgoing effect's
+   * during a crossfade; from_ are null until the second pair exists. The two
+   * swap at each crossfade, so either can be the running one. */
+  struct Pair {
+    Canvas canvas;
+    Segment seg;
+  };
+  Canvas first_canvas_;
+  Segment first_seg_;
+  std::unique_ptr<Pair> second_;
+  Canvas *canvas_{&first_canvas_};
+  Segment *seg_{&first_seg_};
+  Canvas *from_canvas_{nullptr};
+  Segment *from_seg_{nullptr};
   const EffectInfo *from_effect_{nullptr};
   uint32_t transition_ms_{0};
   uint32_t transition_start_{0};
   bool transition_started_{false};
   uint16_t transition_mix_{256};
-  RandomPalette random_palette_;
+  /* Frees a block platform_alloc() made for one object, after its destructor. */
+  struct PlatformDelete {
+    template<typename T> void operator()(T *ptr) const {
+      if (ptr == nullptr)
+        return;
+      ptr->~T();
+      platform_free(ptr);
+    }
+  };
+  /* The random palette's two tables, 108 bytes, made by init() (PSRAM first)
+   * rather than held in the component: stepped once a frame and copied from
+   * once per palette load, never read per pixel. Null until init(). */
+  std::unique_ptr<RandomPalette, PlatformDelete> random_palette_;
   const EffectInfo *effect_{nullptr};
   size_t effect_index_{0};
   uint16_t overrides_{0};
@@ -278,8 +299,14 @@ class Engine {
     uint8_t palette{0};
     uint8_t sound_sim{0};
   };
-  OneShotRequest one_shot_{};
-  SavedState saved_{};
+  /* The request playing and what it replaced, 48 bytes, made by init() (PSRAM
+   * first) rather than held in the component. Null until init(), and
+   * play_once() refuses until then. */
+  struct OneShotState {
+    OneShotRequest request{};
+    SavedState saved{};
+  };
+  std::unique_ptr<OneShotState, PlatformDelete> one_shot_state_;
   uint32_t one_shot_start_{0};
   bool one_shot_active_{false};
   bool one_shot_started_{false};  // its first frame has been rendered

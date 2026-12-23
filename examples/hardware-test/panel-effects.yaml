@@ -1,8 +1,8 @@
 # The second effect dropdown, for the matrix configs only.
 #
-# tour.yaml's "Effect" select lists `scope: panel`, the 64 effects an untouched
+# tour.yaml's "Effect" select lists `scope: panel`, the 71 effects an untouched
 # 2D output offers. These firmwares set `include_1d_effects: true` so that the
-# tour and the profile run can reach all 223, and this is where the other 159
+# tour and the profile run can reach all 236, and this is where the other 165
 # live: 1D effects drawn on the panel through WLED's own 1D to 2D mapping, which
 # turns a 64x64 panel into a 4096 pixel strip wrapped across it. Gradient is a
 # band sliding along one edge, Fireworks Starburst is sparks on a line. That is

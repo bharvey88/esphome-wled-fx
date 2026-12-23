@@ -20,17 +20,17 @@ enum class WledFxSelectType : uint8_t {
  *
  * The other two exist for the case `include_1d_effects: true` creates. On a
  * matrix that has opted in, the offered list is every effect in the build, and
- * 159 of the 223 are 1D-only: they reach the panel through WLED's 1D to 2D
+ * 165 of the 236 are 1D-only: they reach the panel through WLED's 1D to 2D
  * mapping and most of them are a short line crawling along a 4096 pixel strip
  * wrapped across the panel. That is faithful and it is not what somebody
- * scrolling a dropdown is looking for. PANEL is the 64 an untouched 2D output
+ * scrolling a dropdown is looking for. PANEL is the 71 an untouched 2D output
  * would offer; STRIP is what a 1D output would offer. Both read
  * effect_available() rather than a list, so they are the same rule the
  * component enforces and the same one the hardware-test tour groups use.
  *
  * A configuration can therefore give a panel two dropdowns, one of the effects
  * that suit it and one clearly labelled as the mapped strip effects, instead of
- * one list of 223 in which the two kinds are indistinguishable. */
+ * one list of 236 in which the two kinds are indistinguishable. */
 enum class WledFxSelectScope : uint8_t {
   WLED_FX_SELECT_SCOPE_ALL,
   WLED_FX_SELECT_SCOPE_PANEL,
@@ -65,7 +65,7 @@ class WledFxSelect : public select::Select, public Component, public Parented<Wl
   void publish_current_();
   // True when this select lists the effect at `index`.
   bool in_scope_(size_t index) const;
-  // The 72 palettes, then each custom palette that is set, in slot order.
+  // The 73 palettes, then each custom palette that is set, in slot order.
   void set_palette_options_();
 
   WledFxSelectType type_;

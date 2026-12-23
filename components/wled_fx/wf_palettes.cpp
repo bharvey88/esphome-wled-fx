@@ -2,6 +2,8 @@
  * the mechanical transform described in PORTING.md (PROGMEM dropped, symbols made
  * file-local, table names renamed to the ESPHome constant style).
  *
+ * Fireworks is newer, from WLED's main branch at commit 40ffb77.
+ *
  * Copyright (c) 2016-present Christian Schwinne and individual WLED contributors.
  * Licensed under the EUPL v. 1.2 or later, distributed here under GPLv3 per the
  * EUPL Article 5 compatibility clause.
@@ -784,6 +786,23 @@ static const uint8_t Aurora2_gp[] = {
   192, 250,  77, 127,    //Pink
   255, 171, 101, 221};   //Purple
 
+// typical fireworks colors, based on idea by @RussStringham (#5492)
+static const uint8_t fireworks_gp[] = {
+    0,   255,  40,   0, // RED
+   47,   255,  80,   0,
+   48,   255, 100,   0, // ORANGE
+   79,   255, 160,   0,
+   80,   255, 200,   0, // YELLOW
+   95,   255, 255,   0,
+   96,   120, 255,   0, // GREEN
+  127,     0, 255,  80,
+  128,     0, 120, 255, // BLUE
+  159,     0,  80, 255,
+  160,   120,   0, 255, // PURPLE
+  191,   180,  40, 255,
+  192,   255, 255, 255, // WHITE
+  255,   255, 255, 180};
+
 // FastLed palettes, corrected with inverse gamma of 2.2 to match original looks
 
 // Party colors
@@ -881,7 +900,8 @@ const uint8_t *const GRADIENT_PALETTES[] = {
   red_shift_gp,                 //68-55 Red Shift
   red_tide_gp,                  //69-56 Red Tide
   candy2_gp,                    //70-57 Candy2
-  trafficlight_gp               //71-58 Traffic Light
+  trafficlight_gp,              //71-58 Traffic Light
+  fireworks_gp                  //72-59 Fireworks
 };
 
 const size_t GRADIENT_PALETTE_COUNT = sizeof(GRADIENT_PALETTES) / sizeof(GRADIENT_PALETTES[0]);

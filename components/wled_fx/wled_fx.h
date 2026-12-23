@@ -15,9 +15,17 @@
 #ifdef WLED_FX_ADDRESSABLE_LIGHT
 #include "esphome/components/addressable_light/addressable_light_display.h"
 #endif
+#ifdef USE_TIME
+#include "esphome/components/time/real_time_clock.h"
+#endif
 
 namespace esphome {
 namespace wled_fx {
+
+#ifdef USE_TIME
+// What `time_id:` sets: the clock the effects that show the time read.
+void set_time_source(time::RealTimeClock *source);
+#endif
 
 /* Shared runtime surface. Both front ends own an Engine and expose the same
  * controls, so the actions and the select / number / switch platforms work
@@ -132,7 +140,8 @@ class WledFxController {
    * Both front ends use this, so the light effect and the display front end run
    * at the same rate from the same code. */
   void set_frame_interval(uint32_t interval_ms) {
-    this->frame_interval_ = interval_ms;
+    // The pacing code divides by this, so 0 is taken as 1 ms.
+    this->frame_interval_ = interval_ms > 0 ? interval_ms : 1;
     this->sync_engine_frame_time_();
   }
   uint32_t frame_interval() const { return this->frame_interval_; }
@@ -326,6 +335,7 @@ enum class OutputFormat : uint8_t { RGB888, RGB565 };
  * display settings are enforced at codegen time. */
 class WledFxDisplay : public Component, public WledFxController {
  public:
+  ~WledFxDisplay() override { platform_free(this->gamma_lut_); }
   void set_display(display::Display *display) { this->display_ = display; }
 #ifdef WLED_FX_ADDRESSABLE_LIGHT
   /* The display is ESPHome's addressable_light, a matrix wired as one strip.
@@ -587,8 +597,11 @@ class WledFxDisplay : public Component, public WledFxController {
    * own wants this at 1.0 instead, and the hub75 driver is exactly that case
    * until its own `gamma_correct` is set to LINEAR. */
   float gamma_{2.2f};
-  // Gamma alone, kept so the combined table can be rebuilt without pow().
-  uint8_t gamma_lut_[256]{};
+  /* Gamma alone, kept so the combined table can be rebuilt without pow().
+   * Allocated by setup() (PSRAM first) and only when gamma_ is not 1.0; null
+   * is the identity, so a display with a curve of its own keeps the 256 bytes.
+   * Read once per rebuild of output_lut_, never per pixel. */
+  uint8_t *gamma_lut_{nullptr};
   // Gamma, the master brightness, then the cap: what the frame is built from.
   uint8_t output_lut_[256]{};
   // The brightness output_lut_ was built for. 256 is "rebuild it".

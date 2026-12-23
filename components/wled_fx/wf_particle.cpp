@@ -116,7 +116,7 @@ uint32_t fast_color_scaleAdd(const uint32_t c1, const uint32_t c2, const uint8_t
 uint32_t particleMaxMappingLength(const Segment &seg) {
   const uint32_t vW = seg.width();
   const uint32_t vH = seg.height();
-  const uint32_t diagonal = sqrt32_bw(vH * vH + vW * vW);
+  const uint32_t diagonal = Segment::arc_length(vW, vH);
   const uint32_t pinwheel = static_cast<uint32_t>(Segment::pinwheel_length(vW, vH));
   return diagonal > pinwheel ? diagonal : pinwheel;
 }
@@ -868,6 +868,10 @@ void ParticleSystem2D::renderLargeParticle(const uint32_t size, const uint32_t p
           continue;
         render_y -= matrixY;
       }
+      // One wrap is not enough when the matrix is narrower than the particle
+      // box (5 px or under): skip what is still off the matrix.
+      if (render_x < 0 || render_x > maxXpixel || render_y < 0 || render_y > maxYpixel)
+        continue;
 
       /* distance from the particle center, explanation see above
        * Upstream shifts px and py left here. Both are signed and go negative for
@@ -1181,6 +1185,9 @@ bool initParticleSystem2D(Segment &seg, ParticleSystem2D *&PartSys, uint32_t req
     numparticles = ((numparticles / 2) + 3) & ~0x03;  // halve the particle count and try again, 4 byte aligned
   }
   if (!allocsuccess) {
+    // Free whatever the last effect left in seg.data: the next frame would
+    // otherwise read it as a particle system. A null block falls back to static.
+    seg.deallocate_data();
     return false;  // allocation failed
   }
 
@@ -1609,6 +1616,9 @@ void ParticleSystem1D::renderLargeParticle(const uint32_t size, const uint32_t p
         continue;
       render_x -= matrixX;
     }
+    // One wrap is not enough on a strip shorter than the particle box.
+    if (render_x < 0 || render_x > maxXpixel)
+      continue;
     // squared distance from the particle center
     int32_t dx_sq = ((px << PS_P_RADIUS_SHIFT_1D) - x_subcenter + PS_P_HALFRADIUS_1D);
     dx_sq = dx_sq * dx_sq;
@@ -1865,6 +1875,9 @@ bool initParticleSystem1D(Segment &seg, ParticleSystem1D *&PartSys, const uint32
     numparticles = ((numparticles / 2) + 3) & ~0x03;  // halve the particle count and try again, 4 byte aligned
   }
   if (!allocsuccess) {
+    // Free whatever the last effect left in seg.data: the next frame would
+    // otherwise read it as a particle system. A null block falls back to static.
+    seg.deallocate_data();
     return false;  // allocation failed
   }
   PartSys = new (seg.data) ParticleSystem1D(seg, seg.length(), numparticles, numsources, binarrayentries, advanced);

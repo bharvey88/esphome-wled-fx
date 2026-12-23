@@ -23,7 +23,7 @@ assumed:
 - Every simulator run counts the heap allocations each `render()` makes, through
   wrappers on `malloc`, `calloc` and `realloc` and a replaced global
   `operator new` (`tools/sim/alloc_count.cpp`), and fails an effect that
-  allocates on any frame after frame 0. That covers all 223 effects at all six
+  allocates on any frame after frame 0. That covers all 236 effects at all six
   default geometries and both control passes, the four smallest geometries, the
   five 1D to 2D mapping modes, and 128x64, 256x64, 128x128 and 1000x1.
 - `tools/sim/alloc_test.cpp` proves the counter is real: each kind of
@@ -57,9 +57,13 @@ the allocation can happen again after setup.
 | Row scratch for `move_x`/`move_y`, `Segment::set_canvas()` | max(w, h) x 4 B: 256 B | `platform_alloc_fast()` | setup | no |
 | Pinwheel line table, same place | 4 x (max(w, h) + 2) x 2 B: 528 B | `platform_alloc_fast()` | setup | no |
 | Display frame buffer, `WledFxDisplay::setup()` | w x h x 2 B for RGB565, x 3 for RGB888: 8,192 or 12,288 B | `platform_alloc_fast()`, asked after the canvas | setup | no |
-| Effect select name arena | 652 B for the 64 effects a 2D output offers, 2,299 B for all 223, 1,736 B for the 167 a 1D output offers; from ESPHome 2026.11.0 the option list too, 4 B an effect in front of the names (256 B for 64, 892 B for 223) | `RAMAllocator`, PSRAM first | setup | no, never freed |
-| Palette select option list | none from ESPHome 2026.11.0 without custom palettes: `SelectTraits::set_options_static()` points at `PALETTE_NAMES` in flash. With custom palettes, 4 B an option, 292 B for 73 | internal (ESPHome copies the list) | setup, and again when a custom palette is set or cleared | when the custom palettes change |
-| Select option pointer list before ESPHome 2026.11.0, `SelectTraits::set_options()` | 4 B an option: 256 B for 64 effects, 288 B for the 72 palettes | internal (ESPHome copies the list) | setup | no |
+| Output gamma table, `WledFxDisplay::setup()` | 256 B, only when `gamma_correct` is not 1.0 (1.0 is the identity and needs none) | `platform_alloc()`, PSRAM first; read only when the brightness table is rebuilt | setup | no, never freed |
+| Crossfade canvas and segment, `Engine::init()` | the second canvas, (w x h + 16) x 4 B, plus a 168 B canvas and segment pair; only with `transition:` above 0 | the pair internal (`new`), since after a crossfade it can hold the running effect; the canvas `platform_alloc()` | setup | no |
+| Random palette tables and one-shot state, `Engine::init()` | 108 B and 48 B | `platform_alloc()`, PSRAM first; the palette is stepped once a frame and copied once per palette load, never read per pixel | setup | no, never freed |
+| Custom palette table, the first `set_custom_palette()` | 4 x 48 B: 192 B | `platform_alloc()`, PSRAM first; a palette is copied out once per palette load, not read per pixel | the first custom palette set | no, never freed |
+| Effect select name arena | 735 B for the 71 effects a 2D output offers, 2,451 B for all 236, 1,805 B for the 173 a 1D output offers; from ESPHome 2026.11.0 the option list too, 4 B an effect in front of the names (284 B for 71, 944 B for 236) | `RAMAllocator`, PSRAM first | setup | no, never freed |
+| Palette select option list | none from ESPHome 2026.11.0 without custom palettes: `SelectTraits::set_options_static()` points at `PALETTE_NAMES` in flash. With custom palettes, 4 B an option, 296 B for the 73 palettes and one custom one | internal (ESPHome copies the list) | setup, and again when a custom palette is set or cleared | when the custom palettes change |
+| Select option pointer list before ESPHome 2026.11.0, `SelectTraits::set_options()` | 4 B an option: 284 B for 71 effects, 292 B for the 73 palettes | internal (ESPHome copies the list) | setup | no |
 | Temporary option list in `WledFxSelect::setup()` | same as the row above, before ESPHome 2026.11.0, and for a palette select with custom palettes | internal, freed at the end of setup | setup | no |
 | State change callbacks, `std::vector<std::function<void()>>` | 16 B a subscriber, one per wled_fx entity, grown by doubling | internal | setup | no |
 | Audio ring buffer | 250 ms of 16 bit mono: 11,024 B at 22,050 Hz | `RingBuffer::create()`, PSRAM first | setup | no |
@@ -70,14 +74,16 @@ The component objects themselves are not on the heap. ESPHome's code generator
 puts them in static storage, so they count in the static RAM figure a build
 prints, not in the free heap. From the `m1-hub75-audio` ELF: the audio source is
 7,824 B (most of it the 4 KB FFT buffer, the 2 KB window and the 1 KB sample
-block), the display component 952 B.
+block), the display component 952 B on 0.6.2. In Game Day Scoreboard's build on
+0.7.1, which sets `gamma_correct: 1.0` and uses no crossfade or custom palette,
+the display component is 880 B.
 
 ## When an effect changes
 
 | What | Size | Where | Repeats |
 |---|---|---|---|
-| Effect scratch block, `Segment::allocate_data()` | the effect's own need; 89 of the 223 effects use one; the largest is 26,012 B at 64x64 (PS Fire) and 33,164 B at 128x64 (Soap), measured on the host | `platform_alloc()`, PSRAM first; internal on a board without PSRAM, where it is also capped | only when the new effect needs more than the block already holds, so at most once per new high-water mark |
-| Effect and palette name for the select, `current_effect_name()` / `current_palette_name()` | a `std::string`, on the heap only past 15 characters: 6 of the 223 effect names, 1 of the 72 palette names | internal, freed straight away | every effect or palette change |
+| Effect scratch block, `Segment::allocate_data()` | the effect's own need; 100 of the 236 effects use one; the largest is 26,012 B at 64x64 (PS Fire) and 33,164 B at 128x64 (Soap), measured on the host | `platform_alloc()`, PSRAM first; internal on a board without PSRAM, where it is also capped | only when the new effect needs more than the block already holds, so at most once per new high-water mark |
+| Effect and palette name for the select, `current_effect_name()` / `current_palette_name()` | a `std::string`, on the heap only past 15 characters: 6 of the 236 effect names, 1 of the 73 palette names | internal, freed straight away | every effect or palette change |
 | Text sensor state | ESPHome keeps the last label in a `std::string`, up to 255 characters | internal, reused once it is long enough | rarely |
 
 The scratch block is kept across effect changes rather than freed and
@@ -107,7 +113,7 @@ follows the longer side.
 | Display frame buffer, RGB565 (w x h x 2), when LVGL is in the build | 8,192 | 16,384 | 32,768 | 32,768 | same |
 | Row scratch, max(w, h) x 4 | 256 | 512 | 512 | 1,024 | `platform_alloc_fast()` |
 | Pinwheel table, 4 x (max(w, h) + 2) x 2 | 528 | 1,040 | 1,040 | 2,064 | `platform_alloc_fast()` |
-| Effect scratch, largest of the 64 matrix effects (host) | 26,012 PS Fire | 33,164 Soap | 65,932 Soap | 66,316 Soap | `platform_alloc()`, PSRAM first |
+| Effect scratch, largest of the 71 matrix effects (host) | 26,012 PS Fire | 33,164 Soap | 65,932 Soap | 66,316 Soap | `platform_alloc()`, PSRAM first |
 | Effect scratch, largest 2D particle effect (host) | 26,012 PS Fire | 27,292 PS Fire | 27,292 PS Fire | 27,292 PS Fire | same |
 | Effect scratch, Dissolve and Fairytwinkle, 1D effects at 4 B a pixel once a matrix maps them (host, `include_1d_effects: true`) | 16,384 | 32,768 | 65,536 | 65,536 | same |
 | LVGL layer: the LVGL canvas's buffer, w x h x 2, instead of the frame buffer | 8,192 | 16,384 | 32,768 | 32,768 | LVGL's allocator, PSRAM first |
@@ -134,8 +140,8 @@ with wifi up, so both example configurations set `double_buffer: false`.
 `bit_depth` scales it: 6 bit planes instead of 8 is three quarters of it.
 
 Things that do not scale with the panel: the select arenas, the audio ring
-buffer and FFT task, the four custom palettes (`Team` to `Team 4`, 48 B each
-in static RAM), the dither, frame pacing and the power estimate (none of the
+buffer and FFT task, the four custom palettes (`Team` to `Team 4`, 48 B each,
+made by the first one set), the dither, frame pacing and the power estimate (none of the
 three allocates; full white at 16384 pixels sums to 12,533,760, well inside the
 32 bit total, which `wled_fx_output_test` checks at 256x64), and the static RAM
 of the build (the component objects

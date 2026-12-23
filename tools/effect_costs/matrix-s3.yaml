@@ -1,16 +1,17 @@
 # The build tools/effect_costs.py reads to write docs/effect-costs.json.
 #
 # An ESP32-S3 with a 64x64 HUB75 panel, the shape Game Day and the M-1 run, with
-# `include_1d_effects: true` so all 223 effects are compiled in and every one of
-# them gets a row. Nothing else is in the build: no Wi-Fi, no API, no entities,
-# because none of that changes what an effect costs and all of it makes the
-# compile slower. `optimize` is the component's default, `speed` (-O2).
+# `include_1d_effects: true` so all 236 effects are compiled in and every one of
+# them gets a row. Nothing else is in the build but the clock that one effect
+# needs (below): no Wi-Fi, no API, no entities, because none of that changes
+# what an effect costs and all of it makes the compile slower. `optimize` is
+# the component's default, `speed` (-O2).
 #
 #   esphome compile tools/effect_costs/matrix-s3.yaml
 #   python tools/effect_costs.py flash --build tools/effect_costs/.esphome/build/wfx-costs-s3
 #
 # The two substitutions are for the totals check in tools/effect_costs.py:
-# `-s include_1d false` builds the 64 effects a matrix offers by default, and
+# `-s include_1d false` builds the 71 effects a matrix offers by default, and
 # `-s optimize size` builds at -Os, which is what the README's older allow-list
 # figures were measured at.
 
@@ -48,9 +49,22 @@ display:
     double_buffer: true
     gamma_correct: LINEAR
 
+# Analog Clock 2D is only built when the wled_fx entry names a time source, so
+# the build gives it one to get the clock a row. A DS1307 on I2C needs no
+# network and costs nothing in the wled_fx objects; GPIO11 and GPIO12 are two
+# pins the M-1 board leaves free.
+i2c:
+  sda: GPIO11
+  scl: GPIO12
+
+time:
+  - platform: ds1307
+    id: rtc_time
+
 wled_fx:
   id: fx
   display_id: matrix
   include_1d_effects: ${include_1d}
+  time_id: rtc_time
   optimize: ${optimize}
   effect: Matrix

@@ -126,6 +126,11 @@ Phased	92215940046caaf4
 Phased Noise	71993839d1d24f68
 Color Clouds	0f1dfb78568c28d7
 Slow Transition	439d499a18230383
+Xmas Twinkle	ade82f258db2555c
+Morse Code	155c7a61234875a3
+Ants	e7e3c7b6ea59044d
+Dissolve Plus	444351fe063b0383
+Spinning Wheel	79def9f534d4437b
 Matrix	f573e0ae8646b636
 Metaballs	45ff3ccb0b2ff622
 Scrolling Text	444351fe063b0383
@@ -158,6 +163,12 @@ Distortion Waves	b459ee29e4954072
 Soap	5f0dd963f80c8795
 Octopus	4d7428daf7a1ef2f
 Waving Cell	3d88b223405891cf
+Diffusion Fire	6373d9171ef7be83
+Jack-o-Lantern	471ee6abf4a1ab30
+Lava Lamp	7ec3f0423891938e
+Magma	b2934d81680487dc
+Perlinscape	7ea46dfc6aaba18d
+PS Comet	444351fe063b0383
 Gravfreq	6951664a8cf42055
 Freqwave	3020dd2a49c6fd90
 Freqmatrix	985f81a75f715c6e
@@ -195,6 +206,7 @@ Plasmoid	2ae7cce791865283
 Puddlepeak	0b550e6779dcdf75
 Puddles	795c5b9ecdfe8c28
 Pixels	ad4b8af1435d8b40
+Analog Clock 2D	273d5cd3513ae66f
 Meteor Smooth	a504cebbb537c2a7
 Party jerk	f471e9ff19a5f983
 Popcorn audio	ad9454951f39b2c6
@@ -204,6 +216,7 @@ Fireworks audio	91ce34e06b0eb649
 GEQ 3D	ebcfaea367a09483
 Paintbrush	1ab1f32d671ab91a
 Snow Fall	78a5fbe4f84ef683
+Blurz Plus	e75b370c20bbdf36
 PS DripDrop	d13a8c8adef316dc
 PS Pinball	bc2683d4bee878e7
 PS Dancing Shadows	5a6a29db07f8a488

@@ -25,6 +25,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "components" / "wled_fx"))
+sys.path.insert(0, str(ROOT / "tools" / "sim"))
 
 from effect_index import (  # noqa: E402
     effect_controls,
@@ -37,6 +38,7 @@ from effect_index import (  # noqa: E402
     palette_names,
     two_dimensional_only,
 )
+from expected_names import EXTRA_PALETTES  # noqa: E402
 
 LINE = re.compile(r"^(\S+)\s+(.+?)\s+flags=0x([0-9A-Fa-f]{2})\s")
 DEFAULTS_LINE = re.compile(
@@ -203,7 +205,7 @@ def segment_budget_problems() -> list[str]:
 
 
 def palette_problems() -> list[str]:
-    """The 72 palettes, against WLED's own list and its own tables.
+    """The palettes, against WLED's own list and its own tables.
 
     A palette is three things that have to agree: the name the select offers,
     the slot that name resolves to, and the bytes that slot loads. The name
@@ -213,6 +215,10 @@ def palette_problems() -> list[str]:
     or reordering the gradient array would leave every effect rendering in
     somebody else's colours, which no brightness or hue metric would flag
     because the colours would all still be WLED's.
+
+    The palettes WLED appended after 16.0.1, EXTRA_PALETTES in
+    tools/sim/expected_names.py, are not in that checkout: their names have to
+    come last, and their tables are left out of the comparison.
 
     Skipped when there is no checkout of WLED beside this tree, which is the
     case in CI.
@@ -237,7 +243,7 @@ def palette_problems() -> list[str]:
     if names_block is None:
         problems.append("could not find JSON_palette_names in refs/WLED/wled00/FX_fcn.cpp")
     else:
-        upstream_names = re.findall(r'"([^"]*)"', names_block.group(1))
+        upstream_names = re.findall(r'"([^"]*)"', names_block.group(1)) + list(EXTRA_PALETTES)
         if palettes != upstream_names:
             differing = [
                 f"{i}: {a!r} vs {b!r}"
@@ -263,6 +269,8 @@ def palette_problems() -> list[str]:
     ):
         here = table_order(port_text, port_array, symbol)
         there = table_order(up_text, up_array, symbol)
+        if label == "gradient":
+            here = here[: -len(EXTRA_PALETTES) or None]
         if not here or not there:
             problems.append(f"could not read the {label} palette array from both sides")
         elif here != there:

@@ -5,29 +5,29 @@
   "esphome": "2026.11.3",
   "built_on": "Linux",
   "classes": {
-   "shared": 30236,
-   "engine": 20509,
-   "own": 101438,
-   "other": 429,
-   "meta": 13437
+   "shared": 30580,
+   "engine": 20224,
+   "own": 117885,
+   "other": 526,
+   "meta": 14887
   },
   "largest_shared": [
    {
-    "bytes": 1648,
-    "effects": 165,
+    "bytes": 1692,
+    "effects": 171,
     "object": "wf_segment.cpp.obj",
     "section": ".text._ZNK7esphome7wled_fx7Segment15set_pixel_colorEim",
     "users": [
      "Android",
+     "Ants",
      "Aurora",
      "Blends",
      "Blink",
-     "Blink Rainbow",
-     "Blurz"
+     "Blink Rainbow"
     ]
    },
    {
-    "bytes": 1492,
+    "bytes": 1496,
     "effects": 4,
     "object": "wf_fx_shared.cpp.obj",
     "section": ".text._ZN7esphome7wled_fx20mode_gravcenter_baseERNS0_7SegmentEj",
@@ -40,16 +40,16 @@
    },
    {
     "bytes": 912,
-    "effects": 13,
+    "effects": 15,
     "object": "wf_math.cpp.obj",
     "section": ".text._ZN7esphome7wled_fx12perlin3d_rawEmmmb",
     "users": [
+     "Magma",
      "Metaballs",
      "Noise 1",
      "Noise 2",
      "Noise 3",
-     "Noise2D",
-     "PS Fire"
+     "Noise2D"
     ]
    },
    {
@@ -67,7 +67,7 @@
     ]
    },
    {
-    "bytes": 724,
+    "bytes": 728,
     "effects": 2,
     "object": "wf_effects_1d_e.cpp.obj",
     "section": ".text._ZN7esphome7wled_fx12_GLOBAL__N_16candleERNS0_7SegmentEb",
@@ -77,7 +77,7 @@
     ]
    },
    {
-    "bytes": 680,
+    "bytes": 684,
     "effects": 2,
     "object": "wf_fx_shared.cpp.obj",
     "section": ".text._ZN7esphome7wled_fx26mode_colorwaves_pride_baseERNS0_7SegmentEb",
@@ -87,21 +87,7 @@
     ]
    },
    {
-    "bytes": 636,
-    "effects": 20,
-    "object": "wf_segment.cpp.obj",
-    "section": ".text._ZNK7esphome7wled_fx7Segment15get_pixel_colorEi",
-    "users": [
-     "Colortwinkles",
-     "Colorwaves",
-     "DJ Light",
-     "Dancing Shadows",
-     "Dynamic",
-     "Dynamic Smooth"
-    ]
-   },
-   {
-    "bytes": 624,
+    "bytes": 632,
     "effects": 2,
     "object": "wf_effects_1d_b.cpp.obj",
     "section": ".text._ZN7esphome7wled_fx12_GLOBAL__N_115twinklefox_baseERNS0_7SegmentEb",
@@ -111,7 +97,7 @@
     ]
    },
    {
-    "bytes": 624,
+    "bytes": 628,
     "effects": 2,
     "object": "wf_effects_1d2d.cpp.obj",
     "section": ".text._ZN7esphome7wled_fx12_GLOBAL__N_111ripple_baseERNS0_7SegmentEh",
@@ -121,7 +107,7 @@
     ]
    },
    {
-    "bytes": 600,
+    "bytes": 620,
     "effects": 15,
     "object": "wf_particle.cpp.obj",
     "section": ".text._ZN7esphome7wled_fx20initParticleSystem1DERNS0_7SegmentERPNS0_16ParticleSystem1DEmhmb",
@@ -136,30 +122,31 @@
    },
    {
     "bytes": 588,
-    "effects": 2,
+    "effects": 3,
     "object": "wf_segment.cpp.obj",
     "section": ".text._ZNK7esphome7wled_fx7Segment9draw_lineEiiiimb",
     "users": [
+     "Analog Clock 2D",
      "GEQ 3D",
      "Paintbrush"
     ]
    },
    {
     "bytes": 584,
-    "effects": 45,
+    "effects": 47,
     "object": "wf_audio.cpp.obj",
     "section": ".text._ZN7esphome7wled_fx14simulate_soundEhm",
     "users": [
      "Akemi",
      "Blurz",
+     "Blurz Plus",
      "DJ Light",
      "Fireworks audio",
-     "Freqmap",
-     "Freqmatrix"
+     "Freqmap"
     ]
    },
    {
-    "bytes": 568,
+    "bytes": 576,
     "effects": 4,
     "object": "wf_effects_1d_b.cpp.obj",
     "section": ".text._ZN7esphome7wled_fx12_GLOBAL__N_110color_wipeERNS0_7SegmentEbb",
@@ -168,6 +155,18 @@
      "Sweep Random",
      "Wipe",
      "Wipe Random"
+    ]
+   },
+   {
+    "bytes": 568,
+    "effects": 4,
+    "object": "wf_effects_1d_e.cpp.obj",
+    "section": ".text._ZN7esphome7wled_fx12_GLOBAL__N_15chaseERNS0_7SegmentEmmmbb",
+    "users": [
+     "Chase",
+     "Chase Rainbow",
+     "Chase Random",
+     "Rainbow Runner"
     ]
    },
    {
@@ -185,15 +184,15 @@
     ]
    },
    {
-    "bytes": 564,
+    "bytes": 552,
     "effects": 4,
-    "object": "wf_effects_1d_e.cpp.obj",
-    "section": ".text._ZN7esphome7wled_fx12_GLOBAL__N_15chaseERNS0_7SegmentEmmmbb",
+    "object": "wf_segment.cpp.obj",
+    "section": ".text._ZNK7esphome7wled_fx7Segment11draw_circleEiihmb",
     "users": [
-     "Chase",
-     "Chase Rainbow",
-     "Chase Random",
-     "Rainbow Runner"
+     "Analog Clock 2D",
+     "Blobs",
+     "Ripple",
+     "Ripple Rainbow"
     ]
    }
   ]
@@ -201,7 +200,7 @@
  "bench_run": {
   "frames": 200,
   "repeats": 3,
-  "machine": "AMD Ryzen 7 3700X, WSL2",
+  "machine": "AMD Ryzen 5 5600G, WSL2",
   "measured": "2026-12-21",
   "sizes": {
    "64x64": "2026-12-21",
@@ -233,18 +232,18 @@
    "kind": "1D+2D",
    "function": "mode_fireworks",
    "flash_bytes": {
-    "flash": 796,
-    "own": 744,
+    "flash": 800,
+    "own": 748,
     "meta": 52,
-    "shared": 70,
-    "with_shared": 866,
+    "shared": 63,
+    "with_shared": 863,
     "ram": 0
    },
    "host_us": {
-    "64x64": 33.7,
-    "128x64": 78.1,
-    "128x128": 134.1,
-    "256x64": 136.7
+    "64x64": 33.4,
+    "128x64": 67.1,
+    "128x128": 135.8,
+    "256x64": 133.3
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -270,18 +269,18 @@
    "kind": "1D+2D",
    "function": "mode_rain",
    "flash_bytes": {
-    "flash": 427,
-    "own": 376,
+    "flash": 435,
+    "own": 384,
     "meta": 51,
-    "shared": 288,
-    "with_shared": 715,
+    "shared": 279,
+    "with_shared": 714,
     "ram": 0
    },
    "host_us": {
-    "64x64": 9.0,
-    "128x64": 20.2,
-    "128x128": 45.3,
-    "256x64": 37.0
+    "64x64": 7.9,
+    "128x64": 13.6,
+    "128x128": 37.2,
+    "256x64": 30.5
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -307,18 +306,18 @@
    "kind": "1D+2D",
    "function": "mode_ripple",
    "flash_bytes": {
-    "flash": 181,
-    "own": 128,
+    "flash": 185,
+    "own": 132,
     "meta": 53,
-    "shared": 592,
-    "with_shared": 773,
+    "shared": 541,
+    "with_shared": 726,
     "ram": 0
    },
    "host_us": {
-    "64x64": 7.4,
-    "128x64": 12.9,
-    "128x128": 22.2,
-    "256x64": 22.3
+    "64x64": 7.9,
+    "128x64": 10.2,
+    "128x128": 20.4,
+    "256x64": 18.9
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -344,18 +343,18 @@
    "kind": "1D+2D",
    "function": "mode_ripple_rainbow",
    "flash_bytes": {
-    "flash": 230,
-    "own": 192,
+    "flash": 238,
+    "own": 200,
     "meta": 38,
-    "shared": 590,
-    "with_shared": 820,
+    "shared": 538,
+    "with_shared": 776,
     "ram": 0
    },
    "host_us": {
-    "64x64": 7.4,
-    "128x64": 12.7,
-    "128x128": 22.3,
-    "256x64": 22.3
+    "64x64": 6.2,
+    "128x64": 10.2,
+    "128x128": 20.2,
+    "256x64": 18.8
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -384,15 +383,15 @@
     "flash": 701,
     "own": 588,
     "meta": 113,
-    "shared": 60,
-    "with_shared": 761,
+    "shared": 18,
+    "with_shared": 719,
     "ram": 0
    },
    "host_us": {
-    "64x64": 57.3,
-    "128x64": 112.3,
-    "128x128": 218.1,
-    "256x64": 223.6
+    "64x64": 43.6,
+    "128x64": 94.5,
+    "128x128": 197.2,
+    "256x64": 179.9
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -418,18 +417,18 @@
    "kind": "1D+2D",
    "function": "mode_halloween_eyes",
    "flash_bytes": {
-    "flash": 769,
-    "own": 700,
+    "flash": 773,
+    "own": 704,
     "meta": 69,
     "shared": 20,
-    "with_shared": 789,
+    "with_shared": 793,
     "ram": 0
    },
    "host_us": {
-    "64x64": 5.0,
-    "128x64": 10.1,
-    "128x128": 20.6,
-    "256x64": 20.1
+    "64x64": 4.2,
+    "128x64": 8.5,
+    "128x128": 17.9,
+    "256x64": 19.0
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -463,10 +462,10 @@
     "ram": 0
    },
    "host_us": {
-    "64x64": 7.4,
-    "128x64": 13.8,
-    "128x128": 28.2,
-    "256x64": 25.9
+    "64x64": 6.5,
+    "128x64": 12.4,
+    "128x128": 27.1,
+    "256x64": 29.2
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -500,10 +499,10 @@
     "ram": 0
    },
    "host_us": {
-    "64x64": 4.9,
-    "128x64": 9.9,
-    "128x128": 20.1,
-    "256x64": 19.9
+    "64x64": 4.2,
+    "128x64": 8.6,
+    "128x128": 18.0,
+    "256x64": 17.0
    },
    "panel": null
   },
@@ -516,15 +515,15 @@
     "flash": 56,
     "own": 20,
     "meta": 36,
-    "shared": 81,
-    "with_shared": 137,
+    "shared": 85,
+    "with_shared": 141,
     "ram": 0
    },
    "host_us": {
-    "64x64": 33.0,
-    "128x64": 67.1,
-    "128x128": 142.7,
-    "256x64": 133.1
+    "64x64": 26.7,
+    "128x64": 55.9,
+    "128x128": 108.7,
+    "256x64": 110.3
    },
    "panel": null
   },
@@ -534,18 +533,18 @@
    "kind": "1D",
    "function": "mode_rainbow_cycle",
    "flash_bytes": {
-    "flash": 238,
-    "own": 212,
+    "flash": 250,
+    "own": 224,
     "meta": 26,
     "shared": 18,
-    "with_shared": 256,
+    "with_shared": 268,
     "ram": 0
    },
    "host_us": {
-    "64x64": 55.1,
-    "128x64": 111.0,
-    "128x128": 222.6,
-    "256x64": 220.3
+    "64x64": 43.8,
+    "128x64": 90.0,
+    "128x128": 179.3,
+    "256x64": 205.1
    },
    "panel": null
   },
@@ -558,15 +557,15 @@
     "flash": 39,
     "own": 16,
     "meta": 23,
-    "shared": 429,
-    "with_shared": 468,
+    "shared": 424,
+    "with_shared": 463,
     "ram": 0
    },
    "host_us": {
-    "64x64": 106.3,
-    "128x64": 226.4,
-    "128x128": 427.6,
-    "256x64": 428.5
+    "64x64": 77.5,
+    "128x64": 157.4,
+    "128x128": 317.7,
+    "256x64": 406.9
    },
    "panel": null
   },
@@ -576,18 +575,18 @@
    "kind": "1D",
    "function": "mode_fire_2012",
    "flash_bytes": {
-    "flash": 714,
-    "own": 624,
+    "flash": 722,
+    "own": 632,
     "meta": 90,
     "shared": 31,
-    "with_shared": 745,
+    "with_shared": 753,
     "ram": 0
    },
    "host_us": {
-    "64x64": 104.4,
-    "128x64": 205.2,
-    "128x128": 376.6,
-    "256x64": 424.4
+    "64x64": 81.7,
+    "128x64": 168.7,
+    "128x128": 312.9,
+    "256x64": 520.0
    },
    "panel": null
   },
@@ -597,18 +596,18 @@
    "kind": "1D",
    "function": "mode_noise16_1",
    "flash_bytes": {
-    "flash": 310,
-    "own": 280,
+    "flash": 318,
+    "own": 288,
     "meta": 30,
-    "shared": 105,
-    "with_shared": 415,
+    "shared": 96,
+    "with_shared": 414,
     "ram": 0
    },
    "host_us": {
-    "64x64": 225.7,
-    "128x64": 431.0,
-    "128x128": 852.4,
-    "256x64": 858.0
+    "64x64": 197.9,
+    "128x64": 396.1,
+    "128x128": 805.5,
+    "256x64": 893.5
    },
    "panel": null
   },
@@ -618,18 +617,18 @@
    "kind": "1D",
    "function": "mode_plasma",
    "flash_bytes": {
-    "flash": 351,
-    "own": 324,
+    "flash": 363,
+    "own": 336,
     "meta": 27,
-    "shared": 32,
-    "with_shared": 383,
+    "shared": 33,
+    "with_shared": 396,
     "ram": 0
    },
    "host_us": {
-    "64x64": 107.1,
-    "128x64": 210.0,
-    "128x128": 421.3,
-    "256x64": 425.1
+    "64x64": 79.0,
+    "128x64": 164.7,
+    "128x128": 322.5,
+    "256x64": 366.1
    },
    "panel": null
   },
@@ -642,15 +641,15 @@
     "flash": 39,
     "own": 16,
     "meta": 23,
-    "shared": 167,
-    "with_shared": 206,
+    "shared": 170,
+    "with_shared": 209,
     "ram": 0
    },
    "host_us": {
-    "64x64": 57.9,
-    "128x64": 114.5,
-    "128x128": 226.7,
-    "256x64": 229.6
+    "64x64": 46.4,
+    "128x64": 95.6,
+    "128x128": 185.7,
+    "256x64": 192.9
    },
    "panel": null
   },
@@ -663,15 +662,15 @@
     "flash": 41,
     "own": 16,
     "meta": 25,
-    "shared": 167,
-    "with_shared": 208,
+    "shared": 170,
+    "with_shared": 211,
     "ram": 0
    },
    "host_us": {
-    "64x64": 50.0,
-    "128x64": 99.6,
-    "128x128": 200.1,
-    "256x64": 200.5
+    "64x64": 43.0,
+    "128x64": 86.6,
+    "128x128": 171.9,
+    "256x64": 206.9
    },
    "panel": null
   },
@@ -684,15 +683,15 @@
     "flash": 40,
     "own": 16,
     "meta": 24,
-    "shared": 167,
-    "with_shared": 207,
+    "shared": 170,
+    "with_shared": 210,
     "ram": 0
    },
    "host_us": {
-    "64x64": 58.1,
-    "128x64": 115.0,
-    "128x128": 232.0,
-    "256x64": 235.6
+    "64x64": 46.5,
+    "128x64": 99.9,
+    "128x128": 186.0,
+    "256x64": 203.3
    },
    "panel": null
   },
@@ -705,15 +704,15 @@
     "flash": 42,
     "own": 16,
     "meta": 26,
-    "shared": 167,
-    "with_shared": 209,
+    "shared": 170,
+    "with_shared": 212,
     "ram": 0
    },
    "host_us": {
-    "64x64": 50.0,
-    "128x64": 102.8,
-    "128x128": 199.6,
-    "256x64": 200.5
+    "64x64": 42.6,
+    "128x64": 86.3,
+    "128x128": 177.5,
+    "256x64": 189.4
    },
    "panel": null
   },
@@ -726,15 +725,15 @@
     "flash": 46,
     "own": 20,
     "meta": 26,
-    "shared": 81,
-    "with_shared": 127,
+    "shared": 85,
+    "with_shared": 131,
     "ram": 0
    },
    "host_us": {
-    "64x64": 5.8,
-    "128x64": 11.5,
-    "128x128": 22.7,
-    "256x64": 23.2
+    "64x64": 4.7,
+    "128x64": 9.4,
+    "128x128": 22.3,
+    "256x64": 21.2
    },
    "panel": null
   },
@@ -747,15 +746,15 @@
     "flash": 61,
     "own": 28,
     "meta": 33,
-    "shared": 83,
-    "with_shared": 144,
+    "shared": 87,
+    "with_shared": 148,
     "ram": 0
    },
    "host_us": {
-    "64x64": 5.0,
-    "128x64": 9.9,
-    "128x128": 19.7,
-    "256x64": 20.1
+    "64x64": 4.1,
+    "128x64": 8.5,
+    "128x128": 16.7,
+    "256x64": 18.5
    },
    "panel": null
   },
@@ -768,15 +767,15 @@
     "flash": 84,
     "own": 28,
     "meta": 56,
-    "shared": 83,
-    "with_shared": 167,
+    "shared": 87,
+    "with_shared": 171,
     "ram": 0
    },
    "host_us": {
-    "64x64": 5.1,
-    "128x64": 9.9,
-    "128x128": 19.8,
-    "256x64": 19.9
+    "64x64": 4.1,
+    "128x64": 8.2,
+    "128x128": 16.7,
+    "256x64": 19.7
    },
    "panel": null
   },
@@ -786,18 +785,18 @@
    "kind": "1D",
    "function": "mode_twinkle",
    "flash_bytes": {
-    "flash": 337,
-    "own": 304,
+    "flash": 345,
+    "own": 312,
     "meta": 33,
     "shared": 21,
-    "with_shared": 358,
+    "with_shared": 366,
     "ram": 0
    },
    "host_us": {
-    "64x64": 6.1,
-    "128x64": 12.0,
-    "128x128": 23.7,
-    "256x64": 24.8
+    "64x64": 5.5,
+    "128x64": 11.0,
+    "128x128": 27.0,
+    "256x64": 25.0
    },
    "panel": null
   },
@@ -810,15 +809,15 @@
     "flash": 431,
     "own": 388,
     "meta": 43,
-    "shared": 38,
-    "with_shared": 469,
+    "shared": 39,
+    "with_shared": 470,
     "ram": 0
    },
    "host_us": {
-    "64x64": 110.9,
-    "128x64": 223.1,
-    "128x128": 443.6,
-    "256x64": 457.5
+    "64x64": 78.3,
+    "128x64": 163.3,
+    "128x128": 322.7,
+    "256x64": 354.7
    },
    "panel": null
   },
@@ -828,18 +827,18 @@
    "kind": "1D",
    "function": "mode_fairytwinkle",
    "flash_bytes": {
-    "flash": 690,
-    "own": 652,
+    "flash": 698,
+    "own": 660,
     "meta": 38,
-    "shared": 26,
-    "with_shared": 716,
+    "shared": 27,
+    "with_shared": 725,
     "ram": 0
    },
    "host_us": {
-    "64x64": 91.0,
-    "128x64": 186.1,
-    "128x128": 371.6,
-    "256x64": 373.8
+    "64x64": 68.1,
+    "128x64": 155.1,
+    "128x128": 304.5,
+    "256x64": 320.7
    },
    "panel": null
   },
@@ -852,15 +851,15 @@
     "flash": 563,
     "own": 508,
     "meta": 55,
-    "shared": 56,
-    "with_shared": 619,
+    "shared": 49,
+    "with_shared": 612,
     "ram": 0
    },
    "host_us": {
-    "64x64": 59.9,
-    "128x64": 119.8,
-    "128x128": 242.4,
-    "256x64": 240.0
+    "64x64": 48.7,
+    "128x64": 107.8,
+    "128x128": 213.3,
+    "256x64": 218.5
    },
    "panel": null
   },
@@ -873,15 +872,15 @@
     "flash": 64,
     "own": 16,
     "meta": 48,
-    "shared": 341,
-    "with_shared": 405,
+    "shared": 346,
+    "with_shared": 410,
     "ram": 0
    },
    "host_us": {
-    "64x64": 125.1,
-    "128x64": 253.1,
-    "128x128": 498.4,
-    "256x64": 502.8
+    "64x64": 86.9,
+    "128x64": 207.7,
+    "128x128": 371.0,
+    "256x64": 403.9
    },
    "panel": null
   },
@@ -894,15 +893,15 @@
     "flash": 72,
     "own": 16,
     "meta": 56,
-    "shared": 341,
-    "with_shared": 413,
+    "shared": 346,
+    "with_shared": 418,
     "ram": 0
    },
    "host_us": {
-    "64x64": 122.6,
-    "128x64": 247.6,
-    "128x128": 488.9,
-    "256x64": 500.8
+    "64x64": 84.1,
+    "128x64": 204.5,
+    "128x128": 365.1,
+    "256x64": 399.6
    },
    "panel": null
   },
@@ -915,15 +914,15 @@
     "flash": 55,
     "own": 16,
     "meta": 39,
-    "shared": 187,
-    "with_shared": 242,
+    "shared": 192,
+    "with_shared": 247,
     "ram": 0
    },
    "host_us": {
-    "64x64": 70.4,
-    "128x64": 140.8,
-    "128x128": 279.0,
-    "256x64": 286.3
+    "64x64": 56.9,
+    "128x64": 124.8,
+    "128x128": 224.3,
+    "256x64": 256.3
    },
    "panel": null
   },
@@ -936,15 +935,15 @@
     "flash": 52,
     "own": 16,
     "meta": 36,
-    "shared": 187,
-    "with_shared": 239,
+    "shared": 192,
+    "with_shared": 244,
     "ram": 0
    },
    "host_us": {
-    "64x64": 67.4,
-    "128x64": 135.4,
-    "128x128": 266.6,
-    "256x64": 265.4
+    "64x64": 53.2,
+    "128x64": 120.1,
+    "128x128": 215.9,
+    "256x64": 238.3
    },
    "panel": null
   },
@@ -954,18 +953,18 @@
    "kind": "1D",
    "function": "mode_glitter",
    "flash_bytes": {
-    "flash": 444,
-    "own": 380,
+    "flash": 460,
+    "own": 396,
     "meta": 64,
-    "shared": 16,
-    "with_shared": 460,
+    "shared": 17,
+    "with_shared": 477,
     "ram": 0
    },
    "host_us": {
-    "64x64": 49.2,
-    "128x64": 101.0,
-    "128x128": 199.2,
-    "256x64": 257.4
+    "64x64": 38.4,
+    "128x64": 85.6,
+    "128x128": 171.6,
+    "256x64": 168.9
    },
    "panel": null
   },
@@ -975,18 +974,18 @@
    "kind": "1D",
    "function": "mode_solid_glitter",
    "flash_bytes": {
-    "flash": 199,
-    "own": 148,
+    "flash": 211,
+    "own": 160,
     "meta": 51,
-    "shared": 13,
-    "with_shared": 212,
+    "shared": 14,
+    "with_shared": 225,
     "ram": 0
    },
    "host_us": {
-    "64x64": 5.0,
-    "128x64": 10.1,
-    "128x128": 20.2,
-    "256x64": 20.6
+    "64x64": 4.1,
+    "128x64": 9.0,
+    "128x128": 18.7,
+    "256x64": 18.1
    },
    "panel": null
   },
@@ -996,18 +995,18 @@
    "kind": "1D",
    "function": "mode_dynamic",
    "flash_bytes": {
-    "flash": 461,
-    "own": 428,
+    "flash": 469,
+    "own": 436,
     "meta": 33,
-    "shared": 52,
-    "with_shared": 513,
+    "shared": 46,
+    "with_shared": 515,
     "ram": 0
    },
    "host_us": {
-    "64x64": 49.4,
-    "128x64": 98.3,
-    "128x128": 197.9,
-    "256x64": 215.1
+    "64x64": 41.3,
+    "128x64": 93.6,
+    "128x128": 166.4,
+    "256x64": 184.6
    },
    "panel": null
   },
@@ -1020,15 +1019,15 @@
     "flash": 54,
     "own": 24,
     "meta": 30,
-    "shared": 52,
-    "with_shared": 106,
+    "shared": 46,
+    "with_shared": 100,
     "ram": 0
    },
    "host_us": {
-    "64x64": 71.0,
-    "128x64": 145.3,
-    "128x128": 298.6,
-    "256x64": 295.4
+    "64x64": 64.0,
+    "128x64": 137.0,
+    "128x128": 284.2,
+    "256x64": 283.7
    },
    "panel": null
   },
@@ -1038,18 +1037,18 @@
    "kind": "1D",
    "function": "mode_rolling_balls",
    "flash_bytes": {
-    "flash": 1189,
-    "own": 1112,
+    "flash": 1197,
+    "own": 1120,
     "meta": 77,
-    "shared": 23,
-    "with_shared": 1212,
+    "shared": 24,
+    "with_shared": 1221,
     "ram": 0
    },
    "host_us": {
-    "64x64": 5.4,
-    "128x64": 10.6,
-    "128x128": 20.9,
-    "256x64": 20.9
+    "64x64": 4.8,
+    "128x64": 9.7,
+    "128x128": 17.8,
+    "256x64": 19.2
    },
    "panel": null
   },
@@ -1059,18 +1058,18 @@
    "kind": "1D",
    "function": "mode_tetrix",
    "flash_bytes": {
-    "flash": 830,
-    "own": 764,
+    "flash": 834,
+    "own": 768,
     "meta": 66,
-    "shared": 50,
-    "with_shared": 880,
+    "shared": 44,
+    "with_shared": 878,
     "ram": 0
    },
    "host_us": {
-    "64x64": 30.0,
-    "128x64": 59.9,
-    "128x128": 119.5,
-    "256x64": 121.3
+    "64x64": 29.2,
+    "128x64": 59.2,
+    "128x128": 106.6,
+    "256x64": 121.5
    },
    "panel": null
   },
@@ -1083,15 +1082,15 @@
     "flash": 566,
     "own": 532,
     "meta": 34,
-    "shared": 16,
-    "with_shared": 582,
+    "shared": 17,
+    "with_shared": 583,
     "ram": 0
    },
    "host_us": {
-    "64x64": 5.0,
-    "128x64": 10.1,
-    "128x128": 20.5,
-    "256x64": 20.2
+    "64x64": 4.5,
+    "128x64": 9.0,
+    "128x128": 17.3,
+    "256x64": 18.2
    },
    "panel": null
   },
@@ -1101,18 +1100,18 @@
    "kind": "1D",
    "function": "mode_oscillate",
    "flash_bytes": {
-    "flash": 494,
-    "own": 476,
+    "flash": 502,
+    "own": 484,
     "meta": 18,
     "shared": 15,
-    "with_shared": 509,
+    "with_shared": 517,
     "ram": 0
    },
    "host_us": {
-    "64x64": 29.8,
-    "128x64": 61.4,
-    "128x128": 119.5,
-    "256x64": 118.1
+    "64x64": 26.8,
+    "128x64": 54.7,
+    "128x128": 133.5,
+    "256x64": 106.3
    },
    "panel": null
   },
@@ -1122,18 +1121,18 @@
    "kind": "1D",
    "function": "mode_sunrise",
    "flash_bytes": {
-    "flash": 430,
-    "own": 380,
+    "flash": 438,
+    "own": 388,
     "meta": 50,
-    "shared": 24,
-    "with_shared": 454,
+    "shared": 25,
+    "with_shared": 463,
     "ram": 0
    },
    "host_us": {
-    "64x64": 35.6,
-    "128x64": 71.3,
-    "128x128": 140.7,
-    "256x64": 136.8
+    "64x64": 30.5,
+    "128x64": 63.3,
+    "128x128": 146.4,
+    "256x64": 122.3
    },
    "panel": null
   },
@@ -1143,18 +1142,18 @@
    "kind": "1D",
    "function": "mode_running_random",
    "flash_bytes": {
-    "flash": 366,
-    "own": 336,
+    "flash": 374,
+    "own": 344,
     "meta": 30,
     "shared": 18,
-    "with_shared": 384,
+    "with_shared": 392,
     "ram": 0
    },
    "host_us": {
-    "64x64": 51.8,
-    "128x64": 104.5,
-    "128x128": 214.8,
-    "256x64": 207.9
+    "64x64": 45.5,
+    "128x64": 92.6,
+    "128x128": 185.0,
+    "256x64": 186.3
    },
    "panel": null
   },
@@ -1164,18 +1163,18 @@
    "kind": "1D",
    "function": "mode_tri_static_pattern",
    "flash_bytes": {
-    "flash": 234,
-    "own": 188,
+    "flash": 242,
+    "own": 196,
     "meta": 46,
-    "shared": 12,
-    "with_shared": 246,
+    "shared": 13,
+    "with_shared": 255,
     "ram": 0
    },
    "host_us": {
-    "64x64": 24.7,
-    "128x64": 49.1,
-    "128x128": 101.0,
-    "256x64": 99.4
+    "64x64": 22.2,
+    "128x64": 45.0,
+    "128x128": 83.7,
+    "256x64": 94.1
    },
    "panel": null
   },
@@ -1185,18 +1184,18 @@
    "kind": "1D",
    "function": "mode_chunchun",
    "flash_bytes": {
-    "flash": 286,
-    "own": 252,
+    "flash": 294,
+    "own": 260,
     "meta": 34,
-    "shared": 21,
-    "with_shared": 307,
+    "shared": 22,
+    "with_shared": 316,
     "ram": 0
    },
    "host_us": {
-    "64x64": 38.4,
-    "128x64": 70.4,
-    "128x128": 131.9,
-    "256x64": 131.9
+    "64x64": 32.1,
+    "128x64": 59.9,
+    "128x128": 100.2,
+    "256x64": 120.4
    },
    "panel": null
   },
@@ -1206,18 +1205,18 @@
    "kind": "1D",
    "function": "mode_sinewave",
    "flash_bytes": {
-    "flash": 312,
-    "own": 288,
+    "flash": 320,
+    "own": 296,
     "meta": 24,
-    "shared": 21,
-    "with_shared": 333,
+    "shared": 22,
+    "with_shared": 342,
     "ram": 0
    },
    "host_us": {
-    "64x64": 63.5,
-    "128x64": 132.0,
-    "128x128": 250.2,
-    "256x64": 258.2
+    "64x64": 54.7,
+    "128x64": 109.7,
+    "128x128": 202.3,
+    "256x64": 241.3
    },
    "panel": null
   },
@@ -1227,18 +1226,18 @@
    "kind": "1D",
    "function": "mode_perlinmove",
    "flash_bytes": {
-    "flash": 326,
-    "own": 276,
+    "flash": 334,
+    "own": 284,
     "meta": 50,
     "shared": 35,
-    "with_shared": 361,
+    "with_shared": 369,
     "ram": 0
    },
    "host_us": {
-    "64x64": 10.8,
-    "128x64": 24.1,
-    "128x128": 31.5,
-    "256x64": 32.2
+    "64x64": 9.8,
+    "128x64": 16.9,
+    "128x128": 28.1,
+    "256x64": 31.1
    },
    "panel": null
   },
@@ -1248,18 +1247,18 @@
    "kind": "1D",
    "function": "mode_wavesins",
    "flash_bytes": {
-    "flash": 311,
-    "own": 220,
+    "flash": 323,
+    "own": 232,
     "meta": 91,
-    "shared": 22,
-    "with_shared": 333,
+    "shared": 23,
+    "with_shared": 346,
     "ram": 0
    },
    "host_us": {
-    "64x64": 101.4,
-    "128x64": 267.2,
-    "128x128": 388.6,
-    "256x64": 396.0
+    "64x64": 85.9,
+    "128x64": 174.0,
+    "128x128": 338.6,
+    "256x64": 370.6
    },
    "panel": null
   },
@@ -1272,15 +1271,15 @@
     "flash": 114,
     "own": 44,
     "meta": 70,
-    "shared": 263,
-    "with_shared": 377,
+    "shared": 266,
+    "with_shared": 380,
     "ram": 0
    },
    "host_us": {
-    "64x64": 29.7,
-    "128x64": 68.8,
-    "128x128": 116.3,
-    "256x64": 115.3
+    "64x64": 26.5,
+    "128x64": 54.9,
+    "128x128": 99.1,
+    "256x64": 111.4
    },
    "panel": null
   },
@@ -1293,15 +1292,15 @@
     "flash": 78,
     "own": 24,
     "meta": 54,
-    "shared": 263,
-    "with_shared": 341,
+    "shared": 266,
+    "with_shared": 344,
     "ram": 0
    },
    "host_us": {
-    "64x64": 29.4,
-    "128x64": 72.6,
-    "128x128": 115.0,
-    "256x64": 114.6
+    "64x64": 26.3,
+    "128x64": 53.4,
+    "128x128": 121.1,
+    "256x64": 113.8
    },
    "panel": null
   },
@@ -1314,15 +1313,15 @@
     "flash": 61,
     "own": 16,
     "meta": 45,
-    "shared": 184,
-    "with_shared": 245,
+    "shared": 187,
+    "with_shared": 248,
     "ram": 0
    },
    "host_us": {
-    "64x64": 18.1,
-    "128x64": 45.5,
-    "128x128": 69.4,
-    "256x64": 70.6
+    "64x64": 15.3,
+    "128x64": 30.4,
+    "128x128": 74.6,
+    "256x64": 63.3
    },
    "panel": null
   },
@@ -1335,15 +1334,15 @@
     "flash": 66,
     "own": 16,
     "meta": 50,
-    "shared": 184,
-    "with_shared": 250,
+    "shared": 187,
+    "with_shared": 253,
     "ram": 0
    },
    "host_us": {
-    "64x64": 31.4,
-    "128x64": 69.7,
-    "128x128": 122.2,
-    "256x64": 123.0
+    "64x64": 26.3,
+    "128x64": 53.4,
+    "128x128": 114.3,
+    "256x64": 113.7
    },
    "panel": null
   },
@@ -1353,18 +1352,18 @@
    "kind": "1D",
    "function": "mode_larson_scanner",
    "flash_bytes": {
-    "flash": 426,
-    "own": 360,
+    "flash": 434,
+    "own": 368,
     "meta": 66,
-    "shared": 21,
-    "with_shared": 447,
+    "shared": 22,
+    "with_shared": 456,
     "ram": 0
    },
    "host_us": {
-    "64x64": 8.1,
-    "128x64": 17.4,
-    "128x128": 32.6,
-    "256x64": 32.8
+    "64x64": 7.8,
+    "128x64": 16.2,
+    "128x128": 37.5,
+    "256x64": 32.5
    },
    "panel": null
   },
@@ -1377,15 +1376,15 @@
     "flash": 91,
     "own": 20,
     "meta": 71,
-    "shared": 21,
-    "with_shared": 112,
+    "shared": 22,
+    "with_shared": 113,
     "ram": 0
    },
    "host_us": {
-    "64x64": 10.1,
-    "128x64": 21.6,
-    "128x128": 40.8,
-    "256x64": 41.9
+    "64x64": 9.5,
+    "128x64": 20.3,
+    "128x128": 48.8,
+    "256x64": 41.4
    },
    "panel": null
   },
@@ -1398,15 +1397,15 @@
     "flash": 48,
     "own": 16,
     "meta": 32,
-    "shared": 168,
-    "with_shared": 216,
+    "shared": 171,
+    "with_shared": 219,
     "ram": 0
    },
    "host_us": {
-    "64x64": 23.3,
-    "128x64": 48.7,
-    "128x128": 89.3,
-    "256x64": 92.7
+    "64x64": 20.2,
+    "128x64": 41.3,
+    "128x128": 81.4,
+    "256x64": 85.3
    },
    "panel": null
   },
@@ -1419,15 +1418,15 @@
     "flash": 53,
     "own": 16,
     "meta": 37,
-    "shared": 168,
-    "with_shared": 221,
+    "shared": 171,
+    "with_shared": 224,
     "ram": 0
    },
    "host_us": {
-    "64x64": 30.4,
-    "128x64": 61.3,
-    "128x128": 117.5,
-    "256x64": 118.9
+    "64x64": 26.5,
+    "128x64": 54.5,
+    "128x128": 126.8,
+    "256x64": 106.5
    },
    "panel": null
   },
@@ -1440,15 +1439,15 @@
     "flash": 54,
     "own": 16,
     "meta": 38,
-    "shared": 168,
-    "with_shared": 222,
+    "shared": 171,
+    "with_shared": 225,
     "ram": 0
    },
    "host_us": {
-    "64x64": 23.3,
-    "128x64": 46.2,
-    "128x128": 88.7,
-    "256x64": 90.0
+    "64x64": 20.5,
+    "128x64": 40.6,
+    "128x128": 84.8,
+    "256x64": 87.9
    },
    "panel": null
   },
@@ -1461,15 +1460,15 @@
     "flash": 73,
     "own": 28,
     "meta": 45,
-    "shared": 185,
-    "with_shared": 258,
+    "shared": 186,
+    "with_shared": 259,
     "ram": 0
    },
    "host_us": {
-    "64x64": 53.5,
-    "128x64": 109.4,
-    "128x128": 211.9,
-    "256x64": 215.0
+    "64x64": 36.1,
+    "128x64": 72.7,
+    "128x128": 147.6,
+    "256x64": 147.5
    },
    "panel": null
   },
@@ -1482,15 +1481,15 @@
     "flash": 90,
     "own": 40,
     "meta": 50,
-    "shared": 185,
-    "with_shared": 275,
+    "shared": 186,
+    "with_shared": 276,
     "ram": 0
    },
    "host_us": {
-    "64x64": 55.5,
-    "128x64": 112.0,
-    "128x128": 217.9,
-    "256x64": 224.7
+    "64x64": 37.0,
+    "128x64": 76.6,
+    "128x128": 156.4,
+    "256x64": 160.6
    },
    "panel": null
   },
@@ -1500,18 +1499,18 @@
    "kind": "1D",
    "function": "mode_washing_machine",
    "flash_bytes": {
-    "flash": 271,
-    "own": 240,
+    "flash": 279,
+    "own": 248,
     "meta": 31,
     "shared": 58,
-    "with_shared": 329,
+    "with_shared": 337,
     "ram": 0
    },
    "host_us": {
-    "64x64": 85.1,
-    "128x64": 175.0,
-    "128x128": 334.5,
-    "256x64": 341.6
+    "64x64": 65.9,
+    "128x64": 133.6,
+    "128x128": 310.8,
+    "256x64": 278.3
    },
    "panel": null
   },
@@ -1521,18 +1520,18 @@
    "kind": "1D",
    "function": "mode_pacman",
    "flash_bytes": {
-    "flash": 1702,
-    "own": 1564,
+    "flash": 1706,
+    "own": 1568,
     "meta": 138,
     "shared": 30,
-    "with_shared": 1732,
+    "with_shared": 1736,
     "ram": 0
    },
    "host_us": {
-    "64x64": 15.1,
-    "128x64": 29.8,
-    "128x128": 58.9,
-    "256x64": 58.2
+    "64x64": 13.6,
+    "128x64": 26.7,
+    "128x128": 55.3,
+    "256x64": 53.7
    },
    "panel": null
   },
@@ -1542,18 +1541,18 @@
    "kind": "0D+1D",
    "function": "mode_tv_simulator",
    "flash_bytes": {
-    "flash": 795,
-    "own": 764,
+    "flash": 803,
+    "own": 772,
     "meta": 31,
     "shared": 15,
-    "with_shared": 810,
+    "with_shared": 818,
     "ram": 0
    },
    "host_us": {
-    "64x64": 22.2,
-    "128x64": 44.7,
-    "128x128": 90.1,
-    "256x64": 88.2
+    "64x64": 21.9,
+    "128x64": 41.8,
+    "128x128": 89.9,
+    "256x64": 90.6
    },
    "panel": null
   },
@@ -1563,18 +1562,18 @@
    "kind": "1D",
    "function": "mode_drip",
    "flash_bytes": {
-    "flash": 813,
-    "own": 756,
+    "flash": 817,
+    "own": 760,
     "meta": 57,
     "shared": 15,
-    "with_shared": 828,
+    "with_shared": 832,
     "ram": 0
    },
    "host_us": {
-    "64x64": 10.7,
-    "128x64": 21.9,
-    "128x128": 31.0,
-    "256x64": 43.1
+    "64x64": 9.9,
+    "128x64": 20.1,
+    "128x128": 36.4,
+    "256x64": 38.7
    },
    "panel": null
   },
@@ -1587,15 +1586,15 @@
     "flash": 784,
     "own": 748,
     "meta": 36,
-    "shared": 18,
-    "with_shared": 802,
+    "shared": 19,
+    "with_shared": 803,
     "ram": 0
    },
    "host_us": {
-    "64x64": 99.9,
-    "128x64": 206.0,
-    "128x128": 396.3,
-    "256x64": 397.0
+    "64x64": 92.3,
+    "128x64": 187.7,
+    "128x128": 391.8,
+    "256x64": 375.8
    },
    "panel": null
   },
@@ -1605,18 +1604,18 @@
    "kind": "1D",
    "function": "mode_meteor",
    "flash_bytes": {
-    "flash": 802,
-    "own": 728,
+    "flash": 814,
+    "own": 740,
     "meta": 74,
-    "shared": 17,
-    "with_shared": 819,
+    "shared": 18,
+    "with_shared": 832,
     "ram": 0
    },
    "host_us": {
-    "64x64": 58.2,
-    "128x64": 116.2,
-    "128x128": 227.3,
-    "256x64": 228.8
+    "64x64": 53.7,
+    "128x64": 107.9,
+    "128x128": 212.9,
+    "256x64": 219.1
    },
    "panel": null
   },
@@ -1626,18 +1625,18 @@
    "kind": "1D",
    "function": "mode_tricolor_fade",
    "flash_bytes": {
-    "flash": 343,
-    "own": 316,
+    "flash": 351,
+    "own": 324,
     "meta": 27,
-    "shared": 17,
-    "with_shared": 360,
+    "shared": 18,
+    "with_shared": 369,
     "ram": 0
    },
    "host_us": {
-    "64x64": 55.3,
-    "128x64": 112.7,
-    "128x128": 219.6,
-    "256x64": 258.3
+    "64x64": 49.8,
+    "128x64": 98.6,
+    "128x128": 198.3,
+    "256x64": 200.0
    },
    "panel": null
   },
@@ -1647,18 +1646,18 @@
    "kind": "1D",
    "function": "mode_traffic_light",
    "flash_bytes": {
-    "flash": 462,
-    "own": 424,
+    "flash": 474,
+    "own": 436,
     "meta": 38,
     "shared": 22,
-    "with_shared": 484,
+    "with_shared": 496,
     "ram": 0
    },
    "host_us": {
-    "64x64": 65.3,
-    "128x64": 128.6,
-    "128x128": 253.1,
-    "256x64": 262.4
+    "64x64": 58.4,
+    "128x64": 112.8,
+    "128x128": 238.1,
+    "256x64": 218.3
    },
    "panel": null
   },
@@ -1676,10 +1675,10 @@
     "ram": 0
    },
    "host_us": {
-    "64x64": 12.7,
-    "128x64": 25.8,
-    "128x128": 50.6,
-    "256x64": 51.2
+    "64x64": 12.1,
+    "128x64": 25.0,
+    "128x128": 56.3,
+    "256x64": 45.2
    },
    "panel": null
   },
@@ -1689,18 +1688,18 @@
    "kind": "1D",
    "function": "mode_two_dots",
    "flash_bytes": {
-    "flash": 309,
-    "own": 260,
+    "flash": 313,
+    "own": 264,
     "meta": 49,
-    "shared": 12,
-    "with_shared": 321,
+    "shared": 13,
+    "with_shared": 326,
     "ram": 0
    },
    "host_us": {
-    "64x64": 22.5,
-    "128x64": 43.5,
-    "128x128": 86.2,
-    "256x64": 87.1
+    "64x64": 13.8,
+    "128x64": 27.3,
+    "128x128": 58.2,
+    "256x64": 50.3
    },
    "panel": null
   },
@@ -1710,18 +1709,18 @@
    "kind": "1D",
    "function": "mode_juggle",
    "flash_bytes": {
-    "flash": 340,
-    "own": 300,
+    "flash": 352,
+    "own": 312,
     "meta": 40,
-    "shared": 77,
-    "with_shared": 417,
+    "shared": 70,
+    "with_shared": 422,
     "ram": 0
    },
    "host_us": {
-    "64x64": 8.4,
-    "128x64": 16.3,
-    "128x128": 31.3,
-    "256x64": 32.1
+    "64x64": 8.9,
+    "128x64": 17.6,
+    "128x128": 36.8,
+    "256x64": 32.0
    },
    "panel": null
   },
@@ -1739,10 +1738,10 @@
     "ram": 0
    },
    "host_us": {
-    "64x64": 5.2,
-    "128x64": 10.1,
-    "128x128": 19.6,
-    "256x64": 19.9
+    "64x64": 4.5,
+    "128x64": 9.0,
+    "128x128": 19.2,
+    "256x64": 16.5
    },
    "panel": null
   },
@@ -1752,18 +1751,18 @@
    "kind": "0D+1D",
    "function": "mode_fade",
    "flash_bytes": {
-    "flash": 268,
-    "own": 244,
+    "flash": 276,
+    "own": 252,
     "meta": 24,
-    "shared": 25,
-    "with_shared": 293,
+    "shared": 26,
+    "with_shared": 302,
     "ram": 0
    },
    "host_us": {
-    "64x64": 65.7,
-    "128x64": 134.2,
-    "128x128": 258.8,
-    "256x64": 265.8
+    "64x64": 56.8,
+    "128x64": 118.3,
+    "128x128": 238.2,
+    "256x64": 215.6
    },
    "panel": null
   },
@@ -1776,15 +1775,15 @@
     "flash": 53,
     "own": 20,
     "meta": 33,
-    "shared": 158,
-    "with_shared": 211,
+    "shared": 162,
+    "with_shared": 215,
     "ram": 0
    },
    "host_us": {
-    "64x64": 58.1,
-    "128x64": 120.1,
-    "128x128": 233.0,
-    "256x64": 234.5
+    "64x64": 52.4,
+    "128x64": 102.3,
+    "128x128": 203.9,
+    "256x64": 190.2
    },
    "panel": null
   },
@@ -1797,15 +1796,15 @@
     "flash": 68,
     "own": 28,
     "meta": 40,
-    "shared": 160,
-    "with_shared": 228,
+    "shared": 164,
+    "with_shared": 232,
     "ram": 0
    },
    "host_us": {
-    "64x64": 36.7,
-    "128x64": 75.4,
-    "128x128": 151.5,
-    "256x64": 151.8
+    "64x64": 24.3,
+    "128x64": 47.0,
+    "128x128": 93.6,
+    "256x64": 89.7
    },
    "panel": null
   },
@@ -1818,15 +1817,15 @@
     "flash": 50,
     "own": 20,
     "meta": 30,
-    "shared": 158,
-    "with_shared": 208,
+    "shared": 162,
+    "with_shared": 212,
     "ram": 0
    },
    "host_us": {
-    "64x64": 61.2,
-    "128x64": 128.4,
-    "128x128": 244.1,
-    "256x64": 246.1
+    "64x64": 54.7,
+    "128x64": 111.3,
+    "128x128": 220.9,
+    "256x64": 219.8
    },
    "panel": null
   },
@@ -1839,15 +1838,15 @@
     "flash": 51,
     "own": 16,
     "meta": 35,
-    "shared": 201,
-    "with_shared": 252,
+    "shared": 200,
+    "with_shared": 251,
     "ram": 0
    },
    "host_us": {
-    "64x64": 89.9,
-    "128x64": 185.2,
-    "128x128": 360.5,
-    "256x64": 361.5
+    "64x64": 84.9,
+    "128x64": 137.5,
+    "128x128": 283.6,
+    "256x64": 264.2
    },
    "panel": null
   },
@@ -1860,15 +1859,15 @@
     "flash": 42,
     "own": 16,
     "meta": 26,
-    "shared": 201,
-    "with_shared": 243,
+    "shared": 200,
+    "with_shared": 242,
     "ram": 0
    },
    "host_us": {
-    "64x64": 101.5,
-    "128x64": 212.7,
-    "128x128": 401.6,
-    "256x64": 414.4
+    "64x64": 75.3,
+    "128x64": 144.9,
+    "128x128": 287.6,
+    "256x64": 279.2
    },
    "panel": null
   },
@@ -1881,15 +1880,15 @@
     "flash": 58,
     "own": 16,
     "meta": 42,
-    "shared": 201,
-    "with_shared": 259,
+    "shared": 200,
+    "with_shared": 258,
     "ram": 0
    },
    "host_us": {
-    "64x64": 148.7,
-    "128x64": 294.6,
-    "128x128": 579.4,
-    "256x64": 588.4
+    "64x64": 146.5,
+    "128x64": 235.3,
+    "128x128": 469.3,
+    "256x64": 458.0
    },
    "panel": null
   },
@@ -1899,18 +1898,18 @@
    "kind": "1D",
    "function": "mode_chase_flash",
    "flash_bytes": {
-    "flash": 338,
-    "own": 308,
+    "flash": 346,
+    "own": 316,
     "meta": 30,
-    "shared": 16,
-    "with_shared": 354,
+    "shared": 17,
+    "with_shared": 363,
     "ram": 0
    },
    "host_us": {
-    "64x64": 54.0,
-    "128x64": 108.3,
-    "128x128": 236.2,
-    "256x64": 221.9
+    "64x64": 47.5,
+    "128x64": 97.0,
+    "128x128": 213.9,
+    "256x64": 189.9
    },
    "panel": null
   },
@@ -1920,18 +1919,18 @@
    "kind": "1D",
    "function": "mode_chase_flash_random",
    "flash_bytes": {
-    "flash": 356,
-    "own": 324,
+    "flash": 364,
+    "own": 332,
     "meta": 32,
-    "shared": 22,
-    "with_shared": 378,
+    "shared": 23,
+    "with_shared": 387,
     "ram": 0
    },
    "host_us": {
-    "64x64": 4.2,
+    "64x64": 4.1,
     "128x64": 8.0,
-    "128x128": 17.2,
-    "256x64": 16.0
+    "128x128": 16.5,
+    "256x64": 14.8
    },
    "panel": null
   },
@@ -1949,10 +1948,10 @@
     "ram": 0
    },
    "host_us": {
-    "64x64": 5.2,
-    "128x64": 9.9,
-    "128x128": 21.6,
-    "256x64": 19.9
+    "64x64": 4.8,
+    "128x64": 9.1,
+    "128x128": 18.2,
+    "256x64": 17.1
    },
    "panel": null
   },
@@ -1962,18 +1961,18 @@
    "kind": "1D",
    "function": "mode_pacifica",
    "flash_bytes": {
-    "flash": 1488,
-    "own": 1452,
+    "flash": 1492,
+    "own": 1456,
     "meta": 36,
-    "shared": 84,
-    "with_shared": 1572,
+    "shared": 85,
+    "with_shared": 1577,
     "ram": 0
    },
    "host_us": {
-    "64x64": 701.9,
-    "128x64": 1391.8,
-    "128x128": 3035.1,
-    "256x64": 2811.8
+    "64x64": 625.5,
+    "128x64": 1237.0,
+    "128x128": 2267.3,
+    "256x64": 2290.6
    },
    "panel": null
   },
@@ -1983,18 +1982,18 @@
    "kind": "1D",
    "function": "mode_noise16_2",
    "flash_bytes": {
-    "flash": 294,
-    "own": 264,
+    "flash": 298,
+    "own": 268,
     "meta": 30,
-    "shared": 102,
-    "with_shared": 396,
+    "shared": 93,
+    "with_shared": 391,
     "ram": 0
    },
    "host_us": {
-    "64x64": 178.0,
-    "128x64": 352.7,
-    "128x128": 766.3,
-    "256x64": 702.2
+    "64x64": 198.9,
+    "128x64": 376.3,
+    "128x128": 690.1,
+    "256x64": 699.6
    },
    "panel": null
   },
@@ -2004,18 +2003,18 @@
    "kind": "1D",
    "function": "mode_noise16_3",
    "flash_bytes": {
-    "flash": 278,
-    "own": 248,
+    "flash": 282,
+    "own": 252,
     "meta": 30,
-    "shared": 102,
-    "with_shared": 380,
+    "shared": 93,
+    "with_shared": 375,
     "ram": 0
    },
    "host_us": {
-    "64x64": 177.0,
-    "128x64": 347.1,
-    "128x128": 764.8,
-    "256x64": 702.8
+    "64x64": 187.2,
+    "128x64": 375.0,
+    "128x128": 693.9,
+    "256x64": 683.6
    },
    "panel": null
   },
@@ -2025,18 +2024,18 @@
    "kind": "1D",
    "function": "mode_noise16_4",
    "flash_bytes": {
-    "flash": 218,
-    "own": 188,
+    "flash": 230,
+    "own": 200,
     "meta": 30,
-    "shared": 29,
-    "with_shared": 247,
+    "shared": 30,
+    "with_shared": 260,
     "ram": 0
    },
    "host_us": {
-    "64x64": 85.2,
-    "128x64": 168.6,
-    "128x128": 365.2,
-    "256x64": 339.1
+    "64x64": 83.1,
+    "128x64": 169.4,
+    "128x128": 314.3,
+    "256x64": 309.6
    },
    "panel": null
   },
@@ -2046,18 +2045,18 @@
    "kind": "1D",
    "function": "mode_fillnoise8",
    "flash_bytes": {
-    "flash": 293,
-    "own": 268,
+    "flash": 297,
+    "own": 272,
     "meta": 25,
     "shared": 25,
-    "with_shared": 318,
+    "with_shared": 322,
     "ram": 0
    },
    "host_us": {
-    "64x64": 90.5,
-    "128x64": 179.5,
-    "128x128": 385.9,
-    "256x64": 363.2
+    "64x64": 90.4,
+    "128x64": 176.3,
+    "128x128": 321.4,
+    "256x64": 335.3
    },
    "panel": null
   },
@@ -2067,18 +2066,18 @@
    "kind": "1D",
    "function": "mode_noisepal",
    "flash_bytes": {
-    "flash": 537,
-    "own": 508,
+    "flash": 545,
+    "own": 516,
     "meta": 29,
     "shared": 29,
-    "with_shared": 566,
+    "with_shared": 574,
     "ram": 0
    },
    "host_us": {
-    "64x64": 82.3,
-    "128x64": 163.6,
-    "128x128": 357.7,
-    "256x64": 330.8
+    "64x64": 83.0,
+    "128x64": 192.1,
+    "128x128": 306.5,
+    "256x64": 304.8
    },
    "panel": null
   },
@@ -2088,18 +2087,18 @@
    "kind": "1D",
    "function": "mode_sparkle",
    "flash_bytes": {
-    "flash": 276,
-    "own": 232,
+    "flash": 284,
+    "own": 240,
     "meta": 44,
-    "shared": 16,
-    "with_shared": 292,
+    "shared": 17,
+    "with_shared": 301,
     "ram": 0
    },
    "host_us": {
-    "64x64": 54.4,
-    "128x64": 108.9,
-    "128x128": 234.8,
-    "256x64": 220.9
+    "64x64": 56.8,
+    "128x64": 94.6,
+    "128x128": 177.3,
+    "256x64": 186.9
    },
    "panel": null
   },
@@ -2109,18 +2108,18 @@
    "kind": "1D",
    "function": "mode_flash_sparkle",
    "flash_bytes": {
-    "flash": 316,
-    "own": 264,
+    "flash": 324,
+    "own": 272,
     "meta": 52,
-    "shared": 16,
-    "with_shared": 332,
+    "shared": 17,
+    "with_shared": 341,
     "ram": 0
    },
    "host_us": {
-    "64x64": 54.6,
-    "128x64": 109.2,
-    "128x128": 237.2,
-    "256x64": 218.7
+    "64x64": 47.0,
+    "128x64": 94.5,
+    "128x128": 179.0,
+    "256x64": 192.6
    },
    "panel": null
   },
@@ -2130,18 +2129,18 @@
    "kind": "1D",
    "function": "mode_hyper_sparkle",
    "flash_bytes": {
-    "flash": 352,
-    "own": 304,
+    "flash": 356,
+    "own": 308,
     "meta": 48,
-    "shared": 16,
-    "with_shared": 368,
+    "shared": 17,
+    "with_shared": 373,
     "ram": 0
    },
    "host_us": {
-    "64x64": 74.6,
-    "128x64": 149.6,
-    "128x128": 320.5,
-    "256x64": 310.5
+    "64x64": 47.9,
+    "128x64": 99.9,
+    "128x128": 183.6,
+    "256x64": 194.6
    },
    "panel": null
   },
@@ -2151,18 +2150,18 @@
    "kind": "1D",
    "function": "mode_dancing_shadows",
    "flash_bytes": {
-    "flash": 1247,
-    "own": 1204,
+    "flash": 1259,
+    "own": 1216,
     "meta": 43,
-    "shared": 54,
-    "with_shared": 1301,
+    "shared": 48,
+    "with_shared": 1307,
     "ram": 0
    },
    "host_us": {
-    "64x64": 6.7,
-    "128x64": 11.6,
-    "128x128": 23.0,
-    "256x64": 21.5
+    "64x64": 5.9,
+    "128x64": 10.5,
+    "128x128": 18.0,
+    "256x64": 19.5
    },
    "panel": null
   },
@@ -2172,18 +2171,18 @@
    "kind": "1D",
    "function": "mode_shimmer",
    "flash_bytes": {
-    "flash": 696,
-    "own": 580,
+    "flash": 704,
+    "own": 588,
     "meta": 116,
     "shared": 33,
-    "with_shared": 729,
+    "with_shared": 737,
     "ram": 0
    },
    "host_us": {
-    "64x64": 41.1,
-    "128x64": 83.1,
-    "128x128": 181.6,
-    "256x64": 166.3
+    "64x64": 34.7,
+    "128x64": 71.9,
+    "128x128": 132.5,
+    "256x64": 141.7
    },
    "panel": null
   },
@@ -2193,18 +2192,18 @@
    "kind": "1D",
    "function": "mode_popcorn",
    "flash_bytes": {
-    "flash": 663,
-    "own": 616,
+    "flash": 667,
+    "own": 620,
     "meta": 47,
-    "shared": 19,
-    "with_shared": 682,
+    "shared": 20,
+    "with_shared": 687,
     "ram": 0
    },
    "host_us": {
-    "64x64": 5.5,
-    "128x64": 11.1,
-    "128x128": 22.5,
-    "256x64": 22.2
+    "64x64": 4.9,
+    "128x64": 9.8,
+    "128x128": 17.2,
+    "256x64": 19.9
    },
    "panel": null
   },
@@ -2214,18 +2213,18 @@
    "kind": "1D",
    "function": "mode_colorful",
    "flash_bytes": {
-    "flash": 486,
-    "own": 448,
+    "flash": 490,
+    "own": 452,
     "meta": 38,
     "shared": 16,
-    "with_shared": 502,
+    "with_shared": 506,
     "ram": 0
    },
    "host_us": {
-    "64x64": 23.0,
-    "128x64": 46.4,
-    "128x128": 100.2,
-    "256x64": 92.6
+    "64x64": 21.2,
+    "128x64": 42.9,
+    "128x128": 80.7,
+    "256x64": 88.3
    },
    "panel": null
   },
@@ -2235,18 +2234,18 @@
    "kind": "1D",
    "function": "mode_aurora",
    "flash_bytes": {
-    "flash": 821,
-    "own": 780,
+    "flash": 833,
+    "own": 792,
     "meta": 41,
     "shared": 26,
-    "with_shared": 847,
+    "with_shared": 859,
     "ram": 0
    },
    "host_us": {
-    "64x64": 144.8,
-    "128x64": 292.5,
-    "128x128": 608.7,
-    "256x64": 565.0
+    "64x64": 120.9,
+    "128x64": 226.5,
+    "128x128": 420.6,
+    "256x64": 453.5
    },
    "panel": null
   },
@@ -2256,18 +2255,18 @@
    "kind": "1D",
    "function": "mode_tricolor_wipe",
    "flash_bytes": {
-    "flash": 383,
-    "own": 356,
+    "flash": 391,
+    "own": 364,
     "meta": 27,
     "shared": 16,
-    "with_shared": 399,
+    "with_shared": 407,
     "ram": 0
    },
    "host_us": {
-    "64x64": 64.8,
-    "128x64": 132.1,
-    "128x128": 284.0,
-    "256x64": 284.8
+    "64x64": 65.3,
+    "128x64": 108.4,
+    "128x128": 223.6,
+    "256x64": 242.3
    },
    "panel": null
   },
@@ -2277,18 +2276,18 @@
    "kind": "1D",
    "function": "mode_flow",
    "flash_bytes": {
-    "flash": 371,
-    "own": 340,
+    "flash": 375,
+    "own": 344,
     "meta": 31,
-    "shared": 16,
-    "with_shared": 387,
+    "shared": 17,
+    "with_shared": 392,
     "ram": 0
    },
    "host_us": {
-    "64x64": 5.9,
-    "128x64": 12.5,
-    "128x128": 24.4,
-    "256x64": 23.4
+    "64x64": 6.0,
+    "128x64": 10.5,
+    "128x128": 20.8,
+    "256x64": 23.7
    },
    "panel": null
   },
@@ -2298,18 +2297,18 @@
    "kind": "1D",
    "function": "mode_railway",
    "flash_bytes": {
-    "flash": 330,
-    "own": 288,
+    "flash": 338,
+    "own": 296,
     "meta": 42,
-    "shared": 16,
-    "with_shared": 346,
+    "shared": 17,
+    "with_shared": 355,
     "ram": 0
    },
    "host_us": {
-    "64x64": 41.6,
-    "128x64": 92.3,
-    "128x128": 179.0,
-    "256x64": 184.9
+    "64x64": 41.1,
+    "128x64": 70.7,
+    "128x128": 145.8,
+    "256x64": 165.2
    },
    "panel": null
   },
@@ -2319,18 +2318,18 @@
    "kind": "0D+1D",
    "function": "mode_multi_strobe",
    "flash_bytes": {
-    "flash": 301,
-    "own": 268,
+    "flash": 309,
+    "own": 276,
     "meta": 33,
-    "shared": 16,
-    "with_shared": 317,
+    "shared": 17,
+    "with_shared": 326,
     "ram": 0
    },
    "host_us": {
-    "64x64": 54.4,
-    "128x64": 120.3,
-    "128x128": 234.5,
-    "256x64": 237.3
+    "64x64": 48.8,
+    "128x64": 87.3,
+    "128x128": 179.9,
+    "256x64": 196.2
    },
    "panel": null
   },
@@ -2343,15 +2342,15 @@
     "flash": 422,
     "own": 380,
     "meta": 42,
-    "shared": 18,
-    "with_shared": 440,
+    "shared": 19,
+    "with_shared": 441,
     "ram": 0
    },
    "host_us": {
-    "64x64": 28.2,
-    "128x64": 57.8,
-    "128x128": 114.2,
-    "256x64": 114.2
+    "64x64": 25.4,
+    "128x64": 42.1,
+    "128x128": 84.1,
+    "256x64": 92.8
    },
    "panel": null
   },
@@ -2361,18 +2360,18 @@
    "kind": "0D+1D",
    "function": "mode_breath",
    "flash_bytes": {
-    "flash": 387,
-    "own": 360,
+    "flash": 395,
+    "own": 368,
     "meta": 27,
-    "shared": 17,
-    "with_shared": 404,
+    "shared": 18,
+    "with_shared": 413,
     "ram": 0
    },
    "host_us": {
-    "64x64": 64.9,
-    "128x64": 142.3,
-    "128x128": 284.2,
-    "256x64": 285.5
+    "64x64": 68.7,
+    "128x64": 106.0,
+    "128x128": 213.2,
+    "256x64": 242.7
    },
    "panel": null
   },
@@ -2382,18 +2381,18 @@
    "kind": "1D",
    "function": "mode_FlowStripe",
    "flash_bytes": {
-    "flash": 309,
-    "own": 256,
+    "flash": 317,
+    "own": 264,
     "meta": 53,
     "shared": 20,
-    "with_shared": 329,
+    "with_shared": 337,
     "ram": 0
    },
    "host_us": {
-    "64x64": 139.1,
-    "128x64": 304.0,
-    "128x128": 623.3,
-    "256x64": 623.4
+    "64x64": 134.3,
+    "128x64": 204.9,
+    "128x128": 413.7,
+    "256x64": 451.4
    },
    "panel": null
   },
@@ -2403,18 +2402,18 @@
    "kind": "1D",
    "function": "mode_android",
    "flash_bytes": {
-    "flash": 477,
-    "own": 440,
+    "flash": 485,
+    "own": 448,
     "meta": 37,
-    "shared": 17,
-    "with_shared": 494,
+    "shared": 18,
+    "with_shared": 503,
     "ram": 0
    },
    "host_us": {
-    "64x64": 5.6,
-    "128x64": 12.0,
-    "128x128": 25.6,
-    "256x64": 22.5
+    "64x64": 7.5,
+    "128x64": 10.2,
+    "128x128": 20.2,
+    "256x64": 21.1
    },
    "panel": null
   },
@@ -2427,15 +2426,15 @@
     "flash": 58,
     "own": 28,
     "meta": 30,
-    "shared": 163,
-    "with_shared": 221,
+    "shared": 165,
+    "with_shared": 223,
     "ram": 0
    },
    "host_us": {
-    "64x64": 58.2,
-    "128x64": 127.0,
-    "128x128": 255.7,
-    "256x64": 254.3
+    "64x64": 84.8,
+    "128x64": 94.9,
+    "128x128": 190.1,
+    "256x64": 209.6
    },
    "panel": null
   },
@@ -2448,15 +2447,15 @@
     "flash": 64,
     "own": 28,
     "meta": 36,
-    "shared": 163,
-    "with_shared": 227,
+    "shared": 165,
+    "with_shared": 229,
     "ram": 0
    },
    "host_us": {
-    "64x64": 19.3,
-    "128x64": 41.7,
-    "128x128": 84.8,
-    "256x64": 83.8
+    "64x64": 20.0,
+    "128x64": 31.8,
+    "128x128": 67.5,
+    "256x64": 69.8
    },
    "panel": null
   },
@@ -2466,18 +2465,18 @@
    "kind": "1D",
    "function": "mode_chase_rainbow",
    "flash_bytes": {
-    "flash": 180,
-    "own": 144,
+    "flash": 192,
+    "own": 156,
     "meta": 36,
-    "shared": 163,
-    "with_shared": 343,
+    "shared": 165,
+    "with_shared": 357,
     "ram": 0
    },
    "host_us": {
-    "64x64": 9.5,
-    "128x64": 20.5,
-    "128x128": 41.3,
-    "256x64": 41.5
+    "64x64": 9.0,
+    "128x64": 15.8,
+    "128x128": 32.3,
+    "256x64": 34.2
    },
    "panel": null
   },
@@ -2487,18 +2486,18 @@
    "kind": "1D",
    "function": "mode_chase_rainbow_white",
    "flash_bytes": {
-    "flash": 207,
-    "own": 172,
+    "flash": 219,
+    "own": 184,
     "meta": 35,
-    "shared": 163,
-    "with_shared": 370,
+    "shared": 165,
+    "with_shared": 384,
     "ram": 0
    },
    "host_us": {
-    "64x64": 9.5,
-    "128x64": 20.6,
-    "128x128": 41.5,
-    "256x64": 41.1
+    "64x64": 8.9,
+    "128x64": 15.6,
+    "128x128": 32.5,
+    "256x64": 34.2
    },
    "panel": null
   },
@@ -2508,18 +2507,18 @@
    "kind": "1D",
    "function": "mode_comet",
    "flash_bytes": {
-    "flash": 373,
-    "own": 336,
+    "flash": 381,
+    "own": 344,
     "meta": 37,
-    "shared": 21,
-    "with_shared": 394,
+    "shared": 22,
+    "with_shared": 403,
     "ram": 0
    },
    "host_us": {
-    "64x64": 26.6,
-    "128x64": 58.1,
-    "128x128": 114.2,
-    "256x64": 114.7
+    "64x64": 27.1,
+    "128x64": 43.6,
+    "128x128": 87.9,
+    "256x64": 95.6
    },
    "panel": null
   },
@@ -2529,18 +2528,18 @@
    "kind": "1D",
    "function": "mode_tricolor_chase",
    "flash_bytes": {
-    "flash": 319,
-    "own": 288,
+    "flash": 327,
+    "own": 296,
     "meta": 31,
     "shared": 16,
-    "with_shared": 335,
+    "with_shared": 343,
     "ram": 0
    },
    "host_us": {
-    "64x64": 35.3,
-    "128x64": 76.7,
-    "128x128": 146.4,
-    "256x64": 152.7
+    "64x64": 37.0,
+    "128x64": 58.0,
+    "128x128": 117.5,
+    "256x64": 126.6
    },
    "panel": null
   },
@@ -2550,18 +2549,18 @@
    "kind": "1D",
    "function": "mode_multi_comet",
    "flash_bytes": {
-    "flash": 339,
-    "own": 304,
+    "flash": 347,
+    "own": 312,
     "meta": 35,
-    "shared": 22,
-    "with_shared": 361,
+    "shared": 23,
+    "with_shared": 370,
     "ram": 0
    },
    "host_us": {
-    "64x64": 4.4,
-    "128x64": 9.3,
-    "128x128": 17.0,
-    "256x64": 18.5
+    "64x64": 4.6,
+    "128x64": 8.0,
+    "128x128": 15.9,
+    "256x64": 17.4
    },
    "panel": null
   },
@@ -2571,18 +2570,18 @@
    "kind": "1D",
    "function": "mode_random_chase",
    "flash_bytes": {
-    "flash": 533,
-    "own": 512,
+    "flash": 541,
+    "own": 520,
     "meta": 21,
-    "shared": 30,
-    "with_shared": 563,
+    "shared": 31,
+    "with_shared": 572,
     "ram": 0
    },
    "host_us": {
-    "64x64": 45.2,
-    "128x64": 108.7,
-    "128x128": 210.1,
-    "256x64": 229.3
+    "64x64": 47.9,
+    "128x64": 85.0,
+    "128x128": 180.8,
+    "256x64": 198.4
    },
    "panel": null
   },
@@ -2592,18 +2591,18 @@
    "kind": "1D",
    "function": "mode_lightning",
    "flash_bytes": {
-    "flash": 452,
-    "own": 412,
+    "flash": 460,
+    "own": 420,
     "meta": 40,
-    "shared": 16,
-    "with_shared": 468,
+    "shared": 17,
+    "with_shared": 477,
     "ram": 0
    },
    "host_us": {
-    "64x64": 5.4,
-    "128x64": 11.7,
-    "128x128": 21.4,
-    "256x64": 23.5
+    "64x64": 5.8,
+    "128x64": 8.9,
+    "128x128": 18.5,
+    "256x64": 19.4
    },
    "panel": null
   },
@@ -2616,15 +2615,15 @@
     "flash": 53,
     "own": 16,
     "meta": 37,
-    "shared": 429,
-    "with_shared": 482,
+    "shared": 424,
+    "with_shared": 477,
     "ram": 0
    },
    "host_us": {
-    "64x64": 121.7,
-    "128x64": 263.0,
-    "128x128": 483.1,
-    "256x64": 528.3
+    "64x64": 85.8,
+    "128x64": 147.4,
+    "128x128": 305.7,
+    "256x64": 328.8
    },
    "panel": null
   },
@@ -2634,18 +2633,18 @@
    "kind": "1D",
    "function": "mode_bpm",
    "flash_bytes": {
-    "flash": 289,
-    "own": 264,
+    "flash": 285,
+    "own": 260,
     "meta": 25,
-    "shared": 18,
-    "with_shared": 307,
+    "shared": 19,
+    "with_shared": 304,
     "ram": 0
    },
    "host_us": {
-    "64x64": 49.8,
-    "128x64": 108.7,
-    "128x128": 197.7,
-    "256x64": 216.6
+    "64x64": 44.7,
+    "128x64": 80.4,
+    "128x128": 166.8,
+    "256x64": 177.9
    },
    "panel": null
   },
@@ -2658,15 +2657,15 @@
     "flash": 424,
     "own": 404,
     "meta": 20,
-    "shared": 32,
-    "with_shared": 456,
+    "shared": 33,
+    "with_shared": 457,
     "ram": 0
    },
    "host_us": {
-    "64x64": 80.4,
-    "128x64": 174.4,
-    "128x128": 317.2,
-    "256x64": 345.7
+    "64x64": 68.6,
+    "128x64": 124.9,
+    "128x128": 259.2,
+    "256x64": 284.8
    },
    "panel": null
   },
@@ -2676,18 +2675,18 @@
    "kind": "1D",
    "function": "mode_static_pattern",
    "flash_bytes": {
-    "flash": 272,
-    "own": 220,
+    "flash": 280,
+    "own": 228,
     "meta": 52,
     "shared": 16,
-    "with_shared": 288,
+    "with_shared": 296,
     "ram": 0
    },
    "host_us": {
-    "64x64": 27.6,
-    "128x64": 59.1,
-    "128x128": 108.8,
-    "256x64": 118.1
+    "64x64": 27.3,
+    "128x64": 51.1,
+    "128x128": 103.2,
+    "256x64": 109.8
    },
    "panel": null
   },
@@ -2697,18 +2696,18 @@
    "kind": "1D",
    "function": "mode_bouncing_balls",
    "flash_bytes": {
-    "flash": 754,
-    "own": 684,
+    "flash": 762,
+    "own": 692,
     "meta": 70,
-    "shared": 19,
-    "with_shared": 773,
+    "shared": 20,
+    "with_shared": 782,
     "ram": 0
    },
    "host_us": {
-    "64x64": 15.5,
-    "128x64": 33.5,
-    "128x128": 40.6,
-    "256x64": 67.0
+    "64x64": 18.7,
+    "128x64": 22.5,
+    "128x128": 30.9,
+    "256x64": 50.2
    },
    "panel": null
   },
@@ -2721,15 +2720,15 @@
     "flash": 63,
     "own": 16,
     "meta": 47,
-    "shared": 380,
-    "with_shared": 443,
+    "shared": 383,
+    "with_shared": 446,
     "ram": 0
    },
    "host_us": {
-    "64x64": 36.8,
-    "128x64": 79.7,
-    "128x128": 147.0,
-    "256x64": 159.5
+    "64x64": 60.8,
+    "128x64": 71.1,
+    "128x128": 149.5,
+    "256x64": 159.6
    },
    "panel": null
   },
@@ -2742,15 +2741,15 @@
     "flash": 67,
     "own": 16,
     "meta": 51,
-    "shared": 380,
-    "with_shared": 447,
+    "shared": 383,
+    "with_shared": 450,
     "ram": 0
    },
    "host_us": {
-    "64x64": 97.1,
-    "128x64": 212.2,
-    "128x128": 387.8,
-    "256x64": 427.6
+    "64x64": 113.0,
+    "128x64": 185.6,
+    "128x128": 381.2,
+    "256x64": 408.6
    },
    "panel": null
   },
@@ -2760,18 +2759,18 @@
    "kind": "1D",
    "function": "mode_starburst",
    "flash_bytes": {
-    "flash": 1044,
-    "own": 968,
+    "flash": 1052,
+    "own": 976,
     "meta": 76,
-    "shared": 20,
-    "with_shared": 1064,
+    "shared": 21,
+    "with_shared": 1073,
     "ram": 0
    },
    "host_us": {
-    "64x64": 13.5,
-    "128x64": 19.8,
-    "128x128": 28.0,
-    "256x64": 30.3
+    "64x64": 11.9,
+    "128x64": 14.2,
+    "128x128": 22.2,
+    "256x64": 24.3
    },
    "panel": null
   },
@@ -2781,18 +2780,18 @@
    "kind": "1D",
    "function": "mode_percent",
    "flash_bytes": {
-    "flash": 579,
-    "own": 532,
+    "flash": 587,
+    "own": 540,
     "meta": 47,
     "shared": 16,
-    "with_shared": 595,
+    "with_shared": 603,
     "ram": 0
    },
    "host_us": {
-    "64x64": 46.8,
-    "128x64": 99.0,
-    "128x128": 182.7,
-    "256x64": 198.4
+    "64x64": 41.4,
+    "128x64": 76.0,
+    "128x128": 152.2,
+    "256x64": 163.0
    },
    "panel": null
   },
@@ -2802,18 +2801,18 @@
    "kind": "0D+1D",
    "function": "mode_heartbeat",
    "flash_bytes": {
-    "flash": 313,
-    "own": 276,
+    "flash": 325,
+    "own": 288,
     "meta": 37,
-    "shared": 17,
-    "with_shared": 330,
+    "shared": 18,
+    "with_shared": 343,
     "ram": 0
    },
    "host_us": {
-    "64x64": 5.9,
-    "128x64": 12.3,
-    "128x128": 23.8,
-    "256x64": 22.8
+    "64x64": 6.8,
+    "128x64": 10.3,
+    "128x128": 22.7,
+    "256x64": 21.5
    },
    "panel": null
   },
@@ -2826,15 +2825,15 @@
     "flash": 41,
     "own": 16,
     "meta": 25,
-    "shared": 253,
-    "with_shared": 294,
+    "shared": 246,
+    "with_shared": 287,
     "ram": 0
    },
    "host_us": {
-    "64x64": 101.1,
-    "128x64": 225.3,
-    "128x128": 408.6,
-    "256x64": 444.1
+    "64x64": 90.8,
+    "128x64": 123.2,
+    "128x128": 265.3,
+    "256x64": 267.2
    },
    "panel": null
   },
@@ -2847,15 +2846,15 @@
     "flash": 47,
     "own": 16,
     "meta": 31,
-    "shared": 253,
-    "with_shared": 300,
+    "shared": 246,
+    "with_shared": 293,
     "ram": 0
    },
    "host_us": {
-    "64x64": 125.5,
-    "128x64": 278.2,
-    "128x128": 510.0,
-    "256x64": 557.2
+    "64x64": 102.2,
+    "128x64": 184.2,
+    "128x128": 403.3,
+    "256x64": 407.8
    },
    "panel": null
   },
@@ -2865,18 +2864,18 @@
    "kind": "1D",
    "function": "mode_ColorClouds",
    "flash_bytes": {
-    "flash": 595,
-    "own": 500,
+    "flash": 603,
+    "own": 508,
     "meta": 95,
-    "shared": 39,
-    "with_shared": 634,
+    "shared": 40,
+    "with_shared": 643,
     "ram": 0
    },
    "host_us": {
-    "64x64": 134.8,
-    "128x64": 294.1,
-    "128x128": 535.7,
-    "256x64": 583.6
+    "64x64": 166.3,
+    "128x64": 243.7,
+    "128x128": 533.7,
+    "256x64": 545.1
    },
    "panel": null
   },
@@ -2886,18 +2885,123 @@
    "kind": "1D",
    "function": "mode_slow_transition",
    "flash_bytes": {
-    "flash": 868,
-    "own": 800,
+    "flash": 876,
+    "own": 808,
     "meta": 68,
     "shared": 16,
-    "with_shared": 884,
+    "with_shared": 892,
     "ram": 0
    },
    "host_us": {
-    "64x64": 43.4,
-    "128x64": 94.4,
-    "128x128": 173.8,
-    "256x64": 188.4
+    "64x64": 45.4,
+    "128x64": 64.4,
+    "128x128": 140.6,
+    "256x64": 149.0
+   },
+   "panel": null
+  },
+  {
+   "name": "Xmas Twinkle",
+   "group": "1d_f",
+   "kind": "0D+1D",
+   "function": "mode_XmasTwinkle",
+   "flash_bytes": {
+    "flash": 1096,
+    "own": 1004,
+    "meta": 92,
+    "shared": 43,
+    "with_shared": 1139,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 14.1,
+    "128x64": 25.6,
+    "128x128": 55.5,
+    "256x64": 57.2
+   },
+   "panel": null
+  },
+  {
+   "name": "Morse Code",
+   "group": "1d_f",
+   "kind": "1D",
+   "function": "mode_morsecode",
+   "flash_bytes": {
+    "flash": 1146,
+    "own": 1063,
+    "meta": 83,
+    "shared": 20,
+    "with_shared": 1166,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 24.1,
+    "128x64": 42.8,
+    "128x128": 92.5,
+    "256x64": 94.5
+   },
+   "panel": null
+  },
+  {
+   "name": "Ants",
+   "group": "1d_g",
+   "kind": "1D",
+   "function": "mode_ants",
+   "flash_bytes": {
+    "flash": 1546,
+    "own": 1424,
+    "meta": 122,
+    "shared": 47,
+    "with_shared": 1593,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 5.8,
+    "128x64": 9.1,
+    "128x128": 18.9,
+    "256x64": 19.3
+   },
+   "panel": null
+  },
+  {
+   "name": "Dissolve Plus",
+   "group": "1d_g",
+   "kind": "1D",
+   "function": "mode_dissolveplus",
+   "flash_bytes": {
+    "flash": 1519,
+    "own": 1396,
+    "meta": 123,
+    "shared": 21,
+    "with_shared": 1540,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 35.4,
+    "128x64": 54.2,
+    "128x128": 117.5,
+    "256x64": 121.2
+   },
+   "panel": null
+  },
+  {
+   "name": "Spinning Wheel",
+   "group": "1d_g",
+   "kind": "1D",
+   "function": "mode_spinning_wheel",
+   "flash_bytes": {
+    "flash": 1344,
+    "own": 1188,
+    "meta": 156,
+    "shared": 16,
+    "with_shared": 1360,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 5.7,
+    "128x64": 9.9,
+    "128x128": 19.6,
+    "256x64": 21.5
    },
    "panel": null
   },
@@ -2910,15 +3014,15 @@
     "flash": 571,
     "own": 504,
     "meta": 67,
-    "shared": 11,
-    "with_shared": 582,
+    "shared": 10,
+    "with_shared": 581,
     "ram": 0
    },
    "host_us": {
-    "64x64": 10.1,
-    "128x64": 21.4,
-    "128x128": 51.6,
-    "256x64": 42.8
+    "64x64": 8.2,
+    "128x64": 14.7,
+    "128x128": 39.5,
+    "256x64": 31.7
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -2947,15 +3051,15 @@
     "flash": 773,
     "own": 748,
     "meta": 25,
-    "shared": 84,
-    "with_shared": 857,
+    "shared": 73,
+    "with_shared": 846,
     "ram": 0
    },
    "host_us": {
-    "64x64": 236.9,
-    "128x64": 560.4,
-    "128x128": 1060.7,
-    "256x64": 1250.4
+    "64x64": 227.5,
+    "128x64": 392.2,
+    "128x128": 880.4,
+    "256x64": 788.1
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -2989,10 +3093,10 @@
     "ram": 0
    },
    "host_us": {
-    "64x64": 6.0,
-    "128x64": 12.7,
-    "128x128": 23.7,
-    "256x64": 31.3
+    "64x64": 6.2,
+    "128x64": 11.4,
+    "128x128": 23.8,
+    "256x64": 21.9
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3021,15 +3125,15 @@
     "flash": 698,
     "own": 588,
     "meta": 110,
-    "shared": 28,
-    "with_shared": 726,
+    "shared": 26,
+    "with_shared": 724,
     "ram": 0
    },
    "host_us": {
-    "64x64": 8.1,
-    "128x64": 17.3,
-    "128x128": 31.7,
-    "256x64": 38.8
+    "64x64": 9.3,
+    "128x64": 16.5,
+    "128x128": 35.9,
+    "256x64": 32.8
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3058,15 +3162,15 @@
     "flash": 674,
     "own": 596,
     "meta": 78,
-    "shared": 25,
-    "with_shared": 699,
+    "shared": 24,
+    "with_shared": 698,
     "ram": 0
    },
    "host_us": {
-    "64x64": 55.2,
-    "128x64": 115.9,
-    "128x128": 204.9,
-    "256x64": 233.9
+    "64x64": 53.6,
+    "128x64": 93.1,
+    "128x128": 198.8,
+    "256x64": 188.6
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3095,15 +3199,15 @@
     "flash": 345,
     "own": 296,
     "meta": 49,
-    "shared": 24,
-    "with_shared": 369,
+    "shared": 23,
+    "with_shared": 368,
     "ram": 0
    },
    "host_us": {
-    "64x64": 10.1,
-    "128x64": 21.9,
-    "128x128": 35.9,
-    "256x64": 46.5
+    "64x64": 11.1,
+    "128x64": 19.8,
+    "128x128": 41.0,
+    "256x64": 40.0
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3132,15 +3236,15 @@
     "flash": 623,
     "own": 556,
     "meta": 67,
-    "shared": 25,
-    "with_shared": 648,
+    "shared": 24,
+    "with_shared": 647,
     "ram": 0
    },
    "host_us": {
-    "64x64": 29.4,
-    "128x64": 60.8,
-    "128x128": 109.8,
-    "256x64": 113.2
+    "64x64": 32.0,
+    "128x64": 50.3,
+    "128x128": 111.1,
+    "256x64": 99.3
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3169,15 +3273,15 @@
     "flash": 450,
     "own": 392,
     "meta": 58,
-    "shared": 64,
-    "with_shared": 514,
+    "shared": 22,
+    "with_shared": 472,
     "ram": 0
    },
    "host_us": {
-    "64x64": 9.9,
-    "128x64": 23.0,
-    "128x128": 35.7,
-    "256x64": 41.2
+    "64x64": 12.5,
+    "128x64": 19.7,
+    "128x128": 40.5,
+    "256x64": 39.4
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3206,15 +3310,15 @@
     "flash": 389,
     "own": 332,
     "meta": 57,
-    "shared": 8,
-    "with_shared": 397,
+    "shared": 7,
+    "with_shared": 396,
     "ram": 0
    },
    "host_us": {
-    "64x64": 72.9,
-    "128x64": 161.1,
-    "128x128": 278.1,
-    "256x64": 297.6
+    "64x64": 92.4,
+    "128x64": 144.0,
+    "128x128": 323.5,
+    "256x64": 290.7
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3243,15 +3347,15 @@
     "flash": 299,
     "own": 240,
     "meta": 59,
-    "shared": 24,
-    "with_shared": 323,
+    "shared": 23,
+    "with_shared": 322,
     "ram": 0
    },
    "host_us": {
-    "64x64": 40.0,
-    "128x64": 83.4,
-    "128x128": 146.1,
-    "256x64": 148.7
+    "64x64": 50.6,
+    "128x64": 72.5,
+    "128x128": 157.4,
+    "256x64": 138.2
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3277,18 +3381,18 @@
    "kind": "2D",
    "function": "mode_2Dgameoflife",
    "flash_bytes": {
-    "flash": 1504,
-    "own": 1440,
+    "flash": 1508,
+    "own": 1444,
     "meta": 64,
-    "shared": 50,
-    "with_shared": 1554,
+    "shared": 44,
+    "with_shared": 1552,
     "ram": 0
    },
    "host_us": {
-    "64x64": 62.9,
-    "128x64": 135.6,
-    "128x128": 250.6,
-    "256x64": 256.2
+    "64x64": 63.9,
+    "128x64": 93.3,
+    "128x128": 210.2,
+    "256x64": 187.5
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3322,10 +3426,10 @@
     "ram": 0
    },
    "host_us": {
-    "64x64": 112.4,
-    "128x64": 231.7,
-    "128x128": 431.4,
-    "256x64": 435.4
+    "64x64": 93.8,
+    "128x64": 149.1,
+    "128x128": 330.0,
+    "256x64": 295.9
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3354,15 +3458,15 @@
     "flash": 978,
     "own": 872,
     "meta": 106,
-    "shared": 23,
-    "with_shared": 1001,
+    "shared": 21,
+    "with_shared": 999,
     "ram": 0
    },
    "host_us": {
-    "64x64": 87.1,
-    "128x64": 175.4,
-    "128x128": 326.7,
-    "256x64": 313.4
+    "64x64": 85.4,
+    "128x64": 137.3,
+    "128x128": 297.3,
+    "256x64": 268.1
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3391,15 +3495,15 @@
     "flash": 361,
     "own": 292,
     "meta": 69,
-    "shared": 39,
-    "with_shared": 400,
+    "shared": 37,
+    "with_shared": 398,
     "ram": 0
    },
    "host_us": {
     "64x64": 13.2,
-    "128x64": 22.3,
-    "128x128": 36.4,
-    "256x64": 36.4
+    "128x64": 19.8,
+    "128x128": 39.3,
+    "256x64": 36.5
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3428,15 +3532,15 @@
     "flash": 181,
     "own": 152,
     "meta": 29,
-    "shared": 78,
-    "with_shared": 259,
+    "shared": 67,
+    "with_shared": 248,
     "ram": 0
    },
    "host_us": {
-    "64x64": 122.6,
-    "128x64": 265.5,
-    "128x128": 495.7,
-    "256x64": 491.2
+    "64x64": 139.8,
+    "128x64": 256.5,
+    "128x128": 555.4,
+    "256x64": 516.1
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3462,18 +3566,18 @@
    "kind": "2D",
    "function": "mode_2DPlasmaball",
    "flash_bytes": {
-    "flash": 482,
-    "own": 440,
+    "flash": 478,
+    "own": 436,
     "meta": 42,
-    "shared": 117,
-    "with_shared": 599,
+    "shared": 105,
+    "with_shared": 583,
     "ram": 0
    },
    "host_us": {
-    "64x64": 67.4,
-    "128x64": 134.9,
-    "128x128": 226.0,
-    "256x64": 226.0
+    "64x64": 64.5,
+    "128x64": 107.6,
+    "128x128": 216.2,
+    "256x64": 205.7
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3499,18 +3603,18 @@
    "kind": "2D",
    "function": "mode_2DPolarLights",
    "flash_bytes": {
-    "flash": 705,
-    "own": 648,
+    "flash": 697,
+    "own": 640,
     "meta": 57,
-    "shared": 89,
-    "with_shared": 794,
+    "shared": 78,
+    "with_shared": 775,
     "ram": 0
    },
    "host_us": {
-    "64x64": 139.4,
-    "128x64": 316.3,
-    "128x128": 562.7,
-    "256x64": 565.4
+    "64x64": 180.2,
+    "128x64": 283.9,
+    "128x128": 573.8,
+    "256x64": 575.1
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3539,15 +3643,15 @@
     "flash": 239,
     "own": 212,
     "meta": 27,
-    "shared": 26,
-    "with_shared": 265,
+    "shared": 24,
+    "with_shared": 263,
     "ram": 0
    },
    "host_us": {
-    "64x64": 36.1,
-    "128x64": 76.7,
-    "128x128": 144.9,
-    "256x64": 143.9
+    "64x64": 40.3,
+    "128x64": 66.8,
+    "128x128": 134.6,
+    "256x64": 134.9
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3576,15 +3680,15 @@
     "flash": 343,
     "own": 284,
     "meta": 59,
-    "shared": 26,
-    "with_shared": 369,
+    "shared": 24,
+    "with_shared": 367,
     "ram": 0
    },
    "host_us": {
-    "64x64": 37.4,
-    "128x64": 79.2,
-    "128x128": 144.5,
-    "256x64": 146.9
+    "64x64": 38.8,
+    "128x64": 68.0,
+    "128x128": 136.8,
+    "256x64": 137.6
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3613,15 +3717,15 @@
     "flash": 484,
     "own": 444,
     "meta": 40,
-    "shared": 24,
-    "with_shared": 508,
+    "shared": 23,
+    "with_shared": 507,
     "ram": 0
    },
    "host_us": {
-    "64x64": 36.6,
-    "128x64": 78.3,
-    "128x128": 141.9,
-    "256x64": 143.2
+    "64x64": 46.2,
+    "128x64": 67.9,
+    "128x128": 135.1,
+    "256x64": 142.8
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3650,15 +3754,15 @@
     "flash": 654,
     "own": 608,
     "meta": 46,
-    "shared": 78,
-    "with_shared": 732,
+    "shared": 68,
+    "with_shared": 722,
     "ram": 0
    },
    "host_us": {
-    "64x64": 149.2,
-    "128x64": 319.7,
-    "128x128": 587.9,
-    "256x64": 582.5
+    "64x64": 165.9,
+    "128x64": 290.2,
+    "128x128": 568.7,
+    "256x64": 612.6
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3687,15 +3791,15 @@
     "flash": 424,
     "own": 376,
     "meta": 48,
-    "shared": 26,
-    "with_shared": 450,
+    "shared": 25,
+    "with_shared": 449,
     "ram": 0
    },
    "host_us": {
-    "64x64": 124.2,
-    "128x64": 268.6,
-    "128x128": 502.0,
-    "256x64": 508.3
+    "64x64": 112.7,
+    "128x64": 203.8,
+    "128x128": 417.6,
+    "256x64": 403.3
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3724,15 +3828,15 @@
     "flash": 684,
     "own": 644,
     "meta": 40,
-    "shared": 242,
-    "with_shared": 926,
+    "shared": 239,
+    "with_shared": 923,
     "ram": 0
    },
    "host_us": {
-    "64x64": 43.7,
-    "128x64": 91.1,
-    "128x128": 177.6,
-    "256x64": 178.1
+    "64x64": 45.1,
+    "128x64": 77.3,
+    "128x128": 181.4,
+    "256x64": 179.7
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3761,15 +3865,15 @@
     "flash": 1020,
     "own": 968,
     "meta": 52,
-    "shared": 43,
-    "with_shared": 1063,
+    "shared": 42,
+    "with_shared": 1062,
     "ram": 0
    },
    "host_us": {
-    "64x64": 6.1,
-    "128x64": 13.0,
-    "128x128": 24.5,
-    "256x64": 23.7
+    "64x64": 6.6,
+    "128x64": 11.8,
+    "128x128": 24.0,
+    "256x64": 24.2
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3795,18 +3899,18 @@
    "kind": "2D",
    "function": "mode_2Dghostrider",
    "flash_bytes": {
-    "flash": 892,
-    "own": 852,
+    "flash": 888,
+    "own": 848,
     "meta": 40,
-    "shared": 241,
-    "with_shared": 1133,
+    "shared": 199,
+    "with_shared": 1087,
     "ram": 0
    },
    "host_us": {
-    "64x64": 41.2,
-    "128x64": 82.3,
-    "128x128": 147.4,
-    "256x64": 146.0
+    "64x64": 41.3,
+    "128x64": 72.6,
+    "128x128": 146.8,
+    "256x64": 139.1
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3835,15 +3939,15 @@
     "flash": 1606,
     "own": 1560,
     "meta": 46,
-    "shared": 211,
-    "with_shared": 1817,
+    "shared": 164,
+    "with_shared": 1770,
     "ram": 0
    },
    "host_us": {
-    "64x64": 41.5,
-    "128x64": 98.0,
-    "128x128": 163.4,
-    "256x64": 207.5
+    "64x64": 36.8,
+    "128x64": 81.4,
+    "128x128": 154.6,
+    "256x64": 175.5
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3872,15 +3976,15 @@
     "flash": 414,
     "own": 364,
     "meta": 50,
-    "shared": 243,
-    "with_shared": 657,
+    "shared": 200,
+    "with_shared": 614,
     "ram": 0
    },
    "host_us": {
-    "64x64": 47.6,
-    "128x64": 90.7,
+    "64x64": 41.5,
+    "128x64": 77.6,
     "128x128": 156.7,
-    "256x64": 152.9
+    "256x64": 143.8
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3906,18 +4010,18 @@
    "kind": "2D",
    "function": "mode_2Dplasmarotozoom",
    "flash_bytes": {
-    "flash": 662,
-    "own": 616,
+    "flash": 670,
+    "own": 624,
     "meta": 46,
-    "shared": 125,
-    "with_shared": 787,
+    "shared": 73,
+    "with_shared": 743,
     "ram": 0
    },
    "host_us": {
-    "64x64": 141.6,
-    "128x64": 306.5,
-    "128x128": 570.7,
-    "256x64": 568.6
+    "64x64": 141.3,
+    "128x64": 289.1,
+    "128x128": 574.6,
+    "256x64": 569.5
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3946,15 +4050,15 @@
     "flash": 1049,
     "own": 988,
     "meta": 61,
-    "shared": 46,
-    "with_shared": 1095,
+    "shared": 45,
+    "with_shared": 1094,
     "ram": 0
    },
    "host_us": {
-    "64x64": 294.9,
-    "128x64": 643.4,
-    "128x128": 1180.3,
-    "256x64": 1214.8
+    "64x64": 169.6,
+    "128x64": 349.0,
+    "128x128": 722.9,
+    "256x64": 702.8
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -3983,15 +4087,15 @@
     "flash": 1298,
     "own": 1252,
     "meta": 46,
-    "shared": 85,
-    "with_shared": 1383,
+    "shared": 75,
+    "with_shared": 1373,
     "ram": 0
    },
    "host_us": {
-    "64x64": 185.9,
-    "128x64": 399.2,
-    "128x128": 737.3,
-    "256x64": 754.1
+    "64x64": 171.1,
+    "128x64": 343.0,
+    "128x128": 715.1,
+    "256x64": 688.8
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -4025,10 +4129,10 @@
     "ram": 0
    },
    "host_us": {
-    "64x64": 92.4,
-    "128x64": 199.0,
-    "128x128": 363.3,
-    "256x64": 369.9
+    "64x64": 73.6,
+    "128x64": 158.7,
+    "128x128": 302.9,
+    "256x64": 305.8
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -4057,15 +4161,15 @@
     "flash": 323,
     "own": 244,
     "meta": 79,
-    "shared": 32,
-    "with_shared": 355,
+    "shared": 31,
+    "with_shared": 354,
     "ram": 0
    },
    "host_us": {
-    "64x64": 90.9,
-    "128x64": 197.2,
-    "128x128": 364.3,
-    "256x64": 373.0
+    "64x64": 63.5,
+    "128x64": 141.9,
+    "128x128": 262.1,
+    "256x64": 271.7
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -4086,6 +4190,132 @@
    }
   },
   {
+   "name": "Diffusion Fire",
+   "group": "2d_c",
+   "kind": "2D",
+   "function": "mode_diffusionfire",
+   "flash_bytes": {
+    "flash": 581,
+    "own": 488,
+    "meta": 93,
+    "shared": 5,
+    "with_shared": 586,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 17.7,
+    "128x64": 38.4,
+    "128x128": 70.3,
+    "256x64": 76.0
+   },
+   "panel": null
+  },
+  {
+   "name": "Jack-o-Lantern",
+   "group": "2d_c",
+   "kind": "2D audio",
+   "function": "mode_2D_jackolantern",
+   "flash_bytes": {
+    "flash": 2370,
+    "own": 2216,
+    "meta": 154,
+    "shared": 75,
+    "with_shared": 2445,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 58.1,
+    "128x64": 68.7,
+    "128x128": 233.3,
+    "256x64": 82.9
+   },
+   "panel": null
+  },
+  {
+   "name": "Lava Lamp",
+   "group": "2d_c",
+   "kind": "2D",
+   "function": "mode_2D_lavalamp",
+   "flash_bytes": {
+    "flash": 2205,
+    "own": 2092,
+    "meta": 113,
+    "shared": 11,
+    "with_shared": 2216,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 48.1,
+    "128x64": 120.2,
+    "128x128": 138.5,
+    "256x64": 139.8
+   },
+   "panel": null
+  },
+  {
+   "name": "Magma",
+   "group": "2d_c",
+   "kind": "2D",
+   "function": "mode_2D_magma",
+   "flash_bytes": {
+    "flash": 2099,
+    "own": 1996,
+    "meta": 103,
+    "shared": 89,
+    "with_shared": 2188,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 146.7,
+    "128x64": 319.4,
+    "128x128": 654.6,
+    "256x64": 654.0
+   },
+   "panel": null
+  },
+  {
+   "name": "Perlinscape",
+   "group": "2d_c",
+   "kind": "2D",
+   "function": "mode_2D_perlinscape",
+   "flash_bytes": {
+    "flash": 1083,
+    "own": 968,
+    "meta": 115,
+    "shared": 80,
+    "with_shared": 1163,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 191.2,
+    "128x64": 423.2,
+    "128x128": 856.9,
+    "256x64": 827.2
+   },
+   "panel": null
+  },
+  {
+   "name": "PS Comet",
+   "group": "2d_c",
+   "kind": "2D",
+   "function": "mode_pscomet",
+   "flash_bytes": {
+    "flash": 679,
+    "own": 556,
+    "meta": 123,
+    "shared": 323,
+    "with_shared": 1002,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 11.7,
+    "128x64": 22.0,
+    "128x128": 34.7,
+    "256x64": 36.8
+   },
+   "panel": null
+  },
+  {
    "name": "Gravfreq",
    "group": "audio_fft",
    "kind": "1D audio",
@@ -4099,10 +4329,10 @@
     "ram": 0
    },
    "host_us": {
-    "64x64": 100.1,
-    "128x64": 207.9,
-    "128x128": 374.0,
-    "256x64": 406.4
+    "64x64": 45.8,
+    "128x64": 102.7,
+    "128x128": 198.8,
+    "256x64": 202.3
    },
    "panel": null
   },
@@ -4112,18 +4342,18 @@
    "kind": "0D+1D audio",
    "function": "mode_freqwave",
    "flash_bytes": {
-    "flash": 618,
-    "own": 540,
+    "flash": 626,
+    "own": 548,
     "meta": 78,
-    "shared": 83,
-    "with_shared": 701,
+    "shared": 76,
+    "with_shared": 702,
     "ram": 0
    },
    "host_us": {
-    "64x64": 34.5,
-    "128x64": 90.7,
-    "128x128": 136.4,
-    "256x64": 270.9
+    "64x64": 26.2,
+    "128x64": 69.0,
+    "128x128": 112.8,
+    "256x64": 216.5
    },
    "panel": null
   },
@@ -4133,18 +4363,18 @@
    "kind": "0D+1D audio",
    "function": "mode_freqmatrix",
    "flash_bytes": {
-    "flash": 576,
-    "own": 492,
+    "flash": 588,
+    "own": 504,
     "meta": 84,
-    "shared": 76,
-    "with_shared": 652,
+    "shared": 68,
+    "with_shared": 656,
     "ram": 0
    },
    "host_us": {
-    "64x64": 5.1,
-    "128x64": 13.1,
-    "128x128": 20.1,
-    "256x64": 32.6
+    "64x64": 4.7,
+    "128x64": 11.8,
+    "128x128": 20.2,
+    "256x64": 32.2
    },
    "panel": null
   },
@@ -4157,15 +4387,15 @@
     "flash": 671,
     "own": 564,
     "meta": 107,
-    "shared": 35,
-    "with_shared": 706,
+    "shared": 33,
+    "with_shared": 704,
     "ram": 0
    },
    "host_us": {
-    "64x64": 19.7,
-    "128x64": 42.7,
-    "128x128": 78.5,
-    "256x64": 81.2
+    "64x64": 17.0,
+    "128x64": 37.1,
+    "128x128": 74.5,
+    "256x64": 83.3
    },
    "panel": null
   },
@@ -4175,18 +4405,18 @@
    "kind": "0D+1D audio",
    "function": "mode_waterfall",
    "flash_bytes": {
-    "flash": 607,
-    "own": 524,
+    "flash": 619,
+    "own": 536,
     "meta": 83,
-    "shared": 50,
-    "with_shared": 657,
+    "shared": 49,
+    "with_shared": 668,
     "ram": 0
    },
    "host_us": {
-    "64x64": 34.2,
-    "128x64": 91.0,
-    "128x128": 136.5,
-    "256x64": 274.3
+    "64x64": 25.8,
+    "128x64": 69.7,
+    "128x128": 113.9,
+    "256x64": 249.0
    },
    "panel": null
   },
@@ -4196,18 +4426,18 @@
    "kind": "1D audio",
    "function": "mode_freqpixels",
    "flash_bytes": {
-    "flash": 469,
-    "own": 388,
+    "flash": 477,
+    "own": 396,
     "meta": 81,
-    "shared": 49,
-    "with_shared": 518,
+    "shared": 48,
+    "with_shared": 525,
     "ram": 0
    },
    "host_us": {
-    "64x64": 7.8,
-    "128x64": 14.2,
-    "128x128": 23.5,
-    "256x64": 24.9
+    "64x64": 6.3,
+    "128x64": 12.5,
+    "128x128": 22.8,
+    "256x64": 23.7
    },
    "panel": null
   },
@@ -4217,18 +4447,18 @@
    "kind": "0D+1D audio",
    "function": "mode_noisemove",
    "flash_bytes": {
-    "flash": 384,
-    "own": 324,
+    "flash": 388,
+    "own": 328,
     "meta": 60,
-    "shared": 55,
-    "with_shared": 439,
+    "shared": 53,
+    "with_shared": 441,
     "ram": 0
    },
    "host_us": {
-    "64x64": 8.2,
-    "128x64": 17.6,
-    "128x128": 32.0,
-    "256x64": 34.5
+    "64x64": 8.4,
+    "128x64": 18.0,
+    "128x128": 36.2,
+    "256x64": 38.4
    },
    "panel": null
   },
@@ -4238,18 +4468,18 @@
    "kind": "1D audio",
    "function": "mode_freqmap",
    "flash_bytes": {
-    "flash": 473,
-    "own": 412,
+    "flash": 477,
+    "own": 416,
     "meta": 61,
-    "shared": 48,
-    "with_shared": 521,
+    "shared": 47,
+    "with_shared": 524,
     "ram": 0
    },
    "host_us": {
-    "64x64": 4.9,
-    "128x64": 10.3,
+    "64x64": 4.5,
+    "128x64": 9.6,
     "128x128": 18.5,
-    "256x64": 19.8
+    "256x64": 19.4
    },
    "panel": null
   },
@@ -4259,18 +4489,18 @@
    "kind": "0D+1D audio",
    "function": "mode_DJLight",
    "flash_bytes": {
-    "flash": 404,
-    "own": 364,
+    "flash": 412,
+    "own": 372,
     "meta": 40,
-    "shared": 76,
+    "shared": 68,
     "with_shared": 480,
     "ram": 0
    },
    "host_us": {
-    "64x64": 34.7,
-    "128x64": 92.2,
-    "128x128": 136.9,
-    "256x64": 273.1
+    "64x64": 26.0,
+    "128x64": 70.3,
+    "128x128": 115.7,
+    "256x64": 258.5
    },
    "panel": null
   },
@@ -4280,18 +4510,18 @@
    "kind": "2D audio",
    "function": "mode_2DFunkyPlank",
    "flash_bytes": {
-    "flash": 467,
-    "own": 412,
+    "flash": 463,
+    "own": 408,
     "meta": 55,
-    "shared": 32,
-    "with_shared": 499,
+    "shared": 30,
+    "with_shared": 493,
     "ram": 0
    },
    "host_us": {
-    "64x64": 5.4,
-    "128x64": 11.5,
-    "128x128": 20.8,
-    "256x64": 21.2
+    "64x64": 4.6,
+    "128x64": 10.0,
+    "128x128": 19.7,
+    "256x64": 20.2
    },
    "panel": null
   },
@@ -4301,18 +4531,18 @@
    "kind": "1D audio",
    "function": "mode_blurz",
    "flash_bytes": {
-    "flash": 405,
-    "own": 348,
+    "flash": 413,
+    "own": 356,
     "meta": 57,
-    "shared": 65,
-    "with_shared": 470,
+    "shared": 63,
+    "with_shared": 476,
     "ram": 0
    },
    "host_us": {
-    "64x64": 32.3,
-    "128x64": 69.3,
-    "128x128": 128.3,
-    "256x64": 131.2
+    "64x64": 29.5,
+    "128x64": 63.6,
+    "128x128": 127.5,
+    "256x64": 127.1
    },
    "panel": null
   },
@@ -4322,18 +4552,18 @@
    "kind": "0D+1D audio",
    "function": "mode_rocktaves",
    "flash_bytes": {
-    "flash": 468,
-    "own": 428,
+    "flash": 476,
+    "own": 436,
     "meta": 40,
-    "shared": 81,
+    "shared": 73,
     "with_shared": 549,
     "ram": 0
    },
    "host_us": {
     "64x64": 8.1,
-    "128x64": 17.4,
-    "128x128": 32.1,
-    "256x64": 32.8
+    "128x64": 17.9,
+    "128x128": 35.4,
+    "256x64": 36.3
    },
    "panel": null
   },
@@ -4343,18 +4573,18 @@
    "kind": "2D audio",
    "function": "mode_2DAkemi",
    "flash_bytes": {
-    "flash": 2003,
-    "own": 1912,
+    "flash": 1995,
+    "own": 1904,
     "meta": 91,
-    "shared": 32,
-    "with_shared": 2035,
+    "shared": 30,
+    "with_shared": 2025,
     "ram": 0
    },
    "host_us": {
-    "64x64": 59.9,
-    "128x64": 129.2,
-    "128x128": 238.5,
-    "256x64": 237.9
+    "64x64": 46.8,
+    "128x64": 100.5,
+    "128x128": 197.8,
+    "256x64": 214.0
    },
    "panel": null
   },
@@ -4367,15 +4597,15 @@
     "flash": 627,
     "own": 500,
     "meta": 127,
-    "shared": 424,
-    "with_shared": 1051,
+    "shared": 410,
+    "with_shared": 1037,
     "ram": 0
    },
    "host_us": {
-    "64x64": 46.8,
-    "128x64": 89.8,
-    "128x128": 154.6,
-    "256x64": 158.8
+    "64x64": 39.9,
+    "128x64": 79.0,
+    "128x128": 154.8,
+    "256x64": 148.4
    },
    "panel": null
   },
@@ -4388,15 +4618,15 @@
     "flash": 589,
     "own": 480,
     "meta": 109,
-    "shared": 379,
-    "with_shared": 968,
+    "shared": 369,
+    "with_shared": 958,
     "ram": 0
    },
    "host_us": {
-    "64x64": 19.2,
-    "128x64": 23.8,
-    "128x128": 30.1,
-    "256x64": 31.4
+    "64x64": 15.5,
+    "128x64": 21.4,
+    "128x128": 28.9,
+    "256x64": 29.5
    },
    "panel": null
   },
@@ -4409,15 +4639,15 @@
     "flash": 517,
     "own": 400,
     "meta": 117,
-    "shared": 397,
-    "with_shared": 914,
+    "shared": 385,
+    "with_shared": 902,
     "ram": 0
    },
    "host_us": {
-    "64x64": 31.6,
-    "128x64": 42.2,
-    "128x128": 50.2,
-    "256x64": 49.8
+    "64x64": 26.3,
+    "128x64": 35.6,
+    "128x128": 47.5,
+    "256x64": 45.1
    },
    "panel": null
   },
@@ -4430,15 +4660,15 @@
     "flash": 813,
     "own": 704,
     "meta": 109,
-    "shared": 383,
-    "with_shared": 1196,
+    "shared": 371,
+    "with_shared": 1184,
     "ram": 0
    },
    "host_us": {
-    "64x64": 17.1,
-    "128x64": 27.4,
-    "128x128": 41.9,
-    "256x64": 42.6
+    "64x64": 11.9,
+    "128x64": 20.6,
+    "128x128": 35.6,
+    "256x64": 35.2
    },
    "panel": null
   },
@@ -4456,10 +4686,10 @@
     "ram": 0
    },
    "host_us": {
-    "64x64": 12.6,
-    "128x64": 18.1,
-    "128x128": 24.7,
-    "256x64": 25.2
+    "64x64": 12.5,
+    "128x64": 17.4,
+    "128x128": 25.6,
+    "256x64": 26.1
    },
    "panel": null
   },
@@ -4472,15 +4702,15 @@
     "flash": 805,
     "own": 728,
     "meta": 77,
-    "shared": 349,
-    "with_shared": 1154,
+    "shared": 350,
+    "with_shared": 1155,
     "ram": 0
    },
    "host_us": {
-    "64x64": 50.1,
-    "128x64": 93.7,
-    "128x128": 155.3,
-    "256x64": 161.5
+    "64x64": 47.6,
+    "128x64": 85.8,
+    "128x128": 159.5,
+    "256x64": 156.6
    },
    "panel": null
   },
@@ -4498,10 +4728,10 @@
     "ram": 0
    },
    "host_us": {
-    "64x64": 54.5,
-    "128x64": 131.9,
-    "128x128": 224.4,
-    "256x64": 233.8
+    "64x64": 44.7,
+    "128x64": 96.2,
+    "128x128": 170.1,
+    "256x64": 167.9
    },
    "panel": null
   },
@@ -4511,18 +4741,18 @@
    "kind": "1D audio",
    "function": "mode_particleSpringy",
    "flash_bytes": {
-    "flash": 1584,
-    "own": 1492,
+    "flash": 1592,
+    "own": 1500,
     "meta": 92,
     "shared": 381,
-    "with_shared": 1965,
+    "with_shared": 1973,
     "ram": 0
    },
    "host_us": {
-    "64x64": 60.3,
-    "128x64": 107.5,
-    "128x128": 165.4,
-    "256x64": 165.9
+    "64x64": 49.7,
+    "128x64": 85.2,
+    "128x128": 152.8,
+    "256x64": 152.5
    },
    "panel": null
   },
@@ -4532,18 +4762,18 @@
    "kind": "1D audio",
    "function": "mode_ripplepeak",
    "flash_bytes": {
-    "flash": 692,
-    "own": 596,
+    "flash": 700,
+    "own": 604,
     "meta": 96,
-    "shared": 49,
-    "with_shared": 741,
+    "shared": 48,
+    "with_shared": 748,
     "ram": 0
    },
    "host_us": {
-    "64x64": 10.9,
-    "128x64": 20.6,
-    "128x128": 34.9,
-    "256x64": 35.1
+    "64x64": 10.0,
+    "128x64": 18.7,
+    "128x128": 35.2,
+    "256x64": 38.5
    },
    "panel": null
   },
@@ -4556,15 +4786,15 @@
     "flash": 851,
     "own": 792,
     "meta": 59,
-    "shared": 43,
-    "with_shared": 894,
+    "shared": 41,
+    "with_shared": 892,
     "ram": 0
    },
    "host_us": {
-    "64x64": 33.2,
-    "128x64": 69.4,
-    "128x128": 128.6,
-    "256x64": 128.4
+    "64x64": 31.1,
+    "128x64": 65.6,
+    "128x128": 130.1,
+    "256x64": 163.9
    },
    "panel": null
   },
@@ -4577,15 +4807,15 @@
     "flash": 440,
     "own": 372,
     "meta": 68,
-    "shared": 125,
-    "with_shared": 565,
+    "shared": 111,
+    "with_shared": 551,
     "ram": 0
    },
    "host_us": {
-    "64x64": 71.9,
-    "128x64": 151.2,
-    "128x128": 277.3,
-    "256x64": 286.8
+    "64x64": 60.6,
+    "128x64": 133.7,
+    "128x128": 260.9,
+    "256x64": 283.7
    },
    "panel": null
   },
@@ -4603,10 +4833,10 @@
     "ram": 0
    },
    "host_us": {
-    "64x64": 71.5,
-    "128x64": 171.2,
-    "128x128": 277.8,
-    "256x64": 456.0
+    "64x64": 57.2,
+    "128x64": 134.0,
+    "128x128": 234.9,
+    "256x64": 415.5
    },
    "panel": null
   },
@@ -4624,10 +4854,10 @@
     "ram": 0
    },
    "host_us": {
-    "64x64": 23.1,
-    "128x64": 56.2,
-    "128x128": 91.9,
-    "256x64": 111.3
+    "64x64": 19.3,
+    "128x64": 46.4,
+    "128x128": 86.3,
+    "256x64": 110.7
    },
    "panel": null
   },
@@ -4645,10 +4875,10 @@
     "ram": 0
    },
    "host_us": {
-    "64x64": 58.6,
-    "128x64": 139.5,
-    "128x128": 230.9,
-    "256x64": 368.4
+    "64x64": 45.7,
+    "128x64": 115.7,
+    "128x128": 192.4,
+    "256x64": 358.5
    },
    "panel": null
   },
@@ -4658,18 +4888,18 @@
    "kind": "0D+1D audio",
    "function": "mode_juggles",
    "flash_bytes": {
-    "flash": 334,
-    "own": 284,
+    "flash": 342,
+    "own": 292,
     "meta": 50,
-    "shared": 66,
-    "with_shared": 400,
+    "shared": 65,
+    "with_shared": 407,
     "ram": 0
    },
    "host_us": {
-    "64x64": 8.9,
-    "128x64": 16.6,
-    "128x128": 27.9,
-    "256x64": 28.8
+    "64x64": 7.5,
+    "128x64": 14.7,
+    "128x128": 28.0,
+    "256x64": 26.1
    },
    "panel": null
   },
@@ -4679,18 +4909,18 @@
    "kind": "1D audio",
    "function": "mode_matripix",
    "flash_bytes": {
-    "flash": 364,
-    "own": 308,
+    "flash": 380,
+    "own": 324,
     "meta": 56,
-    "shared": 44,
-    "with_shared": 408,
+    "shared": 43,
+    "with_shared": 423,
     "ram": 0
    },
    "host_us": {
-    "64x64": 35.0,
-    "128x64": 83.5,
-    "128x128": 135.8,
-    "256x64": 278.9
+    "64x64": 25.8,
+    "128x64": 67.5,
+    "128x128": 115.7,
+    "256x64": 241.6
    },
    "panel": null
   },
@@ -4700,18 +4930,18 @@
    "kind": "1D audio",
    "function": "mode_midnoise",
    "flash_bytes": {
-    "flash": 478,
-    "own": 412,
+    "flash": 486,
+    "own": 420,
     "meta": 66,
-    "shared": 54,
-    "with_shared": 532,
+    "shared": 53,
+    "with_shared": 539,
     "ram": 0
    },
    "host_us": {
-    "64x64": 56.9,
-    "128x64": 112.7,
-    "128x128": 229.8,
-    "256x64": 228.0
+    "64x64": 46.6,
+    "128x64": 102.6,
+    "128x128": 212.3,
+    "256x64": 226.5
    },
    "panel": null
   },
@@ -4721,18 +4951,18 @@
    "kind": "0D+1D audio",
    "function": "mode_noisefire",
    "flash_bytes": {
-    "flash": 539,
-    "own": 500,
+    "flash": 547,
+    "own": 508,
     "meta": 39,
     "shared": 39,
-    "with_shared": 578,
+    "with_shared": 586,
     "ram": 0
    },
    "host_us": {
-    "64x64": 92.7,
-    "128x64": 219.6,
-    "128x128": 351.3,
-    "256x64": 727.0
+    "64x64": 66.7,
+    "128x64": 182.7,
+    "128x128": 288.2,
+    "256x64": 634.5
    },
    "panel": null
   },
@@ -4742,18 +4972,18 @@
    "kind": "1D audio",
    "function": "mode_noisemeter",
    "flash_bytes": {
-    "flash": 458,
-    "own": 396,
+    "flash": 466,
+    "own": 404,
     "meta": 62,
-    "shared": 54,
-    "with_shared": 512,
+    "shared": 53,
+    "with_shared": 519,
     "ram": 0
    },
    "host_us": {
-    "64x64": 67.5,
-    "128x64": 142.7,
-    "128x128": 255.0,
-    "256x64": 413.6
+    "64x64": 51.4,
+    "128x64": 122.6,
+    "128x128": 226.2,
+    "256x64": 290.7
    },
    "panel": null
   },
@@ -4763,18 +4993,18 @@
    "kind": "1D audio",
    "function": "mode_pixelwave",
    "flash_bytes": {
-    "flash": 378,
-    "own": 320,
+    "flash": 386,
+    "own": 328,
     "meta": 58,
-    "shared": 75,
+    "shared": 67,
     "with_shared": 453,
     "ram": 0
    },
    "host_us": {
-    "64x64": 35.8,
-    "128x64": 83.2,
-    "128x128": 137.9,
-    "256x64": 274.5
+    "64x64": 26.4,
+    "128x64": 68.7,
+    "128x128": 112.0,
+    "256x64": 193.4
    },
    "panel": null
   },
@@ -4784,18 +5014,18 @@
    "kind": "0D+1D audio",
    "function": "mode_plasmoid",
    "flash_bytes": {
-    "flash": 462,
-    "own": 392,
+    "flash": 470,
+    "own": 400,
     "meta": 70,
-    "shared": 96,
+    "shared": 88,
     "with_shared": 558,
     "ram": 0
    },
    "host_us": {
-    "64x64": 133.0,
-    "128x64": 263.3,
-    "128x128": 538.0,
-    "256x64": 543.3
+    "64x64": 101.0,
+    "128x64": 216.7,
+    "128x128": 447.1,
+    "256x64": 394.4
    },
    "panel": null
   },
@@ -4808,15 +5038,15 @@
     "flash": 106,
     "own": 16,
     "meta": 90,
-    "shared": 215,
-    "with_shared": 321,
+    "shared": 218,
+    "with_shared": 324,
     "ram": 0
    },
    "host_us": {
-    "64x64": 6.3,
+    "64x64": 5.7,
     "128x64": 12.2,
-    "128x128": 23.9,
-    "256x64": 24.5
+    "128x128": 24.2,
+    "256x64": 22.0
    },
    "panel": null
   },
@@ -4829,15 +5059,15 @@
     "flash": 74,
     "own": 16,
     "meta": 58,
-    "shared": 215,
-    "with_shared": 289,
+    "shared": 218,
+    "with_shared": 292,
     "ram": 0
    },
    "host_us": {
-    "64x64": 8.7,
+    "64x64": 7.5,
     "128x64": 14.6,
-    "128x128": 26.8,
-    "256x64": 27.2
+    "128x128": 26.4,
+    "256x64": 23.9
    },
    "panel": null
   },
@@ -4847,18 +5077,39 @@
    "kind": "1D audio",
    "function": "mode_pixels",
    "flash_bytes": {
-    "flash": 333,
-    "own": 276,
+    "flash": 341,
+    "own": 284,
     "meta": 57,
-    "shared": 49,
-    "with_shared": 382,
+    "shared": 48,
+    "with_shared": 389,
     "ram": 0
    },
    "host_us": {
-    "64x64": 18.1,
-    "128x64": 26.5,
-    "128x128": 40.5,
-    "256x64": 41.4
+    "64x64": 13.0,
+    "128x64": 22.0,
+    "128x128": 36.1,
+    "256x64": 32.6
+   },
+   "panel": null
+  },
+  {
+   "name": "Analog Clock 2D",
+   "group": "clock",
+   "kind": "2D",
+   "function": "mode_2DAnalogClock",
+   "flash_bytes": {
+    "flash": 842,
+    "own": 768,
+    "meta": 74,
+    "shared": 340,
+    "with_shared": 1182,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 11.6,
+    "128x64": 21.9,
+    "128x128": 43.7,
+    "256x64": 36.3
    },
    "panel": null
   },
@@ -4868,18 +5119,18 @@
    "kind": "1D",
    "function": "mode_meteor_smooth",
    "flash_bytes": {
-    "flash": 451,
-    "own": 404,
+    "flash": 459,
+    "own": 412,
     "meta": 47,
-    "shared": 17,
-    "with_shared": 468,
+    "shared": 18,
+    "with_shared": 477,
     "ram": 0
    },
    "host_us": {
-    "64x64": 49.1,
-    "128x64": 97.8,
-    "128x128": 196.9,
-    "256x64": 201.8
+    "64x64": 40.4,
+    "128x64": 91.1,
+    "128x128": 181.6,
+    "256x64": 161.7
    },
    "panel": null
   },
@@ -4889,18 +5140,18 @@
    "kind": "1D audio",
    "function": "mode_partyjerk",
    "flash_bytes": {
-    "flash": 505,
-    "own": 380,
+    "flash": 517,
+    "own": 392,
     "meta": 125,
-    "shared": 42,
-    "with_shared": 547,
+    "shared": 41,
+    "with_shared": 558,
     "ram": 0
    },
    "host_us": {
-    "64x64": 75.7,
-    "128x64": 150.3,
-    "128x128": 305.3,
-    "256x64": 310.4
+    "64x64": 52.5,
+    "128x64": 114.0,
+    "128x128": 233.7,
+    "256x64": 214.0
    },
    "panel": null
   },
@@ -4910,18 +5161,18 @@
    "kind": "1D audio",
    "function": "mode_popcorn_audio",
    "flash_bytes": {
-    "flash": 1052,
-    "own": 992,
+    "flash": 1060,
+    "own": 1000,
     "meta": 60,
-    "shared": 45,
-    "with_shared": 1097,
+    "shared": 44,
+    "with_shared": 1104,
     "ram": 0
    },
    "host_us": {
-    "64x64": 10.2,
-    "128x64": 20.3,
-    "128x128": 32.0,
-    "256x64": 42.1
+    "64x64": 8.2,
+    "128x64": 18.2,
+    "128x128": 28.9,
+    "256x64": 36.1
    },
    "panel": null
   },
@@ -4931,18 +5182,18 @@
    "kind": "1D audio",
    "function": "mode_multi_comet_ar",
    "flash_bytes": {
-    "flash": 537,
-    "own": 460,
+    "flash": 545,
+    "own": 468,
     "meta": 77,
-    "shared": 48,
-    "with_shared": 585,
+    "shared": 47,
+    "with_shared": 592,
     "ram": 0
    },
    "host_us": {
-    "64x64": 32.2,
-    "128x64": 50.5,
-    "128x128": 98.7,
-    "256x64": 57.8
+    "64x64": 26.1,
+    "128x64": 46.5,
+    "128x128": 91.2,
+    "256x64": 50.0
    },
    "panel": null
   },
@@ -4952,18 +5203,18 @@
    "kind": "1D audio",
    "function": "mode_starburst_audio",
    "flash_bytes": {
-    "flash": 1197,
-    "own": 1120,
+    "flash": 1201,
+    "own": 1124,
     "meta": 77,
-    "shared": 46,
-    "with_shared": 1243,
+    "shared": 45,
+    "with_shared": 1246,
     "ram": 0
    },
    "host_us": {
-    "64x64": 19.4,
-    "128x64": 23.7,
-    "128x128": 33.8,
-    "256x64": 34.9
+    "64x64": 14.0,
+    "128x64": 20.0,
+    "128x128": 32.7,
+    "256x64": 32.5
    },
    "panel": null
   },
@@ -4973,18 +5224,18 @@
    "kind": "1D+2D audio",
    "function": "mode_fireworks_audio",
    "flash_bytes": {
-    "flash": 1125,
-    "own": 1064,
+    "flash": 1133,
+    "own": 1072,
     "meta": 61,
-    "shared": 103,
+    "shared": 95,
     "with_shared": 1228,
     "ram": 0
    },
    "host_us": {
-    "64x64": 33.6,
-    "128x64": 66.6,
-    "128x128": 132.0,
-    "256x64": 136.9
+    "64x64": 30.6,
+    "128x64": 67.0,
+    "128x128": 134.9,
+    "256x64": 124.3
    },
    "panel": null
   },
@@ -4994,18 +5245,18 @@
    "kind": "2D audio",
    "function": "mode_GEQLASER",
    "flash_bytes": {
-    "flash": 1793,
-    "own": 1668,
+    "flash": 1789,
+    "own": 1664,
     "meta": 125,
-    "shared": 389,
-    "with_shared": 2182,
+    "shared": 290,
+    "with_shared": 2079,
     "ram": 0
    },
    "host_us": {
-    "64x64": 17.9,
-    "128x64": 31.9,
-    "128x128": 61.1,
-    "256x64": 69.6
+    "64x64": 13.0,
+    "128x64": 26.9,
+    "128x128": 51.4,
+    "256x64": 51.2
    },
    "panel": null
   },
@@ -5015,18 +5266,18 @@
    "kind": "2D audio",
    "function": "mode_2DPaintbrush",
    "flash_bytes": {
-    "flash": 728,
+    "flash": 727,
     "own": 552,
-    "meta": 176,
-    "shared": 394,
-    "with_shared": 1122,
+    "meta": 175,
+    "shared": 294,
+    "with_shared": 1021,
     "ram": 0
    },
    "host_us": {
-    "64x64": 9.4,
-    "128x64": 17.8,
-    "128x128": 33.7,
-    "256x64": 37.2
+    "64x64": 9.1,
+    "128x64": 19.4,
+    "128x128": 37.4,
+    "256x64": 35.8
    },
    "panel": null
   },
@@ -5036,18 +5287,18 @@
    "kind": "2D",
    "function": "mode_2DSnowFall",
    "flash_bytes": {
-    "flash": 1848,
-    "own": 1688,
+    "flash": 1852,
+    "own": 1692,
     "meta": 160,
     "shared": 4,
-    "with_shared": 1852,
+    "with_shared": 1856,
     "ram": 0
    },
    "host_us": {
-    "64x64": 18.8,
-    "128x64": 37.2,
-    "128x128": 73.3,
-    "256x64": 76.0
+    "64x64": 12.5,
+    "128x64": 27.1,
+    "128x128": 52.9,
+    "256x64": 49.0
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -5068,6 +5319,27 @@
    }
   },
   {
+   "name": "Blurz Plus",
+   "group": "mm",
+   "kind": "0D+1D audio",
+   "function": "mode_blurz_plus",
+   "flash_bytes": {
+    "flash": 880,
+    "own": 780,
+    "meta": 100,
+    "shared": 87,
+    "with_shared": 967,
+    "ram": 0
+   },
+   "host_us": {
+    "64x64": 70.6,
+    "128x64": 156.0,
+    "128x128": 278.2,
+    "256x64": 257.2
+   },
+   "panel": null
+  },
+  {
    "name": "PS DripDrop",
    "group": "particle_1d",
    "kind": "1D",
@@ -5076,15 +5348,15 @@
     "flash": 680,
     "own": 564,
     "meta": 116,
-    "shared": 333,
-    "with_shared": 1013,
+    "shared": 334,
+    "with_shared": 1014,
     "ram": 0
    },
    "host_us": {
-    "64x64": 19.1,
+    "64x64": 17.7,
     "128x64": 27.0,
-    "128x128": 43.7,
-    "256x64": 43.7
+    "128x128": 41.8,
+    "256x64": 39.8
    },
    "panel": null
   },
@@ -5097,15 +5369,15 @@
     "flash": 935,
     "own": 824,
     "meta": 111,
-    "shared": 349,
-    "with_shared": 1284,
+    "shared": 350,
+    "with_shared": 1285,
     "ram": 0
    },
    "host_us": {
-    "64x64": 51.2,
-    "128x64": 98.7,
-    "128x128": 193.7,
-    "256x64": 196.2
+    "64x64": 42.8,
+    "128x64": 91.9,
+    "128x128": 182.5,
+    "256x64": 172.3
    },
    "panel": null
   },
@@ -5118,15 +5390,15 @@
     "flash": 688,
     "own": 576,
     "meta": 112,
-    "shared": 323,
-    "with_shared": 1011,
+    "shared": 325,
+    "with_shared": 1013,
     "ram": 0
    },
    "host_us": {
-    "64x64": 22.4,
-    "128x64": 26.3,
-    "128x128": 34.4,
-    "256x64": 34.9
+    "64x64": 14.2,
+    "128x64": 19.7,
+    "128x128": 27.9,
+    "256x64": 25.9
    },
    "panel": null
   },
@@ -5139,15 +5411,15 @@
     "flash": 1025,
     "own": 920,
     "meta": 105,
-    "shared": 389,
-    "with_shared": 1414,
+    "shared": 391,
+    "with_shared": 1416,
     "ram": 0
    },
    "host_us": {
-    "64x64": 16.7,
-    "128x64": 24.5,
-    "128x128": 40.7,
-    "256x64": 41.5
+    "64x64": 14.2,
+    "128x64": 23.2,
+    "128x128": 40.2,
+    "256x64": 35.3
    },
    "panel": null
   },
@@ -5160,15 +5432,15 @@
     "flash": 623,
     "own": 516,
     "meta": 107,
-    "shared": 309,
-    "with_shared": 932,
+    "shared": 311,
+    "with_shared": 934,
     "ram": 0
    },
    "host_us": {
-    "64x64": 7.1,
-    "128x64": 11.1,
-    "128x128": 19.3,
-    "256x64": 19.5
+    "64x64": 6.9,
+    "128x64": 11.6,
+    "128x128": 19.9,
+    "256x64": 18.6
    },
    "panel": null
   },
@@ -5178,18 +5450,18 @@
    "kind": "1D",
    "function": "mode_particleHourglass",
    "flash_bytes": {
-    "flash": 1201,
-    "own": 1064,
+    "flash": 1209,
+    "own": 1072,
     "meta": 137,
-    "shared": 312,
-    "with_shared": 1513,
+    "shared": 314,
+    "with_shared": 1523,
     "ram": 0
    },
    "host_us": {
-    "64x64": 277.0,
-    "128x64": 406.9,
-    "128x128": 679.6,
-    "256x64": 685.0
+    "64x64": 253.2,
+    "128x64": 429.9,
+    "128x128": 659.0,
+    "256x64": 729.4
    },
    "panel": null
   },
@@ -5202,15 +5474,15 @@
     "flash": 434,
     "own": 312,
     "meta": 122,
-    "shared": 338,
-    "with_shared": 772,
+    "shared": 340,
+    "with_shared": 774,
     "ram": 0
    },
    "host_us": {
-    "64x64": 10.8,
-    "128x64": 14.9,
-    "128x128": 23.5,
-    "256x64": 28.2
+    "64x64": 11.7,
+    "128x64": 17.0,
+    "128x128": 25.2,
+    "256x64": 27.2
    },
    "panel": null
   },
@@ -5223,15 +5495,15 @@
     "flash": 749,
     "own": 648,
     "meta": 101,
-    "shared": 382,
-    "with_shared": 1131,
+    "shared": 374,
+    "with_shared": 1123,
     "ram": 0
    },
    "host_us": {
-    "64x64": 114.3,
-    "128x64": 170.0,
-    "128x128": 245.0,
-    "256x64": 270.1
+    "64x64": 107.8,
+    "128x64": 163.3,
+    "128x128": 242.9,
+    "256x64": 272.9
    },
    "panel": null
   },
@@ -5244,14 +5516,14 @@
     "flash": 967,
     "own": 872,
     "meta": 95,
-    "shared": 287,
-    "with_shared": 1254,
+    "shared": 289,
+    "with_shared": 1256,
     "ram": 0
    },
    "host_us": {
-    "64x64": 23.6,
-    "128x64": 43.6,
-    "128x128": 48.5,
+    "64x64": 18.7,
+    "128x64": 28.4,
+    "128x128": 39.6,
     "256x64": 50.5
    },
    "panel": null
@@ -5265,15 +5537,15 @@
     "flash": 500,
     "own": 376,
     "meta": 124,
-    "shared": 332,
-    "with_shared": 832,
+    "shared": 333,
+    "with_shared": 833,
     "ram": 0
    },
    "host_us": {
-    "64x64": 170.5,
-    "128x64": 354.9,
-    "128x128": 656.7,
-    "256x64": 689.5
+    "64x64": 146.6,
+    "128x64": 312.3,
+    "128x128": 558.4,
+    "256x64": 610.1
    },
    "panel": null
   },
@@ -5286,15 +5558,15 @@
     "flash": 496,
     "own": 404,
     "meta": 92,
-    "shared": 321,
-    "with_shared": 817,
+    "shared": 323,
+    "with_shared": 819,
     "ram": 0
    },
    "host_us": {
-    "64x64": 20.5,
-    "128x64": 29.0,
-    "128x128": 44.4,
-    "256x64": 47.3
+    "64x64": 18.8,
+    "128x64": 27.9,
+    "128x128": 54.9,
+    "256x64": 43.4
    },
    "panel": null
   },
@@ -5304,18 +5576,18 @@
    "kind": "2D",
    "function": "mode_particlefire",
    "flash_bytes": {
-    "flash": 1267,
-    "own": 1140,
+    "flash": 999,
+    "own": 872,
     "meta": 127,
-    "shared": 426,
-    "with_shared": 1693,
+    "shared": 536,
+    "with_shared": 1535,
     "ram": 0
    },
    "host_us": {
-    "64x64": 78.9,
-    "128x64": 155.2,
-    "128x128": 184.1,
-    "256x64": 176.6
+    "64x64": 66.7,
+    "128x64": 129.8,
+    "128x128": 158.3,
+    "256x64": 141.0
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -5344,15 +5616,15 @@
     "flash": 1187,
     "own": 1068,
     "meta": 119,
-    "shared": 428,
-    "with_shared": 1615,
+    "shared": 416,
+    "with_shared": 1603,
     "ram": 0
    },
    "host_us": {
-    "64x64": 11.7,
-    "128x64": 16.0,
-    "128x128": 24.6,
-    "256x64": 25.5
+    "64x64": 9.8,
+    "128x64": 14.7,
+    "128x128": 21.6,
+    "256x64": 23.1
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -5378,18 +5650,18 @@
    "kind": "2D",
    "function": "mode_particlevortex",
    "flash_bytes": {
-    "flash": 706,
-    "own": 584,
+    "flash": 714,
+    "own": 592,
     "meta": 122,
-    "shared": 375,
-    "with_shared": 1081,
+    "shared": 363,
+    "with_shared": 1077,
     "ram": 0
    },
    "host_us": {
-    "64x64": 33.4,
-    "128x64": 46.6,
-    "128x128": 70.6,
-    "256x64": 66.7
+    "64x64": 27.8,
+    "128x64": 42.1,
+    "128x128": 67.9,
+    "256x64": 56.9
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -5418,15 +5690,15 @@
     "flash": 461,
     "own": 336,
     "meta": 125,
-    "shared": 387,
-    "with_shared": 848,
+    "shared": 376,
+    "with_shared": 837,
     "ram": 0
    },
    "host_us": {
-    "64x64": 17.2,
-    "128x64": 26.2,
-    "128x128": 52.0,
-    "256x64": 43.3
+    "64x64": 13.6,
+    "128x64": 22.5,
+    "128x128": 35.5,
+    "256x64": 38.2
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -5455,15 +5727,15 @@
     "flash": 620,
     "own": 488,
     "meta": 132,
-    "shared": 395,
-    "with_shared": 1015,
+    "shared": 383,
+    "with_shared": 1003,
     "ram": 0
    },
    "host_us": {
-    "64x64": 18.6,
-    "128x64": 32.7,
-    "128x128": 60.5,
-    "256x64": 60.3
+    "64x64": 17.7,
+    "128x64": 34.5,
+    "128x128": 43.8,
+    "256x64": 62.8
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -5492,15 +5764,15 @@
     "flash": 612,
     "own": 484,
     "meta": 128,
-    "shared": 403,
-    "with_shared": 1015,
+    "shared": 392,
+    "with_shared": 1004,
     "ram": 0
    },
    "host_us": {
-    "64x64": 87.0,
-    "128x64": 145.2,
-    "128x128": 265.0,
-    "256x64": 257.2
+    "64x64": 74.8,
+    "128x64": 141.6,
+    "128x128": 233.3,
+    "256x64": 248.6
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -5529,15 +5801,15 @@
     "flash": 738,
     "own": 632,
     "meta": 106,
-    "shared": 616,
-    "with_shared": 1354,
+    "shared": 595,
+    "with_shared": 1333,
     "ram": 0
    },
    "host_us": {
-    "64x64": 59.6,
-    "128x64": 49.1,
-    "128x128": 58.2,
-    "256x64": 52.8
+    "64x64": 37.4,
+    "128x64": 41.0,
+    "128x128": 42.2,
+    "256x64": 43.5
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -5566,15 +5838,15 @@
     "flash": 659,
     "own": 532,
     "meta": 127,
-    "shared": 548,
-    "with_shared": 1207,
+    "shared": 528,
+    "with_shared": 1187,
     "ram": 0
    },
    "host_us": {
-    "64x64": 106.4,
-    "128x64": 75.8,
-    "128x128": 103.7,
-    "256x64": 96.3
+    "64x64": 59.1,
+    "128x64": 79.9,
+    "128x128": 102.4,
+    "256x64": 88.3
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -5603,15 +5875,15 @@
     "flash": 822,
     "own": 704,
     "meta": 118,
-    "shared": 424,
-    "with_shared": 1246,
+    "shared": 413,
+    "with_shared": 1235,
     "ram": 0
    },
    "host_us": {
-    "64x64": 170.1,
-    "128x64": 199.0,
-    "128x128": 125.6,
-    "256x64": 151.4
+    "64x64": 125.9,
+    "128x64": 191.4,
+    "128x128": 132.1,
+    "256x64": 141.0
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -5640,15 +5912,15 @@
     "flash": 742,
     "own": 628,
     "meta": 114,
-    "shared": 553,
-    "with_shared": 1295,
+    "shared": 537,
+    "with_shared": 1279,
     "ram": 0
    },
    "host_us": {
-    "64x64": 12.4,
-    "128x64": 15.2,
-    "128x128": 23.6,
-    "256x64": 24.4
+    "64x64": 9.4,
+    "128x64": 14.3,
+    "128x128": 21.5,
+    "256x64": 22.4
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -5677,15 +5949,15 @@
     "flash": 685,
     "own": 564,
     "meta": 121,
-    "shared": 372,
-    "with_shared": 1057,
+    "shared": 361,
+    "with_shared": 1046,
     "ram": 0
    },
    "host_us": {
-    "64x64": 21.7,
-    "128x64": 30.6,
-    "128x128": 48.2,
-    "256x64": 48.0
+    "64x64": 16.7,
+    "128x64": 27.9,
+    "128x128": 49.4,
+    "256x64": 42.5
    },
    "panel": {
     "128x64 v0.6.2": {
@@ -5711,18 +5983,18 @@
    "kind": "2D",
    "function": "mode_particlegalaxy",
    "flash_bytes": {
-    "flash": 819,
-    "own": 740,
+    "flash": 815,
+    "own": 736,
     "meta": 79,
-    "shared": 377,
-    "with_shared": 1196,
+    "shared": 363,
+    "with_shared": 1178,
     "ram": 0
    },
    "host_us": {
-    "64x64": 14.2,
-    "128x64": 17.6,
-    "128x128": 27.1,
-    "256x64": 27.9
+    "64x64": 10.6,
+    "128x64": 16.3,
+    "128x128": 24.3,
+    "256x64": 24.3
    },
    "panel": {
     "128x64 v0.6.2": {

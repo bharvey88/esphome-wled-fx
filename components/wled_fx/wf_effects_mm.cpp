@@ -48,7 +48,7 @@
 #define WLED_FX_GROUP_MM \
   (WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_METEOR_SMOOTH || WLED_FX_FX_PARTY_JERK || WLED_FX_FX_POPCORN_AUDIO || \
    WLED_FX_FX_MULTI_COMET_AUDIO || WLED_FX_FX_FW_STARBURST_AUDIO || WLED_FX_FX_FIREWORKS_AUDIO || \
-   WLED_FX_FX_GEQ_3D || WLED_FX_FX_PAINTBRUSH || WLED_FX_FX_SNOW_FALL)
+   WLED_FX_FX_GEQ_3D || WLED_FX_FX_PAINTBRUSH || WLED_FX_FX_SNOW_FALL || WLED_FX_FX_BLURZ_PLUS)
 
 #if WLED_FX_GROUP_MM
 
@@ -1180,6 +1180,90 @@ void mode_2DSnowFall(Segment &seg) {  // By: Brandon Butler
 }  // mode_2DSnowFall()
 #endif
 
+#if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_BLURZ_PLUS
+//////////////////////
+//    ** Blurz      //
+//////////////////////
+// original version from SR 0.13, with some enhancements by @softhack007
+// MM asks for a frame every 18 ms here unless GEQ Scanner is on; this engine has one frame time for every effect.
+void mode_blurz_plus(Segment &seg) {  // Blurz. By Andrew Tuline.
+                                      // Hint: Looks best with segment brightness set to max (use global brightness to
+                                      // reduce brightness)
+  const unsigned seg_len = seg.length();
+  if (seg_len < 1)
+    FX_FALLBACK_STATIC;
+  // even with 1D effect we have to take logic for 2D segments for allocation as fill_solid() fills whole segment
+  const AudioData &audio = seg.audio();
+  const uint8_t *fftResult = audio.fft_result;
+  float volumeSmth = audio.volume_smth;
+  float FFT_MajorPeak = audio.fft_major_peak;
+  if (FFT_MajorPeak < 1)
+    FFT_MajorPeak = 1;
+
+  if (seg.call == 0) {
+    seg.fill(BLACK);
+    seg.aux0 = 0;
+    seg.aux1 = 65535;  // last pixel postion. 65535 = none
+    seg.step = 0;      // last pixel color
+  }
+
+  int fadeoutDelay = (256 - seg.speed) / 24;
+  if ((fadeoutDelay <= 1) || ((seg.call % fadeoutDelay) == 0)) {
+    seg.fade_to_black_by(std::max<uint8_t>(seg.speed, 1));
+  } else {
+    seg.blur(8 + seg.intensity / 8 + fadeoutDelay * 4);
+  }
+  if ((seg.aux1 < seg_len) && (volumeSmth > 1.0f))
+    seg.set_pixel_color(seg.aux1, seg.step);  // "repaint" last pixel after blur
+
+  unsigned freqBand = seg.aux0 % 16;
+  uint16_t segLoc = hw_random16(seg_len);
+
+  if (seg.check1) {  // FreqMap mode : blob location by major frequency
+    int freqLocn;
+    // usable segment length - leave 16 pixels when embedding "GEQ scan"
+    unsigned maxLen = (seg.check2) ? std::max(1, static_cast<int>(seg_len) - 16) : seg_len;
+    // log10 frequency range is from 1.78 to 3.71. Let's scale to SEGLEN. // WLEDMM proper rounding
+    freqLocn = roundf((log10f(FFT_MajorPeak) - 1.78f) * static_cast<float>(maxLen) / (MAX_FREQ_LOG10 - 1.78f));
+    if (freqLocn < 1)
+      freqLocn = 0;  // avoid underflow
+    segLoc = (seg.check2) ? freqLocn + freqBand : freqLocn;
+  } else if (seg.check2) {  // GEQ Scanner mode: blob location is defined by frequency band + random offset
+    float bandWidth = static_cast<float>(seg_len) / 16.0f;
+    int bandStart = roundf(bandWidth * freqBand);
+    segLoc = bandStart + hw_random16(std::max(1, static_cast<int>(bandWidth)));
+  }
+  segLoc = std::min<unsigned>(seg_len - 1, segLoc);  // fix overflows
+
+  if (seg_len < 2)
+    segLoc = 0;  // WLEDMM just to be sure
+  // WLEDMM avoid uint8 overflow, and preserve pixel parameters for redraw
+  unsigned pixColor = (2 * fftResult[freqBand] * 240) / std::max(1, static_cast<int>(seg_len) - 1);
+  unsigned pixIntensity = std::min<unsigned>(2 * fftResult[freqBand], 255U);
+
+  if (volumeSmth > 1.0f) {
+    seg.set_pixel_color(
+        segLoc,
+        color_blend(seg.color(1),
+                    seg.color_from_palette(static_cast<uint16_t>(pixColor), false, seg.palette_solid_wrap(), 0),
+                    static_cast<uint8_t>(pixIntensity)));
+    seg.step = seg.get_pixel_color(segLoc);  // remember last color
+    seg.aux1 = segLoc;                       // remember last position
+
+    seg.blur(std::max<uint8_t>(seg.intensity, 1));
+    seg.aux0++;
+    seg.aux0 %= 16;  // make sure it doesn't cross 16
+    seg.add_pixel_color(
+        segLoc,
+        color_blend(seg.color(1),
+                    seg.color_from_palette(static_cast<uint16_t>(pixColor), false, seg.palette_solid_wrap(), 0),
+                    static_cast<uint8_t>(pixIntensity) / 2));  // repaint center pixel after blur
+  } else {
+    seg.blur(std::max<uint8_t>(seg.intensity, 1));  // silence - just blur it again
+  }
+}
+#endif
+
 /* Registration table. Names are MM's display names with the trailing moon glyph
  * removed, exactly as BATCHES.md specifies. */
 const EffectInfo ENTRIES[] = {
@@ -1212,14 +1296,21 @@ const EffectInfo ENTRIES[] = {
      mode_GEQLASER},
 #endif
 #if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_PAINTBRUSH
+    // MM's pal=72 is its Audio Responsive Hue, which this engine does not have; 72
+    // is Fireworks here. 6 is Party, what an ID with no palette behind it draws.
     {"Paintbrush@Oscillator Offset,# of lines,Fade Rate,,Min Length,Color Chaos,Anti-aliasing,Phase Chaos;!,,Peaks;!;"
-     "2f;sx=160,ix=255,c1=80,c2=255,c3=0,pal=72,o1=0,o2=1,o3=0",
+     "2f;sx=160,ix=255,c1=80,c2=255,c3=0,pal=6,o1=0,o2=1,o3=0",
      mode_2DPaintbrush},
 #endif
 #if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_SNOW_FALL
     {"Snow Fall@!,Spawn Rate,Despawn Rate,Blur,Sway Chance,Use Palette,Inverted Overlay,Prevent Overflow,;!,!;!;2;"
      "sx=128,ix=16,c1=17,c2=0,c3=0,o1=0,o2=0,o3=1",
      mode_2DSnowFall},
+#endif
+#if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_BLURZ_PLUS
+    // MM's m12=7 is Pinwheel, 4 here, as for Multi Comet audio; its moon glyphs
+    // on two slider names are gone with the one on the name.
+    {"Blurz Plus@Fade rate,Blur,,,,FreqMap,GEQ Scanner,;!,Color mix;!;01f;sx=48,ix=127,m12=4,si=0", mode_blurz_plus},
 #endif
 };
 constexpr size_t ENTRY_COUNT = sizeof(ENTRIES) / sizeof(ENTRIES[0]);

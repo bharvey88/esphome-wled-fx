@@ -66,3 +66,13 @@ ota:
 web_server:
   port: 80
   version: 3
+
+# Wall clock time for Analog Clock 2D, which a build only carries when the
+# wled_fx entry names a time source with `time_id:`. SNTP needs nothing but the
+# wifi above, so the clock is right as soon as the board has joined a network,
+# in the time zone of the machine that built the firmware. The three panel and
+# matrix firmwares point their `time_id:` here; the strip firmware has no use
+# for a 2D clock and leaves it out.
+time:
+  - platform: sntp
+    id: hwtest_time

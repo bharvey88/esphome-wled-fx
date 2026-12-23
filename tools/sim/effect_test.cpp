@@ -8,7 +8,9 @@
 // really the five bit value the effects treat it as, whether the effects
 // with timers keep going when millis() wraps, whether Stream holds still
 // within a step after an hour, whether Gravimeter brightens with the
-// volume all the way up, and what Meteor's and PS Hourglass's new options do.
+// volume all the way up, what Meteor's and PS Hourglass's new options do, and
+// whether the effects from outside WLED 16.0.1's FX.cpp (Xmas Twinkle, Morse
+// Code and the ones from its usermods) and Blurz Plus do what their controls say.
 //
 // Exit status is the number of failures.
 
@@ -16,9 +18,11 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <set>
 #include <string>
 #include <vector>
 
+#include "../../components/wled_fx/wf_clock.h"
 #include "../../components/wled_fx/wf_engine.h"
 #include "../../components/wled_fx/wf_math.h"
 #include "../../components/wled_fx/wf_palettes.h"
@@ -392,13 +396,14 @@ void test_palette_defaults() {
     }
     printf("  %zu effects declare a palette, %zu leave it alone\n", declared, silent);
     /* Stock WLED 16.0.1 declares `pal=` on 59 of its 216 metadata strings, and
-     * this build on 63 of 223, the extras being WLED-MM effects. Round 2
+     * this build on 68 of 236, the extras being four WLED-MM effects and five
+     * from WLED's usermods. Round 2
      * reported "104 of 223 declare pal=" and "112 of 216 reset the palette".
      * Those came from a device readback taken during a capture run, where the
      * palette an effect inherits is whatever the effect before it left, so
      * they count carried-over values and not declarations. The behaviour is
      * real and was reproduced on the device directly; the counts are not. */
-    check(declared == 63 && silent == 160, "the counts are upstream's 59 plus the four MM effects");
+    check(declared == 68 && silent == 168, "the counts are upstream's 59 plus four MM and five usermod effects");
   }
 
   // si and m12 are the other two keys upstream only applies when present.
@@ -465,7 +470,7 @@ void test_palette_sweep() {
   // different from its neighbours.
   {
     const size_t count = palette_count();
-    check(count == 72, "the select offers upstream's 72 palettes");
+    check(count == 73, "the select offers upstream's 72 palettes and Fireworks");
     size_t black = 0;
     size_t flat = 0;
     size_t same_as_party = 0;
@@ -1054,8 +1059,8 @@ void test_output_availability() {
   }
   printf("      %zu registered, panel %zu, strip %zu, panel with the opt-in %zu\n", total, panel, strip,
          panel_opt);
-  check(total == 223, "223 effects are registered");
-  check(panel == 64, "a 2D output offers 64 effects, which is what the tour's Panel group walks");
+  check(total == 236, "236 effects are registered");
+  check(panel == 71, "a 2D output offers 71 effects, which is what the tour's Panel group walks");
   check(panel_opt == total, "include_1d_effects offers every one of them, which is why Panel is needed");
   check(panel + strip >= total, "every effect runs on at least one shape");
 
@@ -1196,6 +1201,13 @@ void test_clock_wrap() {
       {"Crazy Bees", 32, 32, 0, -1, -1, nullptr},  // 368 ms a step
       {"Ghost Rider", 32, 32, -1, -1, -1, nullptr},
       {"PacMan", 64, 1, -1, -1, -1, nullptr},
+      {"Xmas Twinkle", 64, 1, -1, -1, -1, nullptr},
+      {"Morse Code", 64, 1, -1, -1, -1, nullptr},
+      {"Diffusion Fire", 16, 16, 0, -1, -1, nullptr},  // 50 ms a step
+      {"Perlinscape", 32, 32, -1, -1, -1, nullptr},
+      {"Ants", 64, 1, -1, -1, -1, nullptr},
+      {"PS Comet", 32, 32, -1, -1, -1, nullptr},
+      {"Analog Clock 2D", 32, 32, -1, -1, -1, nullptr},
   };
   const int frames = 260;  // 6 s at 23 ms, the wrap after 3
   const int tail = 87;     // the last 2 s
@@ -1438,6 +1450,617 @@ void test_hourglass_fill() {
   check(strip.find('.') >= 8, "and fills up from the bottom");
 }
 
+// --- Xmas Twinkle -----------------------------------------------------------
+
+/* Every light switches on its own clock, so what can be checked is the share of
+ * lights on: the Duty Cycle slider moves it, Density sets how many lights there
+ * are, and Glow lets a light fade out instead of cutting it. */
+void test_xmas_twinkle() {
+  printf("Xmas Twinkle\n");
+  // Mean share of the strip lit over a minute, and the most distinct levels of
+  // one pixel, which is 2 when lights only switch on and off.
+  struct Seen {
+    double lit{0};
+    size_t most{0};
+    bool dim{false};
+  };
+  const auto watch = [](int intensity, int custom1, int custom3) {
+    Seen seen;
+    Engine engine;
+    if (!engine.init(100, 1) || !engine.set_effect("Xmas Twinkle")) {
+      check(false, "Xmas Twinkle runs");
+      return seen;
+    }
+    engine.set_palette(2);  // "* Color 1", the same colour for every light
+    engine.set_primary_color(0x00FF0000u);
+    engine.set_intensity(static_cast<uint8_t>(intensity));
+    engine.set_custom1(static_cast<uint8_t>(custom1));
+    engine.set_custom3(static_cast<uint8_t>(custom3));
+    const int frames = 2600;
+    for (int i = 0; i < frames; i++) {
+      engine.render(1000 + i * 23);
+      size_t lit = 0;
+      for (size_t x = 0; x < 100; x++) {
+        const uint32_t c = engine.canvas().get(x) & 0x00FFFFFFu;
+        if (c != 0)
+          lit++;
+        if (c != 0 && c < 0x00F00000u)
+          seen.dim = true;
+      }
+      seen.lit += static_cast<double>(lit) / (100.0 * frames);
+      seen.most = std::max(seen.most, lit);
+    }
+    return seen;
+  };
+  const Seen few = watch(255, 10, 0), normal = watch(255, 43, 0), many = watch(255, 220, 0);
+  const Seen sparse = watch(64, 220, 0), glow = watch(255, 43, 16);
+  printf("      mean share lit at duty 10, 43 and 220: %.2f %.2f %.2f; most lit at density 64: %u of 100\n", few.lit,
+         normal.lit, many.lit, static_cast<unsigned>(sparse.most));
+  check(few.lit > 0 && few.lit < normal.lit && normal.lit < many.lit, "Duty Cycle sets how long lights stay on");
+  check(sparse.most > 0 && sparse.most <= 25, "Density 64 puts a light on one pixel in four");
+  check(!normal.dim, "with Glow at 0 a light is on or off");
+  check(glow.dim, "and with Glow up it fades");
+}
+
+// --- Morse Code -------------------------------------------------------------
+
+/* The strip against the code written out by hand: a dot is one pixel, a dash
+ * three, with one dark pixel inside a letter, three between letters and seven
+ * between words. The message ends on 14 dark pixels, the last letter's three
+ * and eleven more. Drawn before the first step, so pixel 0 is the start. */
+void test_morse_code() {
+  printf("Morse Code\n");
+  const auto draw = [](const char *text, bool punctuation, bool end) {
+    std::string strip;
+    Engine engine;
+    if (!engine.init(200, 1) || !engine.set_effect("Morse Code")) {
+      check(false, "Morse Code runs");
+      return strip;
+    }
+    engine.set_text(text);
+    engine.set_check2(punctuation);
+    engine.set_check3(end);
+    engine.render(1);
+    for (size_t x = 0; x < 200; x++)
+      strip += (engine.canvas().get(x) & 0x00FFFFFFu) != 0 ? '#' : '.';
+    return strip;
+  };
+  const std::string gap = "..";  // after the dark pixel that ends every element
+  const std::string s = "#.#.#." + gap, o = "###.###.###." + gap, e = "#." + gap, t = "###." + gap;
+  const std::string tail(11, '.');
+  const auto starts = [](const std::string &strip, const std::string &with) {
+    return strip.compare(0, with.size(), with) == 0;
+  };
+
+  const std::string sos = s + o + s + tail;
+  printf("      SOS: %s\n", draw("SOS", true, false).substr(0, sos.size()).c_str());
+  check(starts(draw("SOS", true, false), sos + sos), "SOS is dots, dashes, dots, and repeats along the strip");
+  check(draw("sos", true, false) == draw("SOS", true, false), "lower case is the same");
+  check(starts(draw("E T", true, false), e + "...." + t + tail), "a space is seven dark pixels");
+  const std::string comma = "###.###.#.#.###.###." + gap;
+  check(starts(draw("E,T", true, false), e + comma + t + tail), "punctuation is sent with Check 2 on");
+  check(starts(draw("E,T", false, false), e + t + tail), "and left out with it off");
+  check(starts(draw("E", true, true), e + "#.###.#.###.#." + gap + tail), "Check 3 ends the message with .-.-.");
+  check(starts(draw("E\xC3\xA9T", true, false), e + t + tail), "a character with no code is skipped");
+  check(draw("", true, false) == draw("I Love WLED!", true, false), "an empty text sends WLED's own");
+  const std::string longest(2000, '0');
+  check(!draw(longest.c_str(), true, false).empty(), "a text past the 1023 pixel pattern is cut, not overrun");
+}
+
+// --- WLED's user_fx effects -------------------------------------------------
+
+// Rows with a lit pixel, counted from the bottom up to the highest one.
+int lit_height(const Canvas &canvas, int width, int height) {
+  for (int y = 0; y < height; y++) {
+    for (int x = 0; x < width; x++) {
+      if ((canvas.get(y * width + x) & 0x00FFFFFFu) != 0)
+        return height - y;
+    }
+  }
+  return 0;
+}
+
+// --- Diffusion Fire ---------------------------------------------------------
+
+/* The palette has to span the flame at any size: upstream scales its index by
+ * the number of pixels, which left 64x64 nearly black (PORTING.md, 43). */
+void test_diffusion_fire() {
+  printf("Diffusion Fire\n");
+  struct Seen {
+    int brightest{0};
+    int height{0};
+  };
+  const auto watch = [](int side, int intensity, int custom1, int custom2) {
+    Seen seen;
+    Engine engine;
+    if (!engine.init(side, side) || !engine.set_effect("Diffusion Fire")) {
+      check(false, "Diffusion Fire runs");
+      return seen;
+    }
+    engine.set_check1(true);
+    engine.set_intensity(static_cast<uint8_t>(intensity));
+    engine.set_custom1(static_cast<uint8_t>(custom1));
+    engine.set_custom2(static_cast<uint8_t>(custom2));
+    for (int i = 0; i < 400; i++) {
+      engine.render(1000 + i * 23);
+      for (int p = 0; p < side * side; p++) {
+        const uint32_t c = engine.canvas().get(p);
+        seen.brightest = std::max<int>(seen.brightest, R(c) + G(c) + B(c));
+      }
+      seen.height = std::max(seen.height, lit_height(engine.canvas(), side, side));
+    }
+    return seen;
+  };
+  const Seen small = watch(16, 128, 128, 128), large = watch(64, 128, 128, 128);
+  const Seen slow = watch(64, 128, 0, 128), fast = watch(64, 128, 255, 128);
+  printf("      brightest at 16x16 and 64x64: %d %d of 765; height at diffusion 0 and 255: %d %d\n", small.brightest,
+         large.brightest, slow.height, fast.height);
+  check(large.brightest > 300 && large.brightest * 10 > small.brightest * 9, "the palette is used as far at 64x64 as at 16x16");
+  check(slow.height > fast.height, "Diffusion Speed shortens the flames");
+  check(watch(16, 0, 128, 128).brightest == 0, "Spark rate 0 lights nothing");
+  check(watch(16, 128, 128, 255).brightest == 0, "Turbulence 255 lets no spark through");
+}
+
+// --- Lava Lamp --------------------------------------------------------------
+
+/* Blobs take up to half a minute to leave the bottom, so a still image of the
+ * contact sheet run only shows the start. */
+void test_lava_lamp() {
+  printf("Lava Lamp\n");
+  struct Seen {
+    int height{0};
+    size_t first{0};
+    std::set<int> hues;
+  };
+  const auto watch = [](int custom1, int frames) {
+    Seen seen;
+    Engine engine;
+    if (!engine.init(64, 64) || !engine.set_effect("Lava Lamp")) {
+      check(false, "Lava Lamp runs");
+      return seen;
+    }
+    engine.set_palette(11);  // Rainbow
+    engine.set_custom1(static_cast<uint8_t>(custom1));
+    for (int i = 0; i < frames; i++) {
+      engine.render(1000 + i * 23);
+      seen.height = std::max(seen.height, lit_height(engine.canvas(), 64, 64));
+      for (int p = 0; p < 64 * 64; p++) {
+        const uint32_t c = engine.canvas().get(p);
+        if (i == 200 && (c & 0x00FFFFFFu) != 0)
+          seen.first++;
+        const int top = std::max({R(c), G(c), B(c)});
+        if (top > 128)  // which channels are up, so one bit each for red, green and blue
+          seen.hues.insert((R(c) * 2 > top) | (G(c) * 2 > top) << 1 | (B(c) * 2 > top) << 2);
+      }
+    }
+    return seen;
+  };
+  const Seen normal = watch(128, 6000);
+  const size_t small = watch(0, 201).first, big = watch(255, 201).first;
+  printf("      highest row %d of 64, %u kinds of colour; pixels lit at blob size 0 and 255: %u %u\n", normal.height,
+         static_cast<unsigned>(normal.hues.size()), static_cast<unsigned>(small), static_cast<unsigned>(big));
+  check(normal.height == 64, "a blob rises from the bottom to the top");
+  check(normal.hues.size() >= 3, "the blobs take their colours from the whole palette at 64x64");
+  check(small > 0 && small < big, "Blob size makes them larger");
+}
+
+// --- Magma ------------------------------------------------------------------
+
+void test_magma() {
+  printf("Magma\n");
+  // Mean share of the panel lit, and whether the last frame is one flat colour.
+  struct Seen {
+    double lit{0};
+    bool flat{true};
+  };
+  const auto watch = [](int width, int height, int intensity, int custom1) {
+    Seen seen;
+    Engine engine;
+    if (!engine.init(width, height) || !engine.set_effect("Magma")) {
+      check(false, "Magma runs");
+      return seen;
+    }
+    engine.set_intensity(static_cast<uint8_t>(intensity));
+    engine.set_custom1(static_cast<uint8_t>(custom1));
+    const int frames = 300, pixels = width * height;
+    for (int i = 0; i < frames; i++) {
+      engine.render(1000 + i * 23);
+      int lit = 0;
+      for (int p = 0; p < pixels; p++)
+        lit += (engine.canvas().get(p) & 0x00FFFFFFu) != 0;
+      seen.lit += static_cast<double>(lit) / pixels / frames;
+    }
+    for (int p = 1; p < pixels; p++)
+      seen.flat = seen.flat && engine.canvas().get(p) == engine.canvas().get(0);
+    return seen;
+  };
+  const double low = watch(64, 64, 0, 0).lit, high = watch(64, 64, 255, 0).lit, bombs = watch(64, 64, 0, 255).lit;
+  printf("      mean share lit at height 0 and 255, and at 0 with every bomb: %.2f %.2f %.2f\n", low, high, bombs);
+  check(low > 0 && low < high, "Magma height raises the magma");
+  check(low < bombs, "Lava bombs adds bombs over it");
+  // Half of 512 columns does not fit the uint8_t the bombs are counted in.
+  check(!watch(512, 16, 192, 128).flat, "it runs on 512 columns");
+}
+
+// --- Perlinscape ------------------------------------------------------------
+
+void test_perlinscape() {
+  printf("Perlinscape\n");
+  // Mean difference between neighbours in a row, and between two frames.
+  struct Seen {
+    double detail{0};
+    double change{0};
+  };
+  const auto watch = [](int speed, int intensity, int custom3) {
+    Seen seen;
+    Engine engine;
+    if (!engine.init(32, 32) || !engine.set_effect("Perlinscape")) {
+      check(false, "Perlinscape runs");
+      return seen;
+    }
+    engine.set_check1(false);  // one direction
+    engine.set_speed(static_cast<uint8_t>(speed));
+    engine.set_intensity(static_cast<uint8_t>(intensity));
+    engine.set_custom3(static_cast<uint8_t>(custom3));
+    const int frames = 200;
+    std::vector<int> previous(32 * 32);
+    for (int i = 0; i < frames; i++) {
+      engine.render(1000 + i * 23);
+      for (int p = 0; p < 32 * 32; p++) {
+        const int red = R(engine.canvas().get(p));
+        if (p % 32 != 0)
+          seen.detail += std::abs(red - static_cast<int>(R(engine.canvas().get(p - 1)))) / (992.0 * frames);
+        if (i > 0)
+          seen.change += std::abs(red - previous[p]) / (1024.0 * (frames - 1));
+        previous[p] = red;
+      }
+    }
+    return seen;
+  };
+  const Seen normal = watch(64, 64, 0), wide = watch(64, 0, 0), fast = watch(255, 64, 0), turning = watch(64, 64, 31);
+  printf("      detail at zoom 0 and 64: %.1f %.1f; change at speed 64 and 255, and turning: %.1f %.1f %.1f\n",
+         wide.detail, normal.detail, normal.change, fast.change, turning.change);
+  check(wide.detail * 2 < normal.detail, "Zoom sets how fine the landscape is");
+  check(normal.change > 0 && normal.change < fast.change, "Speed sets how fast it moves");
+  check(normal.change < turning.change, "Rotation speed turns it");
+}
+
+// --- Ants -------------------------------------------------------------------
+
+void test_ants() {
+  printf("Ants\n");
+  struct Seen {
+    double lit{0};  // mean pixels lit
+    bool food{false};
+  };
+  const auto watch = [](int intensity, int custom1, bool gather) {
+    Seen seen;
+    Engine engine;
+    if (!engine.init(200, 1) || !engine.set_effect("Ants")) {
+      check(false, "Ants runs");
+      return seen;
+    }
+    engine.set_palette(2);  // "* Color 1", so white can only be food
+    engine.set_primary_color(0x00FF0000u);
+    engine.set_intensity(static_cast<uint8_t>(intensity));
+    engine.set_custom1(static_cast<uint8_t>(custom1));
+    engine.set_check1(gather);
+    const int frames = 2000;
+    for (int i = 0; i < frames; i++) {
+      engine.render(1000 + i * 23);
+      for (size_t x = 0; x < 200; x++) {
+        const uint32_t c = engine.canvas().get(x) & 0x00FFFFFFu;
+        seen.lit += (c != 0) / static_cast<double>(frames);
+        seen.food = seen.food || c == WHITE;
+      }
+    }
+    return seen;
+  };
+  const Seen one = watch(0, 0, false), many = watch(255, 0, false), big = watch(0, 255, false);
+  printf("      mean pixels lit: one ant %.1f, 13 ants %.1f, one ant at full size %.1f\n", one.lit, many.lit, big.lit);
+  check(one.lit > 0.9 && one.lit < 1.1, "# of ants at 0 is one ant, of one pixel");
+  check(many.lit > 8 && many.lit <= 13, "and at 255 thirteen on 200 pixels");
+  check(big.lit > 15 && big.lit <= 20, "Ant size goes up to 20 pixels");
+  check(!many.food && watch(255, 0, true).food, "ants carry food only when they gather it");
+}
+
+// --- Dissolve Plus ----------------------------------------------------------
+
+/* Counts the times the strip goes from full to all background. Over a colour
+ * the fade rounds to a stop short of it, which upstream waits on for good with
+ * Complete on (PORTING.md, 43). */
+void test_dissolve_plus() {
+  printf("Dissolve Plus\n");
+  const auto cycles = [](uint32_t background, int fade) {
+    Engine engine;
+    if (!engine.init(60, 1) || !engine.set_effect("Dissolve Plus")) {
+      check(false, "Dissolve Plus runs");
+      return 0;
+    }
+    engine.set_secondary_color(background);
+    engine.set_speed(255);
+    engine.set_intensity(255);
+    engine.set_custom1(255);
+    engine.set_custom3(static_cast<uint8_t>(fade));
+    int seen = 0;
+    bool full = false;
+    for (int i = 0; i < 6000; i++) {
+      engine.render(1000 + i * 23);
+      size_t empty = 0;
+      for (size_t x = 0; x < 60; x++)
+        empty += engine.canvas().get(x) == background;
+      if (empty == 0)
+        full = true;
+      if (empty == 60 && full) {
+        full = false;
+        seen++;
+      }
+    }
+    return seen;
+  };
+  const int black = cycles(0x00000000u, 16), blue = cycles(0x00102040u, 16), at_once = cycles(0x00102040u, 0);
+  printf("      times emptied in 6000 frames: over black %d, over blue %d, over blue with no fade %d\n", black, blue,
+         at_once);
+  check(black > 2, "it fills and empties over black");
+  check(blue > 2, "and over a colour");
+  check(at_once > blue, "Fade rate 0 drops a pixel at once");
+
+  Engine engine;
+  if (!engine.init(60, 1) || !engine.set_effect("Dissolve Plus")) {
+    check(false, "Dissolve Plus runs");
+    return;
+  }
+  engine.set_speed(255);
+  engine.set_intensity(255);
+  engine.set_custom1(255);
+  engine.set_custom2(255);  // keep the last one
+  engine.set_custom3(0);
+  engine.set_check3(true);
+  size_t lit = 0;
+  for (int i = 0; i < 3000; i++) {
+    engine.render(1000 + i * 23);
+    lit = 0;
+    for (size_t x = 0; x < 60; x++)
+      lit += engine.canvas().get(x) != 0;
+  }
+  check(lit == 1, "Last one leaves a single pixel lit");
+}
+
+// --- Spinning Wheel ---------------------------------------------------------
+
+void test_spinning_wheel() {
+  printf("Spinning Wheel\n");
+  // The lit pixel on every frame of one strip, the first of them if several.
+  const auto positions = [](bool spin, int custom1, size_t &size) {
+    std::vector<int> seen;
+    Engine engine;
+    if (!engine.init(60, 1) || !engine.set_effect("Spinning Wheel")) {
+      check(false, "Spinning Wheel runs");
+      return seen;
+    }
+    engine.set_custom1(static_cast<uint8_t>(custom1));
+    engine.set_check1(spin);
+    for (int i = 0; i < 3000; i++) {
+      engine.render(1000 + i * 23);
+      int first = -1;
+      size = 0;
+      for (int x = 0; x < 60; x++) {
+        if ((engine.canvas().get(x) & 0x00FFFFFFu) == 0)
+          continue;
+        size++;
+        if (first < 0)
+          first = x;
+      }
+      seen.push_back(first);
+    }
+    return seen;
+  };
+  size_t small = 0, large = 0;
+  const std::vector<int> still = positions(false, 0, small), spun = positions(true, 0, small);
+  positions(true, 255, large);
+  check(std::all_of(still.begin(), still.end(), [](int x) { return x <= 0 || x == 59; }),
+        "without Spin me! it stays at the start");
+  // A stop is three seconds on one pixel; after it the wheel starts again.
+  int stops = 0, held = 0;
+  std::set<int> where;
+  for (size_t i = 1; i < spun.size(); i++) {
+    held = spun[i] == spun[i - 1] ? held + 1 : 0;
+    if (held == 130) {
+      stops++;
+      where.insert(spun[i]);
+    }
+  }
+  printf("      %d stops in 69 s, on %u pixels\n", stops, static_cast<unsigned>(where.size()));
+  check(stops >= 3, "it stops, waits and spins again");
+  check(where.size() > 1, "and not always in the same place");
+  check(small == 1 && large == 10, "Spinner size goes from 1 to 10 pixels");
+}
+
+// --- Jack-o-Lantern ---------------------------------------------------------
+
+void test_jack_o_lantern() {
+  printf("Jack-o-Lantern\n");
+  // Candle light seen through the face on the fullest frame of the last of
+  // three seconds, in pixels. Skin, candle and stem are red, green and blue.
+  const auto face = [](float volume, bool real_audio, bool animate, size_t &stem) {
+    SteadyAudio audio;
+    audio.d.volume_smth = volume;
+    if (real_audio)
+      set_audio_source(&audio);
+    Engine engine;
+    size_t most = 0;
+    if (engine.init(64, 64) && engine.set_effect("Jack-o-Lantern")) {
+      engine.set_check2(animate);
+      engine.set_check3(true);
+      engine.set_primary_color(0x00FF0000u);
+      engine.set_secondary_color(0x0000FF00u);
+      engine.set_tertiary_color(0x000000FFu);
+      for (int i = 0; i < 130; i++) {
+        engine.render(1000 + i * 23);
+        size_t lit = 0;
+        stem = 0;
+        for (size_t p = 0; p < 64 * 64; p++) {
+          const uint32_t c = engine.canvas().get(p);
+          lit += G(c) > R(c);
+          stem += B(c) == 255;
+        }
+        if (i >= 87)
+          most = std::max(most, lit);
+      }
+    }
+    set_audio_source(nullptr);
+    return most;
+  };
+  size_t stem = 0;
+  const size_t shut = face(0, true, false, stem), loud = face(200, true, false, stem);
+  const size_t alone = face(0, true, true, stem), simulated = face(0, false, false, stem);
+  printf("      face pixels lit: silence %u, loud %u, animated in silence %u, no microphone %u\n",
+         static_cast<unsigned>(shut), static_cast<unsigned>(loud), static_cast<unsigned>(alone),
+         static_cast<unsigned>(simulated));
+  check(shut > 0 && loud > shut + 50, "sound opens the mouth");
+  check(alone > shut, "Animate in silence moves it without sound");
+  check(simulated > shut, "and it always moves with no microphone");
+  check(stem > 0, "Custom colors takes the three segment colours");
+}
+
+// --- Blurz Plus -------------------------------------------------------------
+
+void test_blurz_plus() {
+  printf("Blurz Plus\n");
+  // Where the light is on a strip of 160, as a mean position weighted by brightness.
+  const auto place = [](float peak, int band, bool freq_map, bool scanner, float volume) {
+    SteadyAudio audio;
+    audio.d.volume_smth = volume;
+    audio.d.fft_major_peak = peak;
+    for (int i = 0; i < 16; i++)
+      audio.d.fft_result[i] = band < 0 || band == i ? 200 : 0;
+    set_audio_source(&audio);
+    Engine engine;
+    double sum = 0, weight = 0;
+    if (engine.init(160, 1) && engine.set_effect("Blurz Plus")) {
+      engine.set_check1(freq_map);
+      engine.set_check2(scanner);
+      for (int i = 0; i < 400; i++) {
+        engine.render(1000 + i * 23);
+        for (int x = 0; x < 160; x++) {
+          const uint32_t c = engine.canvas().get(x);
+          const double v = R(c) + G(c) + B(c);
+          sum += v * x;
+          weight += v;
+        }
+      }
+    }
+    set_audio_source(nullptr);
+    return weight > 0 ? sum / weight : -1.0;
+  };
+  const double low = place(100, -1, true, false, 100), high = place(8000, -1, true, false, 100);
+  const double bass = place(100, 1, false, true, 100), treble = place(100, 14, false, true, 100);
+  printf("      FreqMap at 100 Hz and 8 kHz: %.0f %.0f of 160; GEQ Scanner on bands 1 and 14: %.0f %.0f\n", low, high,
+         bass, treble);
+  check(low >= 0 && low < 40 && high > 120, "FreqMap places the blob by frequency");
+  check(bass >= 0 && bass < 40 && treble > 120, "GEQ Scanner places it by band");
+  check(place(100, -1, false, false, 0) < 0, "silence draws nothing");
+}
+
+// --- PS Comet ---------------------------------------------------------------
+
+/* 200 columns is more than the particle system has sources, and upstream then
+ * leaves the right of the panel empty (PORTING.md, 43). */
+void test_ps_comet() {
+  printf("PS Comet\n");
+  const auto columns = [](int width, int intensity, int &rightmost) {
+    Engine engine;
+    size_t lit = 0;
+    rightmost = -1;
+    if (!engine.init(width, 16) || !engine.set_effect("PS Comet")) {
+      check(false, "PS Comet runs");
+      return lit;
+    }
+    engine.set_intensity(static_cast<uint8_t>(intensity));
+    for (int i = 0; i < 2000; i++) {
+      engine.render(1000 + i * 23);
+      for (int x = 0; x < width; x++) {
+        for (int y = 0; y < 16; y++) {
+          if ((engine.canvas().get(y * width + x) & 0x00FFFFFFu) != 0) {
+            lit++;
+            rightmost = std::max(rightmost, x);
+            break;
+          }
+        }
+      }
+    }
+    return lit;
+  };
+  int right = 0, wide = 0;
+  const size_t many = columns(32, 255, right), few = columns(32, 0, right);
+  columns(200, 255, wide);
+  printf("      columns lit over 2000 frames at frequency 0 and 255: %u %u; rightmost of 200: %d\n",
+         static_cast<unsigned>(few), static_cast<unsigned>(many), wide);
+  check(few > 0 && few * 2 < many, "Comet Frequency brings more of them");
+  check(wide >= 195, "comets fall over the whole width of a wide panel");
+}
+
+// --- Analog Clock 2D --------------------------------------------------------
+
+LocalTime g_clock_time{};
+bool g_clock_set = true;
+bool test_clock_source(LocalTime &out) {
+  out = g_clock_time;
+  return g_clock_set;
+}
+
+void test_analog_clock() {
+  printf("Analog Clock 2D\n");
+  // The centre is 16, 16, the hands 8, 11 and 14 pixels long.
+  const auto draw = [](uint8_t hour, uint8_t minute, uint8_t second, bool seconds, Engine &engine) {
+    g_clock_time = {hour, minute, second};
+    if (!engine.init(33, 33) || !engine.set_effect("Analog Clock 2D"))
+      return false;
+    engine.set_check1(seconds);
+    engine.set_check2(false);
+    engine.set_primary_color(0xFF0000);
+    engine.set_secondary_color(0x00FF00);
+    engine.set_tertiary_color(0x0000FF);
+    for (int i = 0; i < 3; i++)
+      engine.render(1000 + i * 23);
+    return true;
+  };
+  const auto at = [](Engine &engine, int x, int y) { return engine.canvas().get(y * 33 + x) & 0x00FFFFFFu; };
+  const auto hands = [](Engine &engine) {
+    size_t lit = 0;
+    for (size_t i = 0; i < 33 * 33; i++) {
+      const uint32_t c = engine.canvas().get(i) & 0x00FFFFFFu;
+      lit += c == 0xFF0000 || c == 0x00FF00 || c == 0x0000FF;
+    }
+    return lit;
+  };
+
+  set_clock_source(test_clock_source);
+  {
+    Engine engine;
+    check(draw(3, 0, 30, true, engine) && at(engine, 22, 16) == 0xFF0000 && at(engine, 16, 8) == 0x00FF00 &&
+              at(engine, 16, 28) == 0x0000FF,
+          "3:00:30 points right, up and down");
+  }
+  {
+    Engine engine;
+    check(draw(21, 30, 0, false, engine) && at(engine, 16, 24) == 0x00FF00 && at(engine, 11, 14) == 0xFF0000,
+          "21:30 is half past nine");
+  }
+  {
+    Engine engine;
+    g_clock_set = false;
+    check(draw(3, 0, 30, true, engine) && hands(engine) == 0 && at(engine, 16, 0) == 0x333333,
+          "a clock that is not set yet has a dial and no hands");
+    g_clock_set = true;
+  }
+  set_clock_source(nullptr);
+  {
+    Engine engine;
+    check(draw(0, 0, 0, true, engine) && hands(engine) > 0, "with no source the simulator's clock runs");
+  }
+}
+
 // --- circles --------------------------------------------------------------------
 
 /* WLED #5798. The filled disc stopped at the exact radius, which leaves one
@@ -1567,6 +2190,19 @@ int main() {
   test_color_fade_video();
   test_meteor_options();
   test_hourglass_fill();
+  test_xmas_twinkle();
+  test_morse_code();
+  test_diffusion_fire();
+  test_lava_lamp();
+  test_magma();
+  test_perlinscape();
+  test_ants();
+  test_dissolve_plus();
+  test_spinning_wheel();
+  test_jack_o_lantern();
+  test_blurz_plus();
+  test_ps_comet();
+  test_analog_clock();
   test_circles();
   test_arc_mapping();
   test_arc_particle_buffer();

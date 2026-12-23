@@ -57,7 +57,7 @@ CRGBPalette16 rendered_palette(uint8_t palette) {
 
 void test_default_build() {
   printf("nothing set: today's list\n");
-  check(fx::palette_count() == 72, "palette_count() is still 72");
+  check(fx::palette_count() == 73, "palette_count() is still 73");
   check(fx::palette_index("Team") == -1, "'Team' is not a palette until it is set");
   check(std::string(fx::palette_name(200)).empty(), "palette_name(200) is \"\"");
   check(fx::custom_palette_id(0) == -1, "custom_palette_id(0) is -1");

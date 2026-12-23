@@ -56,7 +56,7 @@ typedef struct {
   int check1;             /* 0 or 1, or -1 */
   int check2;
   int check3;
-  int palette;            /* palette ID 0 to 71, or -1. Ignored when team_count is set */
+  int palette;            /* palette ID 0 to 72, or -1. Ignored when team_count is set */
   int map1d2d;            /* WLED's "Expand 1D FX" mapping for a 1D effect on a matrix, or -1 */
 
   /* Colour slots 1 to 3, 0x00RRGGBB, used where the matching bit of

@@ -12,9 +12,17 @@
 #ifdef USE_DISPLAY
 #include "esphome/components/display/display.h"
 #endif
+#ifdef USE_TIME
+#include "esphome/components/time/real_time_clock.h"
+#endif
 
 namespace esphome {
 namespace wled_fx {
+
+#ifdef USE_TIME
+// What `time_id:` sets: the clock the effects that show the time read.
+void set_time_source(time::RealTimeClock *source);
+#endif
 
 /* Shared runtime surface. Both front ends own an Engine and expose the same
  * controls, so the actions and the select / number / switch platforms work

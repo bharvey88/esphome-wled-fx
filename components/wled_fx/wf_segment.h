@@ -3,6 +3,8 @@
 /* Derived from WLED 16.0.1 wled00/FX.h (class Segment), wled00/FX_fcn.cpp and
  * wled00/FX_2Dfcn.cpp.
  * Copyright (c) 2016 Harm Aldick, Segment class (c) 2022 Blaz Kristan (@blazoncek),
+ * FX_2Dfcn.cpp (c) 2022 Blaz Kristan (https://blaz.at/home), parts of it adapted
+ * from WLED Sound Reactive,
  * (c) 2016-present Christian Schwinne and individual WLED contributors.
  * Licensed under the EUPL v. 1.2 or later, distributed here under GPLv3 per the
  * EUPL Article 5 compatibility clause.

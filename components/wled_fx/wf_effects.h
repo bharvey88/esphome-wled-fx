@@ -1,7 +1,8 @@
 #pragma once
 
 /* Shared prologue for every effect translation unit. Effect files include this and
- * nothing else from the engine. See PORTING.md for the transform rules. */
+ * nothing else from the engine. See PORTING.md for the transform rules, and
+ * wf_fx_shared.h for the WLED attribution and licence notice. */
 
 #include <algorithm>
 #include <cmath>

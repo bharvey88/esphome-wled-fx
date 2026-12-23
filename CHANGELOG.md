@@ -52,6 +52,8 @@ effect looks, which follows upstream WLED.
   - Large particles with wrap on a matrix or strip narrower than the particle
     (5 px or under on a matrix, under 10 px on a strip) wrote outside the
     canvas.
+- Rounder circles in Blobs, from WLED (#5798): a blob of radius 2 or more no
+  longer has a single pixel sticking out on each side. No other effect changes.
 
 ## 0.7.0 (2026-12-21)
 

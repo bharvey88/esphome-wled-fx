@@ -1573,3 +1573,41 @@ specified.
     `tools/sim/expected_names.py` lists it. WLED-MM's Paintbrush declares
     `pal=72`, which is WLED-MM's Audio Responsive Hue; here it declares 6,
     Party, which is what it drew while 72 was no palette.
+
+46. **Circles carry WLED's fix from after 16.0.1 (#5798).** `fill_circle()`
+    without `soft` drew the pixels within the exact radius, which leaves one
+    pixel alone at each of the four ends. It now draws those within half a
+    pixel more (`x * x + y * y < r * r + r`). `draw_circle()` without `soft`
+    stepped its error term with the x and y of the next pixel, so the outline
+    cut inside the circle, by up to 1.2 pixels; it now steps before moving, as
+    Bresenham's does. The `soft` versions draw the same as before.
+
+    Blobs is the only effect that calls either one without `soft`.
+    `effect_test` draws both at radius 2 to 32 and holds every pixel to its
+    true distance from the centre. Before the fix the filled circles had 1,888
+    wrong pixels, and the outlines 1,128 pixels over half a pixel off and 9
+    gaps. `golden.txt` changes for Blobs and the other 222 effects draw the
+    same.
+
+47. **The arc mapping carries WLED's fix from after 16.0.1 (#4994), and sizes
+    the particle buffer to match, which upstream doesn't.**
+    - A ring was sampled by angle, which left pixels no ring touched. It is
+      now walked with Barrera's circle algorithm in whole numbers, and every
+      pixel is on a ring.
+    - The number of rings is the diagonal rounded to nearest, where it was
+      rounded down, so 64x64 has 91 rings instead of 90.
+    - Reading ring `i` back looked at `(i, 0)` only, so every ring past the
+      right hand edge read black, and on a tall matrix some that upstream
+      reads down the left edge. It now reads a pixel on the ring, as WLED
+      `main` does.
+    - The 1D particle system draws a mapped effect into its own buffer, sized
+      by WLED's `maxMappingLength()`. WLED `main` still rounds the diagonal
+      down there, one pixel short of the rings at 64x64 (2026-12-22), and
+      PS Fire 1D writes past its block. Here both call
+      `Segment::arc_length()`.
+
+    `effect_test` draws every ring at 12 sizes: no pixel may be left over and
+    each ring, drawn alone, must read back what was drawn on it. Before the fix both
+    failed. `golden.txt` changes for the nine effects that use the arc by
+    default (Freqwave, Waterfall, DJ Light, Gravcenter, Gravimeter, Matripix,
+    Noisefire, Noisemeter and Pixelwave) and the other 214 draw the same.

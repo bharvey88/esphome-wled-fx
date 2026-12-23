@@ -2061,6 +2061,128 @@ void test_analog_clock() {
   }
 }
 
+// --- circles --------------------------------------------------------------------
+
+/* WLED #5798. The filled disc stopped at the exact radius, which leaves one
+ * pixel alone at each of the four ends; the hard edged outline stepped its error
+ * term with the next pixel's x and y, and cut up to 1.2 pixels inside the circle.
+ * Both are held to the true distance from the centre here, in squares: half a
+ * pixel either side of r is r * r - r to r * r + r. */
+void test_circles() {
+  printf("circles\n");
+  constexpr int SIZE = 72, C = SIZE / 2;
+  Engine engine;
+  if (!engine.init(SIZE, SIZE) || !engine.set_effect("Blobs")) {
+    check(false, "a 72x72 canvas");
+    return;
+  }
+  Segment &seg = engine.segment();
+  using Mask = std::vector<uint8_t>;
+  const auto draw = [&](bool filled, int radius) {
+    seg.fill(0);
+    if (filled)
+      seg.fill_circle(C, C, radius, 0xFFFFFF);
+    else
+      seg.draw_circle(C, C, radius, 0xFFFFFF);
+    Mask mask(SIZE * SIZE);
+    for (int y = 0; y < SIZE; y++)
+      for (int x = 0; x < SIZE; x++)
+        mask[y * SIZE + x] = seg.get_pixel_color_xy(x, y) != 0;
+    return mask;
+  };
+  int wrong = 0, off = 0, gaps = 0;
+  for (int radius = 2; radius <= 32; radius++) {
+    const Mask disc = draw(true, radius);
+    const Mask ring = draw(false, radius);
+    const int inner = radius * radius - radius, outer = radius * radius + radius;
+    // The columns of the lower right octant the outline has a pixel in.
+    std::vector<uint8_t> column(radius + 1);
+    for (int y = 0; y < SIZE; y++) {
+      for (int x = 0; x < SIZE; x++) {
+        const int dx = x - C, dy = y - C;
+        const int d2 = dx * dx + dy * dy;
+        wrong += disc[y * SIZE + x] != (d2 < outer);
+        if (!ring[y * SIZE + x])
+          continue;
+        off += d2 <= inner || d2 > outer;
+        if (dx >= 0 && dy >= dx && dx <= radius)
+          column[dx] = 1;
+      }
+    }
+    for (int x = 0; 2 * x * x <= radius * radius; x++)
+      gaps += !column[x];
+  }
+  printf("      radius 2 to 32: %d wrong disc pixels, %d outline pixels over half a pixel off, %d gaps\n", wrong, off,
+         gaps);
+  check(wrong == 0, "a filled circle is every pixel within half a pixel of its radius");
+  check(off == 0 && gaps == 0, "the outline follows the circle all the way round");
+}
+
+// --- the arc mapping ------------------------------------------------------------
+
+/* WLED #4994. The arc mapping draws a 1D effect as rings around the top left
+ * corner. The rings were sampled by angle, which left pixels on larger panels
+ * that no ring touched, and reading a ring back looked along the top edge only,
+ * so every ring wider than the panel read black. */
+void test_arc_mapping() {
+  printf("The arc mapping\n");
+  static const int SIZES[][2] = {{2, 2},   {2, 9},   {9, 2},    {3, 2},    {16, 16}, {31, 17},
+                                 {32, 64}, {64, 32}, {64, 64}, {128, 64}, {64, 128}, {128, 128}};
+  constexpr uint32_t BACK = 0x010203;
+  int undrawn = 0, misread = 0;
+  for (const auto &size : SIZES) {
+    const int w = size[0], h = size[1];
+    Engine engine;
+    if (!engine.init(w, h) || !engine.set_effect("Blobs")) {
+      check(false, "a canvas for the arc mapping");
+      return;
+    }
+    Segment &seg = engine.segment();
+    seg.map1d2d = M12_P_ARC;
+    const int rings = static_cast<int>(seg.length());
+    // Each ring alone, on a background no ring uses, must read back as itself.
+    for (int i = 0; i < rings; i++) {
+      seg.fill(BACK);
+      seg.set_pixel_color(i, 0xFFFFFF);
+      misread += seg.get_pixel_color(i) != 0xFFFFFF;
+    }
+    // All of them, innermost first, must leave nothing of the background.
+    seg.fill(BACK);
+    for (int i = 0; i < rings; i++)
+      seg.set_pixel_color(i, 0x100000u + i);
+    int left = 0;
+    for (int y = 0; y < h; y++)
+      for (int x = 0; x < w; x++)
+        left += seg.get_pixel_color_xy(x, y) == BACK;
+    undrawn += left;
+    if (left != 0)
+      printf("      %dx%d: %d pixels no ring draws\n", w, h, left);
+  }
+  printf("      over 12 sizes: %d pixels no ring draws, %d rings that read back wrong\n", undrawn, misread);
+  check(undrawn == 0, "every pixel is on a ring");
+  check(misread == 0, "every ring reads back what was drawn on it");
+}
+
+/* The 1D particle system draws a mapped effect into its own buffer, one entry
+ * per ring. PS Fire 1D keeps nothing after that buffer, so the sanitizers stop
+ * on it when it is a ring short. 64x64 is a size where the diagonal rounds up
+ * (90.5 to 91) and is longer than the pinwheel. */
+void test_arc_particle_buffer() {
+  printf("1D particles on the arc mapping\n");
+  Engine engine;
+  if (!engine.init(64, 64) || !engine.set_effect("PS Fire 1D")) {
+    check(false, "PS Fire 1D runs at 64x64");
+    return;
+  }
+  engine.segment().map1d2d = M12_P_ARC;
+  uint32_t now = 1000;
+  run(engine, 200, now);
+  const unsigned rings = engine.segment().length();
+  const unsigned room = particleMaxMappingLength(engine.segment());
+  printf("      %u rings, room for %u\n", rings, room);
+  check(rings == 91 && room >= rings, "the particle buffer holds every ring");
+}
+
 int main() {
   test_clock_wrap();
   test_stream_past_16_bits();
@@ -2081,6 +2203,9 @@ int main() {
   test_blurz_plus();
   test_ps_comet();
   test_analog_clock();
+  test_circles();
+  test_arc_mapping();
+  test_arc_particle_buffer();
   test_scrolling_text();
   test_control_defaults();
   test_palette_defaults();

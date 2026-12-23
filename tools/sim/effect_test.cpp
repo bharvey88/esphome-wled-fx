@@ -10,7 +10,8 @@
 // within a step after an hour, whether Gravimeter brightens with the
 // volume all the way up, what Meteor's and PS Hourglass's new options do, and
 // whether the effects from outside WLED 16.0.1's FX.cpp (Xmas Twinkle, Morse
-// Code and the ones from its usermods) and Blurz Plus do what their controls say.
+// Code and the ones from its usermods), Blurz Plus, Pong and 3D Cube do what
+// their controls say.
 //
 // Exit status is the number of failures.
 
@@ -396,14 +397,14 @@ void test_palette_defaults() {
     }
     printf("  %zu effects declare a palette, %zu leave it alone\n", declared, silent);
     /* Stock WLED 16.0.1 declares `pal=` on 59 of its 216 metadata strings, and
-     * this build on 68 of 236, the extras being four WLED-MM effects and five
+     * this build on 69 of 238, the extras being five WLED-MM effects and five
      * from WLED's usermods. Round 2
      * reported "104 of 223 declare pal=" and "112 of 216 reset the palette".
      * Those came from a device readback taken during a capture run, where the
      * palette an effect inherits is whatever the effect before it left, so
      * they count carried-over values and not declarations. The behaviour is
      * real and was reproduced on the device directly; the counts are not. */
-    check(declared == 68 && silent == 168, "the counts are upstream's 59 plus four MM and five usermod effects");
+    check(declared == 69 && silent == 169, "the counts are upstream's 59 plus five MM and five usermod effects");
   }
 
   // si and m12 are the other two keys upstream only applies when present.
@@ -1059,8 +1060,8 @@ void test_output_availability() {
   }
   printf("      %zu registered, panel %zu, strip %zu, panel with the opt-in %zu\n", total, panel, strip,
          panel_opt);
-  check(total == 236, "236 effects are registered");
-  check(panel == 71, "a 2D output offers 71 effects, which is what the tour's Panel group walks");
+  check(total == 238, "238 effects are registered");
+  check(panel == 73, "a 2D output offers 73 effects, which is what the tour's Panel group walks");
   check(panel_opt == total, "include_1d_effects offers every one of them, which is why Panel is needed");
   check(panel + strip >= total, "every effect runs on at least one shape");
 
@@ -1962,6 +1963,133 @@ void test_blurz_plus() {
   check(place(100, -1, false, false, 0) < 0, "silence draws nothing");
 }
 
+// --- Pong -------------------------------------------------------------------
+
+/* As MM has it, the ball jumps past the rackets: at the default speed neither
+ * one is hit in ten minutes at any of these sizes (PORTING.md, 48). */
+void test_pong() {
+  printf("Pong\n");
+  struct Seen {
+    int left{0};      // times each racket turns white
+    int right{0};
+    int max_step{0};  // most columns the ball crosses in one frame
+  };
+  const auto watch = [](int width, int height, int speed, int frames) {
+    Seen seen;
+    Engine engine;
+    if (!engine.init(width, height) || !engine.set_effect("Pong")) {
+      check(false, "Pong runs");
+      return seen;
+    }
+    engine.set_speed(static_cast<uint8_t>(speed));
+    bool was_left = false, was_right = false;
+    int last = -1;
+    for (int i = 0; i < frames; i++) {
+      engine.render(1000 + i * 23);
+      bool left = false, right = false;
+      int ball = -1;
+      for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) {
+          const uint32_t c = engine.canvas().get(y * width + x) & 0x00FFFFFFu;
+          left |= x == 0 && c == WHITE;
+          right |= x == width - 1 && c == WHITE;
+          // The score is in the top 6 rows, the net in the middle column.
+          if (c != 0 && y >= 6 && x != 0 && x != width - 1 && x != width / 2)
+            ball = x;
+        }
+      }
+      seen.left += left && !was_left;
+      seen.right += right && !was_right;
+      if (ball >= 0 && last >= 0)
+        seen.max_step = std::max(seen.max_step, std::abs(ball - last));
+      last = ball;
+      was_left = left;
+      was_right = right;
+    }
+    return seen;
+  };
+  const int sizes[][2] = {{16, 16}, {64, 32}, {64, 64}};
+  for (const auto &size : sizes) {
+    const Seen seen = watch(size[0], size[1], 128, 26000);
+    printf("      %dx%d, ten minutes: left racket hit %d times, right %d; ball moves %d columns a frame at most\n",
+           size[0], size[1], seen.left, seen.right, seen.max_step);
+    check(seen.left > 100 && seen.right > 100, "both rackets hit the ball at the default speed");
+    check(seen.max_step <= 5, "the ball never moves further than Speed says, 128 / 30 pixels");
+  }
+  check(watch(64, 64, 0, 500).max_step == 0, "Speed 0 holds the ball still");
+
+  // The colours of the first frame, the two rackets first.
+  const auto colors = [](int palette) {
+    std::vector<uint32_t> seen;
+    Engine engine;
+    if (engine.init(32, 32) && engine.set_effect("Pong")) {
+      engine.set_palette(palette);
+      engine.set_primary_color(GREEN);
+      engine.render(1000);
+      for (int x : {0, 31, 16})
+        seen.push_back(engine.canvas().get(16 * 32 + x) & 0x00FFFFFFu);
+    }
+    return seen;
+  };
+  const auto plain = colors(0), rainbow = colors(11);
+  check(plain.size() == 3 && plain[0] == GREEN && plain[1] == GREEN && plain[2] == GREEN,
+        "without a palette everything takes the first colour");
+  check(rainbow.size() == 3 && rainbow[0] != rainbow[1] && rainbow[0] != 0 && rainbow[1] != 0,
+        "with one the two rackets differ");
+}
+
+// --- 3D Cube ----------------------------------------------------------------
+
+/* As MM has it, the cube turns a degree a frame. Here it goes by time
+ * (PORTING.md, 48), so frames drawn at the same moment match at any rate. */
+void test_3d_cube() {
+  printf("3D Cube\n");
+  constexpr int SIDE = 64;
+  constexpr uint32_t TURN = 360 * FRAMETIME;
+  // A turn and the first frame of the next, a frame every step ms, and the widest column span of any.
+  const auto turn = [](int intensity, uint32_t step, int &span) {
+    std::vector<std::vector<uint32_t>> frames;
+    span = 0;
+    Engine engine;
+    if (!engine.init(SIDE, SIDE) || !engine.set_effect("3D Cube")) {
+      check(false, "3D Cube runs");
+      return frames;
+    }
+    engine.set_palette(11);  // Rainbow, since its own default changes with time
+    engine.set_intensity(static_cast<uint8_t>(intensity));
+    for (uint32_t t = 0; t <= TURN; t += step) {
+      engine.render(1000 + t);
+      std::vector<uint32_t> frame(SIDE * SIDE);
+      int first = SIDE, last = -1;
+      for (int p = 0; p < SIDE * SIDE; p++) {
+        frame[p] = engine.canvas().get(p) & 0x00FFFFFFu;
+        if (frame[p] != 0) {
+          first = std::min(first, p % SIDE);
+          last = std::max(last, p % SIDE);
+        }
+      }
+      span = std::max(span, last - first + 1);
+      frames.push_back(std::move(frame));
+    }
+    return frames;
+  };
+  int small = 0, normal = 0;
+  turn(32, FRAMETIME, small);
+  const auto frames = turn(128, FRAMETIME, normal);
+  printf("      widest over a turn at Perspective 32 and 128: %d %d of %d columns\n", small, normal, SIDE);
+  check(small > 0 && small < normal, "Perspective makes the cube larger");
+  if (frames.size() == 361) {
+    check(frames[0] == frames[360], "it is back where it started after a turn");
+    check(frames[0] != frames[90], "and it turns in between");
+    int span = 0;
+    const auto slow = turn(128, 3 * FRAMETIME, span);
+    bool same = slow.size() == 121;
+    for (size_t i = 0; same && i < slow.size(); i++)
+      same = slow[i] == frames[i * 3];
+    check(same, "at a third of the frame rate it turns as fast");
+  }
+}
+
 // --- PS Comet ---------------------------------------------------------------
 
 /* 200 columns is more than the particle system has sources, and upstream then
@@ -2201,6 +2329,8 @@ int main() {
   test_spinning_wheel();
   test_jack_o_lantern();
   test_blurz_plus();
+  test_pong();
+  test_3d_cube();
   test_ps_comet();
   test_analog_clock();
   test_circles();

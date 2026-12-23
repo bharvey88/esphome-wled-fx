@@ -57,6 +57,10 @@ the allocation can happen again after setup.
 | Row scratch for `move_x`/`move_y`, `Segment::set_canvas()` | max(w, h) x 4 B: 256 B | `platform_alloc_fast()` | setup | no |
 | Pinwheel line table, same place | 4 x (max(w, h) + 2) x 2 B: 528 B | `platform_alloc_fast()` | setup | no |
 | Display frame buffer, `WledFxDisplay::setup()` | w x h x 2 B for RGB565, x 3 for RGB888: 8,192 or 12,288 B | `platform_alloc_fast()`, asked after the canvas | setup | no |
+| Output gamma table, `WledFxDisplay::setup()` | 256 B, only when `gamma_correct` is not 1.0 (1.0 is the identity and needs none) | `platform_alloc()`, PSRAM first; read only when the brightness table is rebuilt | setup | no, never freed |
+| Crossfade canvas and segment, `Engine::init()` | the second canvas, (w x h + 16) x 4 B, plus a 168 B canvas and segment pair; only with `transition:` above 0 | the pair internal (`new`), since after a crossfade it can hold the running effect; the canvas `platform_alloc()` | setup | no |
+| Random palette tables and one-shot state, `Engine::init()` | 108 B and 48 B | `platform_alloc()`, PSRAM first; the palette is stepped once a frame and copied once per palette load, never read per pixel | setup | no, never freed |
+| Custom palette table, the first `set_custom_palette()` | 4 x 48 B: 192 B | `platform_alloc()`, PSRAM first; a palette is copied out once per palette load, not read per pixel | the first custom palette set | no, never freed |
 | Effect select name arena | 652 B for the 64 effects a 2D output offers, 2,299 B for all 223, 1,736 B for the 167 a 1D output offers; from ESPHome 2026.11.0 the option list too, 4 B an effect in front of the names (256 B for 64, 892 B for 223) | `RAMAllocator`, PSRAM first | setup | no, never freed |
 | Palette select option list | none from ESPHome 2026.11.0 without custom palettes: `SelectTraits::set_options_static()` points at `PALETTE_NAMES` in flash. With custom palettes, 4 B an option, 292 B for 73 | internal (ESPHome copies the list) | setup, and again when a custom palette is set or cleared | when the custom palettes change |
 | Select option pointer list before ESPHome 2026.11.0, `SelectTraits::set_options()` | 4 B an option: 256 B for 64 effects, 288 B for the 72 palettes | internal (ESPHome copies the list) | setup | no |
@@ -70,7 +74,9 @@ The component objects themselves are not on the heap. ESPHome's code generator
 puts them in static storage, so they count in the static RAM figure a build
 prints, not in the free heap. From the `m1-hub75-audio` ELF: the audio source is
 7,824 B (most of it the 4 KB FFT buffer, the 2 KB window and the 1 KB sample
-block), the display component 952 B.
+block), the display component 952 B on 0.6.2. In Game Day Scoreboard's build on
+0.7.1, which sets `gamma_correct: 1.0` and uses no crossfade or custom palette,
+the display component is 880 B.
 
 ## When an effect changes
 
@@ -134,8 +140,8 @@ with wifi up, so both example configurations set `double_buffer: false`.
 `bit_depth` scales it: 6 bit planes instead of 8 is three quarters of it.
 
 Things that do not scale with the panel: the select arenas, the audio ring
-buffer and FFT task, the four custom palettes (`Team` to `Team 4`, 48 B each
-in static RAM), the dither, frame pacing and the power estimate (none of the
+buffer and FFT task, the four custom palettes (`Team` to `Team 4`, 48 B each,
+made by the first one set), the dither, frame pacing and the power estimate (none of the
 three allocates; full white at 16384 pixels sums to 12,533,760, well inside the
 32 bit total, which `wled_fx_output_test` checks at 256x64), and the static RAM
 of the build (the component objects

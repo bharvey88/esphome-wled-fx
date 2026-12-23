@@ -25,11 +25,12 @@ inline uint8_t scale_channel(uint8_t value, uint8_t brightness) {
 /* The table every pixel goes through: gamma first, then the master brightness,
  * then the cap, each a plain linear scale of what the stage before it produced.
  * Rebuilt only when one of the two brightnesses moves, never per frame, so the
- * per-pixel cost is three lookups whatever the settings are. */
+ * per-pixel cost is three lookups whatever the settings are. A null
+ * `gamma_lut` is gamma 1.0, the identity. */
 inline void build_output_lut(const uint8_t gamma_lut[256], uint8_t brightness, uint8_t max_brightness,
                              uint8_t out[256]) {
   for (int i = 0; i < 256; i++) {
-    uint8_t v = gamma_lut[i];
+    uint8_t v = gamma_lut != nullptr ? gamma_lut[i] : static_cast<uint8_t>(i);
     if (brightness != 255)
       v = scale_channel(v, brightness);
     if (max_brightness != 255)

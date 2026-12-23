@@ -34,11 +34,11 @@ def committed_as_flash() -> dict:
     }
 
 
-def run_check(flash: dict, tmp_path: pathlib.Path) -> subprocess.CompletedProcess:
+def run_check(flash: dict, tmp_path: pathlib.Path, *options: str) -> subprocess.CompletedProcess:
     path = tmp_path / "flash.json"
     path.write_text(json.dumps(flash), encoding="utf-8")
     return subprocess.run(
-        [sys.executable, str(TOOL), "check", "--flash", str(path)],
+        [sys.executable, str(TOOL), "check", "--flash", str(path), *options],
         capture_output=True,
         text=True,
         cwd=ROOT,
@@ -115,3 +115,12 @@ def test_shared_helpers_growing_fails(tmp_path):
     result = run_check(flash, tmp_path)
     assert result.returncode == 1, result.stdout
     assert "classes shared" in result.stdout
+
+
+def test_report_only_lists_a_real_change_and_passes(tmp_path):
+    flash = bump(committed_as_flash(), "Crazy Bees", 33)
+    flash["effects"] = [e for e in flash["effects"] if e["name"] != "Blurz"]
+    result = run_check(flash, tmp_path, "--report-only")
+    assert result.returncode == 0, result.stdout
+    assert "Crazy Bees flash: committed 1020 now 1053" in result.stdout
+    assert "Blurz: gone" in result.stdout

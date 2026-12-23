@@ -151,7 +151,7 @@ Tartan	47d1fc1b8ad042b3
 Spaceships	9ecb382fd6fdd050
 Crazy Bees	892393f4279410fb
 Ghost Rider	f67de9b2e908367c
-Blobs	179b8a3febab5370
+Blobs	5d2a80296d5ff6e1
 Drift Rose	d8147e033a74cb66
 Rotozoomer	aabefed2640e4c41
 Distortion Waves	b459ee29e4954072

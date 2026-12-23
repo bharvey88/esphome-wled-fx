@@ -22,7 +22,7 @@ matching them. What it does not cover: everything outside the `api` namespace
 effect's index, which depends on the build's `effects:` list, and how an
 effect looks, which follows upstream WLED.
 
-## 0.7.1 (unreleased)
+## 0.7.1 (2026-12-22)
 
 - Less static internal RAM: a display build holds 608 B less than 0.7.0 and
   40 B less than 0.6.2 (Game Day Scoreboard's Waveshare build, ESPHome
@@ -52,6 +52,8 @@ effect looks, which follows upstream WLED.
   - Large particles with wrap on a matrix or strip narrower than the particle
     (5 px or under on a matrix, under 10 px on a strip) wrote outside the
     canvas.
+- Rounder circles in Blobs, from WLED (#5798): a blob of radius 2 or more no
+  longer has a single pixel sticking out on each side. No other effect changes.
 - No more black pixels in effects drawn as rings from the corner (the arc
   mapping), from WLED (#4994): 4 pixels on a 64x64 panel and 15 on 128x64 were
   never drawn. This is the default for nine sound effects on a matrix:

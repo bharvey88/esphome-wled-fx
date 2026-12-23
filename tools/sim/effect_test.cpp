@@ -1438,6 +1438,63 @@ void test_hourglass_fill() {
   check(strip.find('.') >= 8, "and fills up from the bottom");
 }
 
+// --- circles --------------------------------------------------------------------
+
+/* WLED #5798. The filled disc stopped at the exact radius, which leaves one
+ * pixel alone at each of the four ends; the hard edged outline stepped its error
+ * term with the next pixel's x and y, and cut up to 1.2 pixels inside the circle.
+ * Both are held to the true distance from the centre here, in squares: half a
+ * pixel either side of r is r * r - r to r * r + r. */
+void test_circles() {
+  printf("circles\n");
+  constexpr int SIZE = 72, C = SIZE / 2;
+  Engine engine;
+  if (!engine.init(SIZE, SIZE) || !engine.set_effect("Blobs")) {
+    check(false, "a 72x72 canvas");
+    return;
+  }
+  Segment &seg = engine.segment();
+  using Mask = std::vector<uint8_t>;
+  const auto draw = [&](bool filled, int radius) {
+    seg.fill(0);
+    if (filled)
+      seg.fill_circle(C, C, radius, 0xFFFFFF);
+    else
+      seg.draw_circle(C, C, radius, 0xFFFFFF);
+    Mask mask(SIZE * SIZE);
+    for (int y = 0; y < SIZE; y++)
+      for (int x = 0; x < SIZE; x++)
+        mask[y * SIZE + x] = seg.get_pixel_color_xy(x, y) != 0;
+    return mask;
+  };
+  int wrong = 0, off = 0, gaps = 0;
+  for (int radius = 2; radius <= 32; radius++) {
+    const Mask disc = draw(true, radius);
+    const Mask ring = draw(false, radius);
+    const int inner = radius * radius - radius, outer = radius * radius + radius;
+    // The columns of the lower right octant the outline has a pixel in.
+    std::vector<uint8_t> column(radius + 1);
+    for (int y = 0; y < SIZE; y++) {
+      for (int x = 0; x < SIZE; x++) {
+        const int dx = x - C, dy = y - C;
+        const int d2 = dx * dx + dy * dy;
+        wrong += disc[y * SIZE + x] != (d2 < outer);
+        if (!ring[y * SIZE + x])
+          continue;
+        off += d2 <= inner || d2 > outer;
+        if (dx >= 0 && dy >= dx && dx <= radius)
+          column[dx] = 1;
+      }
+    }
+    for (int x = 0; 2 * x * x <= radius * radius; x++)
+      gaps += !column[x];
+  }
+  printf("      radius 2 to 32: %d wrong disc pixels, %d outline pixels over half a pixel off, %d gaps\n", wrong, off,
+         gaps);
+  check(wrong == 0, "a filled circle is every pixel within half a pixel of its radius");
+  check(off == 0 && gaps == 0, "the outline follows the circle all the way round");
+}
+
 // --- the arc mapping ------------------------------------------------------------
 
 /* WLED #4994. The arc mapping draws a 1D effect as rings around the top left
@@ -1510,6 +1567,7 @@ int main() {
   test_color_fade_video();
   test_meteor_options();
   test_hourglass_fill();
+  test_circles();
   test_arc_mapping();
   test_arc_particle_buffer();
   test_scrolling_text();

@@ -679,13 +679,13 @@ void Segment::draw_circle(int cx, int cy, uint8_t radius, uint32_t col, bool sof
         this->set_pixel_color_xy(cx + dx, cy + dy, col);
         this->set_pixel_color_xy(cx + dy, cy + dx, col);
       }
-      x++;
       if (d > 0) {
-        y--;
         d += 4 * (x - y) + 10;
+        y--;
       } else {
         d += 4 * x + 6;
       }
+      x++;
     }
   }
 }
@@ -697,9 +697,11 @@ void Segment::fill_circle(int cx, int cy, uint8_t radius, uint32_t col, bool sof
   const int vh = this->height();
   if (soft)
     this->draw_circle(cx, cy, radius, col, soft);
+  // (r + 0.5)^2 is r * r + r + 0.25. A soft circle keeps the exact radius, to sit inside its drawn edge.
+  const int radius2 = soft ? radius * radius : radius * radius + radius;
   for (int y = -radius; y <= radius; y++) {
     for (int x = -radius; x <= radius; x++) {
-      if (x * x + y * y <= radius * radius && cx + x >= 0 && cy + y >= 0 && cx + x < vw && cy + y < vh)
+      if (x * x + y * y < radius2 && cx + x >= 0 && cy + y >= 0 && cx + x < vw && cy + y < vh)
         this->set_pixel_color_xy(cx + x, cy + y, col);
     }
   }

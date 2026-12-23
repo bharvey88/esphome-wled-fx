@@ -1713,14 +1713,16 @@ Day panel holds for the effects it carries, at 64x64 and 128x64. The same
 numbers are in [docs/effect-costs.json](docs/effect-costs.json) for tools.
 [docs/SOAK-0.7.0.md](docs/SOAK-0.7.0.md) is the 16.6 hour panel run behind the
 0.7.0 column: what ran, memory, and what it does not show.
-`tools/effect_costs.py` writes both, and CI fails when the flash column no
-longer matches the code: an effect added or gone, or an effect's bytes, or the
+`tools/effect_costs.py` writes both. Pull requests into `beta` leave them alone:
+CI only reports what is out of date there, and a maintainer rewrites the table
+before a release. On `main`, CI fails when the flash column no longer matches
+the code: an effect added or gone, or an effect's bytes, or the
 own, shared or metadata totals, moved by more than 32 B or 3 percent,
 whichever is larger. Smaller moves are the linker shifting sections when other
 code changes, and the gap between a Windows and a Linux build, so they are
 listed in the log and do not fail. The engine row is listed, not checked: a
 front end change moves it, and each PR measures that with its own compiles.
-To rebuild the table before pushing a change to an effect, compile
+To rebuild the table, compile
 `tools/effect_costs/matrix-s3.yaml` with the ESPHome version the JSON names,
 then run `python tools/effect_costs.py flash --build
 tools/effect_costs/.esphome/build/wfx-costs-s3 --out flash.json` and
@@ -1883,7 +1885,12 @@ the golden file's 40 frames at 64x64, and `--effect` one effect only.
 - To try what is coming, point at `@beta`. To stay on releases, point at `@main`
   or a tag such as `@v0.7.0`.
 
-## Contributing an effect
+## Contributing
+
+[CONTRIBUTING.md](CONTRIBUTING.md) has the short version: which branch, what to
+run, and which files to leave alone.
+
+### Contributing an effect
 
 Read `PORTING.md`. It has the exact transform table, the file conventions, how the
 metadata string is parsed, the traps, and the workflow for porting a batch of

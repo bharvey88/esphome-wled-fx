@@ -68,6 +68,9 @@ void mode_pride_2015(Segment &seg) { mode_colorwaves_pride_base(seg, true); }
 #endif
 
 #if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_FIRE_2012
+// Fire2012 by Mark Kriegsman, July 2012
+// as part of "Five Elements" shown here: http://youtu.be/knWiGsmgycY
+//
 // There are two main parameters you can play with to control the look and
 // feel of your fire: COOLING (Speed slider) and SPARKING (Effect Intensity).
 void mode_fire_2012(Segment &seg) {

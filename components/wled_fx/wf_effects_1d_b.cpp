@@ -739,6 +739,11 @@ void mode_tri_static_pattern(Segment &seg) {
 #endif
 
 #if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_ROLLING_BALLS
+/*
+ *  bouncing balls on a track track Effect modified from Aircoookie's bouncing balls
+ *  Courtesy of pjhatch (https://github.com/pjhatch)
+ *  https://github.com/wled-dev/WLED/pull/1039
+ */
 typedef struct RollingBall {
   unsigned long lastBounceUpdate;
   float mass;  // could fix this to be = 1. if memory is an issue
@@ -889,6 +894,10 @@ void mode_solid_glitter(Segment &seg) {
 #endif
 
 #if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_TETRIX
+/*
+ * Tetris or Stacking (falling bricks) Effect
+ * by Blaz Kristan (AKA blazoncek) (https://github.com/blazoncek, https://blaz.at/home)
+ */
 // 20 bytes
 typedef struct Tetris {
   float pos;

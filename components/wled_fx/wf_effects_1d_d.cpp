@@ -667,6 +667,11 @@ void mode_popcorn(Segment &seg) {
 //  December 2019, Mark Kriegsman and Mary Corey March.
 //  For Dan.
 //
+// These three custom blue-green color palettes were inspired by the colors found in
+// the waters off the southern coast of California, https://goo.gl/maps/QQgd97jjHesHZVxQ7
+//
+// Modified for WLED, based on https://github.com/FastLED/FastLED/blob/master/examples/Pacifica/Pacifica.ino
+//
 // Add one layer of waves into the led array
 CRGB pacifica_one_layer(Segment &seg, uint16_t i, const CRGBPalette16 &p, uint16_t cistart, uint16_t wavescale,
                         uint8_t bri, uint16_t ioff) {
@@ -1125,6 +1130,10 @@ class AuroraWave {
   bool stillAlive() { return alive; }
 };
 
+/*
+  Aurora effect by @Mazen
+  improved and converted to integer math by @dedehai
+*/
 void mode_aurora(Segment &seg) {
   const unsigned seg_len = seg.length();
   AuroraWave *waves;

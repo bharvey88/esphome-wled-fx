@@ -521,6 +521,8 @@ void mode_rocktaves(Segment &seg) {         // Rocktaves. Same note from each oc
 /////////////////////////
 //     2D Akemi        //
 /////////////////////////
+// Akemi is the WLED mascot, drawn by Aircoookie: https://github.com/Aircoookie/Akemi
+// This bitmap is the one in WLED's FX.cpp.
 const uint8_t akemi[] = {
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
   0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,

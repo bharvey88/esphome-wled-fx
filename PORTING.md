@@ -1185,7 +1185,7 @@ specified.
     system uses it to make `data` null when there is no valid system in it.
 
 26. **A 2D-only effect on a 1D strip renders a solid colour, and the config
-    validation says so.** 63 of the 236 effects are 2D only. Every one of them
+    validation says so.** 65 of the 238 effects are 2D only. Every one of them
     falls back to `FX_FALLBACK_STATIC` on a canvas one pixel high, either from
     its own `is_2d()` guard or because `initParticleSystem2D()` refuses, which
     is what upstream does. That is deterministic but never what anyone meant, so
@@ -1611,3 +1611,27 @@ specified.
     failed. `golden.txt` changes for the nine effects that use the arc by
     default (Freqwave, Waterfall, DJ Light, Gravcenter, Gravimeter, Matripix,
     Noisefire, Noisemeter and Pixelwave) and the other 214 draw the same.
+
+48. **Pong and 3D Cube come from WLED-MM's games usermod.** Their names lose
+    the game controller emoji with the moon, for the reason in 30. 3D Cube is
+    "3DIMUCube" there, after the motion sensor (IMU) that turns it.
+    - Pong keeps the ball on the panel. MM moves it up to 8 pixels a frame and
+      tests it against a racket one pixel wide, so it jumps past the racket and
+      off the panel, below 0 included, which MM then casts to `uint16_t`. At
+      the default speed neither racket is hit in ten minutes at 16x16, 64x32
+      or 64x64, and the score stays at 00.
+    - Pong's `vec2_norm()` scales both parts of the direction. MM scales
+      `dir_x` twice and `dir_y` never, which makes the ball alternate between
+      long and short steps for its first seconds. MM calls it on the rackets
+      too, where it does nothing; here only the ball needs it.
+    - Pong uses the colour and the palette its metadata lists. MM draws in blue
+      and flashes a racket red on a hit, whatever they are set to. Here the
+      middle half of the palette runs across the panel, since many palettes
+      are near black at their ends, and a hit flashes white.
+    - 3D Cube turns by itself, which is what MM does without an MPU6050 motion
+      sensor. There is no sensor support here. MM turns it a degree a frame;
+      here it is a degree every `FRAMETIME` (23 ms), whatever the frame rate.
+    - 3D Cube draws each point as it comes. MM collects the 480 of them in a
+      `std::vector` on every frame, sorts them by depth and then draws. They go
+      through `wu_pixel()`, which adds and stops at 255, so the order changes
+      nothing and there is no list to keep.

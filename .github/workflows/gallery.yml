@@ -3,8 +3,8 @@ name: Effect gallery
 # Builds docs/gallery from the simulator and publishes it to GitHub Pages.
 #
 # Pushes only trigger it on main, and only when something that changes what a
-# preview looks like changes, because a full run renders 236 effects and encodes
-# 482 WebP files. A manual run on any branch builds the gallery and uploads it as
+# preview looks like changes, because a full run renders 238 effects and encodes
+# 486 WebP files. A manual run on any branch builds the gallery and uploads it as
 # an ordinary artifact; only main ever deploys, so running this from a topic
 # branch cannot fail on a Pages permission it does not have.
 #

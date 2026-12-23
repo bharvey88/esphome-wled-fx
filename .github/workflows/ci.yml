@@ -239,7 +239,7 @@ jobs:
   # display's own update(), into an in-memory display that writes the frames
   # out. It is what caught the red and blue swap that hub75 was hiding.
   #
-  # Eight effects at three seconds, not all 236: this is here to keep the
+  # Eight effects at three seconds, not all 238: this is here to keep the
   # harness working, and the full capture is a local job against a real device.
   # It needs the `snapshot` component, which is on ESPHome's dev branch and is
   # not in any release, so this is the one job that installs from dev.
@@ -457,7 +457,7 @@ jobs:
           key: effect-costs-py${{ steps.python.outputs.python-version }}-${{ hashFiles('docs/effect-costs.json', 'tools/effect_costs/*.yaml') }}
           restore-keys: effect-costs-py${{ steps.python.outputs.python-version }}-
 
-      - name: Compile all 236 effects for an ESP32-S3 matrix
+      - name: Compile all 238 effects for an ESP32-S3 matrix
         run: esphome compile tools/effect_costs/matrix-s3.yaml
 
       - name: Attribute the flash to each effect

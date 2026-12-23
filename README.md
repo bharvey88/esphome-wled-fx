@@ -23,7 +23,8 @@ records why.
   metadata strings
 * A compile-time allow-list, so a build only carries the effects it uses
 * Addressable light effect front end, for any `light::AddressableLight` driver
-* Display front end, one bulk frame push per tick, hub75 aware
+* Display front end, one bulk frame push per tick, hub75 aware, and straight
+  into the light on an `addressable_light` display
 * LVGL layer front end: the effect drawn into an LVGL canvas under or over
   the page's widgets, with LVGL still running the display
 * Runtime control from Home Assistant and from the ESPHome web page, with no

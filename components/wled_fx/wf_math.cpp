@@ -100,6 +100,8 @@ float tan_approx(float x) {
   return sin_approx(x) / c;
 }
 
+// atan2_t approximation, with the idea from
+// https://gist.github.com/volkansalma/2972237?permalink_comment_id=3872525#gistcomment-3872525
 float atan2_t(float y, float x) {
   constexpr float const_a = 0.1963f;
   constexpr float const_b = 0.9817f;
@@ -246,6 +248,7 @@ uint8_t beatsin8_t(uint16_t beats_per_minute, uint8_t lowest, uint8_t highest, u
 }
 
 // --- Perlin noise ---------------------------------------------------------------
+// Fixed point integer based Perlin noise functions by @dedehai
 
 namespace {
 

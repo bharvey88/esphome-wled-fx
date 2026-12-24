@@ -1962,15 +1962,21 @@ batches cannot collide.
 
 ## Licence
 
-GPL-3.0-or-later.
+GPL-3.0-or-later. [NOTICE.md](NOTICE.md) lists the files that came from WLED,
+who wrote them and when they were changed.
 
-The effect engine, palettes, colour maths and effect bodies are derived from
-[WLED](https://github.com/wled/WLED) at v16.0.1, which is licensed under the
-EUPL v1.2 or later. EUPL-1.2 Article 5 allows a derivative that is combined with a
-work under a compatible licence to be distributed under that compatible licence,
-and the EUPL Appendix lists GPL-3.0. Every derived file either carries its own
-header naming the upstream file and authors, or points at the sibling header
-that does.
+This is a port of [WLED](https://github.com/wled/WLED), not a rewrite. The
+effect engine, palettes, colour maths and effect bodies are modified WLED code,
+from v16.0.1 and, for a few newer effects, from WLED's main branch. WLED is
+licensed under the EUPL v1.2 or later, and a copy of that licence is in
+[LICENSES/EUPL-1.2.txt](LICENSES/EUPL-1.2.txt).
+
+EUPL-1.2 Article 5 lets a work based on both EUPL code and code under a
+compatible licence be distributed under that compatible licence, and its
+Appendix lists GPL-3.0. The GPL-3.0 code this is built on is ESPHome's C++
+runtime, along with the Paintbrush and Magma effects described below. Every
+derived file either carries its own header naming the upstream file and authors,
+or points at the sibling header that does.
 
 Parts of the scaling, wave and colour container code, and seven of the palettes,
 originate in [FastLED](https://github.com/FastLED/FastLED) 3.6.0 and stay under

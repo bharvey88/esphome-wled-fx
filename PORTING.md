@@ -22,7 +22,8 @@ upstream as you can, so a future WLED release can be diffed against them.
 3. **Copy the metadata string verbatim.** It carries the display name, the slider
    labels, the dimensionality flags and the defaults, and it is parsed at runtime.
 4. **Keep the credits.** If the upstream effect has a comment naming its author,
-   that comment comes with it.
+   that comment comes with it. So does the credit on any helper you bring over.
+   A new file with WLED code in it also gets a row in [NOTICE.md](NOTICE.md).
 5. **No heap allocation per frame.** `seg.allocate_data()` is a no-op when the size
    has not changed, so calling it every frame the way WLED does is fine; anything
    else is not. That includes `std::vector`, `std::string` and `new` in an effect
@@ -608,6 +609,7 @@ when you are done.
 
 - [ ] Body copied from `refs/WLED/wled00/FX.cpp` at v16.0.1, transform applied, nothing else changed
 - [ ] Upstream author credit comment kept
+- [ ] New file listed in `NOTICE.md` with the date it was ported
 - [ ] Metadata string copied verbatim into `ENTRIES`
 - [ ] Effect wrapped in `#if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_<NAME>`, and the same macro listed in the group guard
 - [ ] `ENTRIES` switched from the empty `nullptr` form to the array form, `ENTRY_COUNT` follows it

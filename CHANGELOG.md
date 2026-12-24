@@ -38,6 +38,8 @@ effect looks, which follows upstream WLED.
   on a 35x25 matrix. A display with a `lambda:`, `pages:` or
   `show_test_card: true` keeps the old path. This needs ESPHome 2027.1.0,
   the first whose `addressable_light` takes `update_interval: never`.
+- Restored missing author credits, and added the EUPL text and a `NOTICE.md`
+  listing the files that came from WLED.
 
 ## 0.7.1 (2026-12-22)
 

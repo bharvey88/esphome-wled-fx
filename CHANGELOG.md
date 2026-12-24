@@ -22,6 +22,25 @@ matching them. What it does not cover: everything outside the `api` namespace
 effect's index, which depends on the build's `effects:` list, and how an
 effect looks, which follows upstream WLED.
 
+## 0.8.0 (unreleased)
+
+- Thirteen effects, 236 in all: Xmas Twinkle, Morse Code, Analog Clock 2D,
+  Diffusion Fire, Lava Lamp, Magma, Perlinscape, Ants, Dissolve Plus, Spinning
+  Wheel, Jack-o-Lantern, PS Comet and Blurz Plus. They come from WLED after
+  16.0.1, its `user_fx` and `PS_Comet` usermods, and WLED-MM. A config with no
+  `effects:` list builds them in and grows by their flash.
+- `time_id:` names the clock Analog Clock 2D reads. Without it the effect is
+  left out of the build, and naming it is a configuration error.
+- The Fireworks palette, from WLED (#5910), at ID 72. No other palette changes
+  its ID. Paintbrush now defaults to Party, which is what it already drew.
+- On an `addressable_light` display the frame goes straight into the light,
+  not through the display's own buffer: 1,342 us a frame instead of 2,598 us
+  on a 35x25 matrix. A display with a `lambda:`, `pages:` or
+  `show_test_card: true` keeps the old path. This needs ESPHome 2027.1.0,
+  the first whose `addressable_light` takes `update_interval: never`.
+- Restored missing author credits, and added the EUPL text and a `NOTICE.md`
+  listing the files that came from WLED.
+
 ## 0.7.1 (2026-12-22)
 
 - Less static internal RAM: a display build holds 608 B less than 0.7.0 and

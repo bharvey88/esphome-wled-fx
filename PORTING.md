@@ -1551,3 +1551,20 @@ specified.
     failed. `golden.txt` changes for the nine effects that use the arc by
     default (Freqwave, Waterfall, DJ Light, Gravcenter, Gravimeter, Matripix,
     Noisefire, Noisemeter and Pixelwave) and the other 214 draw the same.
+
+48. **Drift keeps its angles small, which upstream's does not.** Each dot is
+    turned by the running time times its distance from the edge, and
+    `sin_t()` converts that angle to an `int`. The product outgrew it within
+    hours, dot after dot landed on one angle, and only a line was left. The
+    distance steps by quarters, so every angle repeats after 1440 steps (four
+    turns) and the port takes the time modulo that. The palette index is kept
+    to its low eight bits, so it stays exact too. WLED `main` still has the
+    growing time as of 2026-12-29.
+
+    `effect_test` draws Drift at four sizes and speeds from second one and
+    from 1 hour to 49 days later, at a time when its angles and colours repeat:
+    every pixel must match. Before the fix 128x64 at the default speed had 167
+    pixels lit after 4 hours, against 1,170 fresh. `golden.txt` is unchanged.
+    No other effect takes an angle from the running time in floating point,
+    and none of the other 222 lit fewer pixels, showed fewer colours or moved
+    less 14 days in than fresh.

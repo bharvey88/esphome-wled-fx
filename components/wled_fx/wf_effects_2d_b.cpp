@@ -239,7 +239,11 @@ void mode_2DDrift(Segment &seg) {  // By: Stepko   https://editor.soulmatelights
   seg.fade_to_black_by(128);
   const float maxDim = std::max(cols, rows) / 2;
   unsigned long t = seg.now / (32 - (seg.speed >> 3));
-  unsigned long t_20 = t / 20;  // softhack007: pre-calculating this gives about 10% speedup
+  // The palette index repeats every 256; kept small so the float sum below stays exact.
+  unsigned long t_20 = (t / 20) & 0xFF;  // softhack007: pre-calculating this gives about 10% speedup
+  // maxDim - i is a multiple of a quarter, so every angle is back where it started after 1440 steps (four turns).
+  // Left to grow, the angle overflows the int conversion in sin_approx() within hours and the dots collapse to a line.
+  t %= 1440;
   for (float i = 1.0f; i < maxDim; i += 0.25f) {
     float angle = radians(t * (maxDim - i));
     int mySin = sin_t(angle) * i;

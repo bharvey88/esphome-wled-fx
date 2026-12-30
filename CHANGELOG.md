@@ -22,7 +22,7 @@ matching them. What it does not cover: everything outside the `api` namespace
 effect's index, which depends on the build's `effects:` list, and how an
 effect looks, which follows upstream WLED.
 
-## 0.7.2 (unreleased)
+## 0.7.2 (2026-12-30)
 
 - Drift no longer falls apart on a panel that stays on. Its dots used to
   collapse to a line over a few hours, and only a restart brought them back.

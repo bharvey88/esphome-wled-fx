@@ -22,6 +22,12 @@ matching them. What it does not cover: everything outside the `api` namespace
 effect's index, which depends on the build's `effects:` list, and how an
 effect looks, which follows upstream WLED.
 
+## 0.7.2 (unreleased)
+
+- Drift no longer falls apart on a panel that stays on. Its dots used to
+  collapse to a line over a few hours, and only a restart brought them back.
+  It now draws the same after weeks as after a restart.
+
 ## 0.7.1 (2026-12-22)
 
 - Less static internal RAM: a display build holds 608 B less than 0.7.0 and

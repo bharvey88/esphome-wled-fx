@@ -37,7 +37,7 @@ since. All paths are in `components/wled_fx/`.
 | Files | From | Modified |
 | --- | --- | --- |
 | `wf_effects_1d_a` to `wf_effects_1d_e`, `wf_effects_1d2d`, `wf_effects_2d_a`, `wf_effects_2d_b`, `wf_effects_audio_*`, `wf_effects_particle_*` | WLED 16.0.1 `wled00/FX.cpp` | 2026-09-19 |
-| `wf_effects_mm` | WLED-MM `wled00/FX.cpp` | 2026-09-19 |
+| `wf_effects_mm` | WLED-MM `wled00/FX.cpp`, `usermods/usermod_v2_games` | 2026-09-19 |
 | `wf_effects.h`, `wf_fx_shared` | WLED 16.0.1 `wled00/FX.cpp`, `FX.h`, `util.cpp` | 2026-09-19 |
 | `wf_segment`, `wf_engine` | WLED 16.0.1 `wled00/FX.h`, `FX_fcn.cpp`, `FX_2Dfcn.cpp` | 2026-09-19 |
 | `wf_particle` | WLED 16.0.1 `wled00/FXparticleSystem` | 2026-09-19 |

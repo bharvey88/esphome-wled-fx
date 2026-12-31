@@ -1856,7 +1856,7 @@ def _add_effect_selection():
 
     macros = {effect_macro(name) for name in compiled_in}
     # Nothing narrowed it down, so let the sources take their own default rather
-    # than list 236 macros on the compiler command line.
+    # than list 238 macros on the compiler command line.
     all_effects = not macros or len(macros) == len(effect_names()) - len(left_out)
 
     if all_effects:

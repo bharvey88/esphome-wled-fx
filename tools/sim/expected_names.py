@@ -18,9 +18,9 @@ Effects: Solid and every addEffect() in WLED's FX.cpp, whichever #ifdef it
 sits under (a commented-out call is not one), less the two that are not ported, plus ten effects of WLED-MM, named by
 their `_data_` string in WLED-MM's FX.cpp. WLED-MM marks its own effects with a
 trailing moon sign; the port drops it, so this does too. Effects that are not
-in that FX.cpp, because WLED added them later or keeps them in a usermod, are
-listed by hand in EXTRA_EFFECTS, each with the WLED pull request
-it came from. Adding to it is a minor version.
+in that FX.cpp, because WLED added them later or either project keeps them in a
+usermod, are listed by hand in EXTRA_EFFECTS, each with the WLED pull request or
+the WLED-MM usermod it came from. Adding to it is a minor version.
 
 Palettes: WLED's JSON_palette_names in FX_fcn.cpp, in order, then
 EXTRA_PALETTES, the ones WLED appended after that release. The order is the
@@ -69,6 +69,8 @@ EXTRA_EFFECTS = {
     "Spinning Wheel": "WLED #5293, user_fx",
     "Jack-o-Lantern": "WLED #5917, user_fx",
     "PS Comet": "WLED #5347, PS_Comet usermod",
+    "Pong": "WLED-MM, usermod_v2_games",
+    "3D Cube": "WLED-MM, usermod_v2_games, 3DIMUCube there",
 }
 
 # The same for palettes, in WLED's order. They go after the release's own, so no

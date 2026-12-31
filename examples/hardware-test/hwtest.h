@@ -42,7 +42,7 @@ enum Filter : int {
   /* What a panel and a strip offer with no opt-in, which is the same rule the
    * component applies to a configuration that did not set
    * `include_1d_effects`. These firmwares do set it, so that the tour and the
-   * profile run can reach all 236, and the price is that a 1D effect like
+   * profile run can reach all 238, and the price is that a 1D effect like
    * Gradient on a 64x64 panel is a short line crawling along a 4096 pixel
    * strip: faithful to WLED, and not what anybody wants to see first. "Panel"
    * is the group that hides those, and it is the default on the two matrix

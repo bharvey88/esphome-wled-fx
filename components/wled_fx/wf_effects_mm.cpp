@@ -30,6 +30,10 @@
  * framebuffer, so the read-back MM wants is simply what seg.get_pixel_color*()
  * does, and the call has nothing left to do.
  *
+ * Pong and 3D Cube (3DIMUCube there) come from the games usermod instead of
+ * FX.cpp, usermods/usermod_v2_games at commit
+ * 25a6073a61098deee4ed731c726f8e5a53db84bf.
+ *
  * MM's metadata strings are copied verbatim except for two things the registry
  * here cannot carry: the trailing moon glyph MM puts on its own effects (the name
  * is the registry key, the YAML key and the select option text, and a non-ASCII
@@ -48,7 +52,8 @@
 #define WLED_FX_GROUP_MM \
   (WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_METEOR_SMOOTH || WLED_FX_FX_PARTY_JERK || WLED_FX_FX_POPCORN_AUDIO || \
    WLED_FX_FX_MULTI_COMET_AUDIO || WLED_FX_FX_FW_STARBURST_AUDIO || WLED_FX_FX_FIREWORKS_AUDIO || \
-   WLED_FX_FX_GEQ_3D || WLED_FX_FX_PAINTBRUSH || WLED_FX_FX_SNOW_FALL || WLED_FX_FX_BLURZ_PLUS)
+   WLED_FX_FX_GEQ_3D || WLED_FX_FX_PAINTBRUSH || WLED_FX_FX_SNOW_FALL || WLED_FX_FX_BLURZ_PLUS || \
+   WLED_FX_FX_PONG || WLED_FX_FX_3D_CUBE)
 
 #if WLED_FX_GROUP_MM
 
@@ -1264,6 +1269,269 @@ void mode_blurz_plus(Segment &seg) {  // Blurz. By Andrew Tuline.
 }
 #endif
 
+#if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_PONG
+// From WLED-MM's usermods/usermod_v2_games, the games usermod by ewowi, september 2022.
+// inspired by https://noobtuts.com/cpp/2d-pong-game
+struct PongBall {
+  float x;
+  float y;
+  float dir_x;
+  float dir_y;
+  uint8_t width;
+  uint8_t height;
+  float speed;
+  uint8_t scoreLeft, scoreRight;
+  void move() {
+    x += dir_x * speed;
+    y += dir_y * speed;
+  }
+  void vec2_norm() {
+    // sets a vectors length to 1 (which means that x + y == 1)
+    float length = sqrtf((dir_x * dir_x) + (dir_y * dir_y));
+    if (length != 0.0f) {
+      length = 1.0f / length;
+      dir_x *= length;
+      dir_y *= length;  // MM scales dir_x a second time here and never dir_y
+    }
+  }
+  void hit(int vW, int vH) {
+    // hit left wall?
+    if (x <= 0)
+      dir_x = fabsf(dir_x);  // force it to be positive
+    // hit right wall?
+    if (x + width - 1 >= vW - 1)
+      dir_x = -fabsf(dir_x);  // force it to be negative
+    // hit top wall?
+    if (y <= 0)
+      dir_y = fabsf(dir_y);  // force it to be positive
+    // hit bottom wall?
+    if (y + height - 1 >= vH - 1)
+      dir_y = -fabsf(dir_y);  // force it to be negative
+  }
+  bool hit(const PongBall *other) {
+    if (x < other->x + other->width && x >= other->x && y < other->y + other->height && y >= other->y) {
+      // set fly direction depending on where it hit the racket
+      // (t is 0.5 if hit at top, 0 at center, -0.5 at bottom)
+      float t = ((y - other->y) / other->height) - 0.5f;
+      dir_x = fabsf(dir_x);  // force it to be positive
+      dir_y = t;
+      return true;
+    }
+    return false;
+  }
+};
+
+void mode_pongGame(Segment &seg) {
+  if (!seg.is_2d())
+    FX_FALLBACK_STATIC;  // not a 2D set-up
+
+  if (!seg.allocate_data(3 * sizeof(PongBall)))
+    FX_FALLBACK_STATIC;  // allocation failed
+
+  PongBall *ball = reinterpret_cast<PongBall *>(seg.data);
+  PongBall *racket_left = ball + 1;
+  PongBall *racket_right = ball + 2;
+
+  const int vW = seg.width();
+  const int vH = seg.height();
+
+  if (seg.call == 0) {
+    ball->width = 1;
+    ball->height = 1;
+    ball->x = vW / 2;
+    ball->y = vH / 2;
+    ball->dir_x = -0.1f;
+    ball->dir_y = 0.18f;
+
+    racket_left->width = 1;
+    racket_left->height = vH / 4;
+    racket_left->x = 0;
+    racket_left->y = vH / 2 - racket_left->height / 2;
+    racket_left->dir_y = 0.18f;
+    racket_left->speed = 1;
+
+    racket_right->width = 1;
+    racket_right->height = vH / 4;
+    racket_right->x = vW - 1;
+    racket_right->y = vH / 2 - racket_right->height / 2;
+    racket_right->dir_y = -0.18f;
+    racket_right->speed = 1;
+  }
+
+  ball->speed = seg.speed / 30.0f;
+
+  seg.fill(BLACK);
+
+  // MM draws everything in blue, and a racket in red as it hits the ball. Here the
+  // palette runs across the panel, or colour 0 without one, and a hit is white. It
+  // is the middle half of the palette, because 20 of the 73 are near black at 0.
+  const auto colorAt = [&](int x) {
+    return seg.color_from_palette(static_cast<uint16_t>(64 + x * 128 / std::max(1, vW - 1)), false, false, 0);
+  };
+  uint32_t color_left = colorAt(0);
+  uint32_t color_right = colorAt(vW - 1);
+  const uint32_t color_net = colorAt(vW / 2);
+
+  ball->move();
+  /* Not in MM. The ball covers up to 8 pixels a frame and a racket is one pixel
+   * wide, so it jumped past the racket and off the panel, below 0 as well: at the
+   * default speed a 16x16 or 64x64 panel never saw a hit. Stopping it at the edge
+   * puts it in the racket's column every time it crosses the panel. */
+  ball->x = constrain(ball->x, 0.0f, static_cast<float>(vW - 1));
+  ball->y = constrain(ball->y, 0.0f, static_cast<float>(vH - 1));
+  racket_left->move();
+  racket_right->move();
+
+  if (ball->hit(racket_left)) {
+    ball->scoreLeft++;
+    if (ball->scoreLeft > 9)
+      ball->scoreLeft = 0;
+
+    color_left = WHITE;
+  }
+
+  if (ball->hit(racket_right)) {
+    ball->scoreRight++;
+    if (ball->scoreRight > 9)
+      ball->scoreRight = 0;
+
+    color_right = WHITE;
+  }
+
+  ball->hit(vW, vH);
+  racket_left->hit(vW, vH);
+  racket_right->hit(vW, vH);
+
+  // MM normalises the rackets too, which does nothing there because their dir_x is
+  // 0. With vec2_norm() scaling dir_y they would move five times as fast.
+  ball->vec2_norm();
+
+  seg.set_pixel_color_xy(static_cast<int>(ball->x), static_cast<int>(ball->y),
+                         colorAt(static_cast<int>(ball->x)));
+
+  const int left = static_cast<int>(racket_left->y), right = static_cast<int>(racket_right->y);
+  seg.draw_line(0, left, 0, static_cast<int>(racket_left->y + racket_left->height - 1), color_left);
+  seg.draw_line(vW - 1, right, vW - 1, static_cast<int>(racket_right->y + racket_right->height - 1), color_right);
+
+  for (int i = 0; i < vH; i += 2)
+    seg.set_pixel_color_xy(vW / 2, i, color_net);
+
+  const Font &font = FONTS[1];  // 5x8
+  seg.draw_character(font, '0' + ball->scoreRight, vW / 2 - 5, -2, color_net, color_net);
+  seg.draw_character(font, '0' + ball->scoreLeft, vW / 2 + 2, -2, color_net, color_net);
+}
+#endif
+
+#if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_3D_CUBE
+// From WLED-MM's usermods/usermod_v2_games, the games usermod by ewowi, september 2022.
+// WLEDMM 3D to 2D mapping
+struct Voxel {
+  float x;
+  float y;
+  float z;
+  uint32_t col;
+};
+
+// https://xem.github.io/articles/projection.html
+/* MM keeps every voxel of the frame in a std::vector, sorts them far to near and
+ * draws them in the destructor. wu_pixel() adds to what is there and stops at
+ * 255, so the order they are drawn in cannot change the picture: here each one is
+ * drawn as it comes, with no list to allocate. The three angles hold for the
+ * whole frame, so their sines and cosines are worked out once. */
+class Frame3D {
+ public:
+  Frame3D(Segment &seg, float yaw, float pitch, float roll)
+      : seg_(seg),
+        perspective_(seg.intensity / 64.0f),
+        cos_yaw_(cosf(yaw)),
+        sin_yaw_(sinf(yaw)),
+        cos_pitch_(cosf(pitch)),
+        sin_pitch_(sinf(pitch)),
+        cos_roll_(cosf(roll)),
+        sin_roll_(sinf(roll)) {}
+
+  void drawLineXYZ(const Voxel &from, const Voxel &to, uint32_t col) const {
+    for (float x = std::min(from.x, to.x); x <= std::max(from.x, to.x); x += .05f)
+      for (float y = std::min(from.y, to.y); y <= std::max(from.y, to.y); y += .05f)
+        for (float z = std::min(from.z, to.z); z <= std::max(from.z, to.z); z += .05f)
+          this->setPixelColorXYZ({x, y, z, col});
+  }
+
+ protected:
+  static void rotate(float a, float b, float cos_angle, float sin_angle, float &x, float &y) {
+    x = cos_angle * a - sin_angle * b;
+    y = sin_angle * a + cos_angle * b;
+  }
+
+  void setPixelColorXYZ(Voxel voxel) const {
+    constexpr float camx = 0;
+    constexpr float camy = 0;
+    constexpr float camz = -6;
+    rotate(voxel.x, voxel.z, this->cos_yaw_, this->sin_yaw_, voxel.x, voxel.z);      // Camera yaw
+    rotate(voxel.y, voxel.z, this->cos_pitch_, this->sin_pitch_, voxel.y, voxel.z);  // Camera pitch
+    rotate(voxel.x, voxel.y, this->cos_roll_, this->sin_roll_, voxel.x, voxel.y);    // Camera roll
+    voxel.x -= camx;
+    voxel.y -= camy;
+    voxel.z -= camz;
+    if (voxel.z > 0) {
+      const float projX = 0.5f + voxel.x / voxel.z * this->perspective_;
+      const float projY = 0.5f + voxel.y / voxel.z * this->perspective_;
+      // MM's setPixelColorXY(float, float, ...), which goes through wu_pixel()
+      if (projX < 0.0f || projX > 1.0f || projY < 0.0f || projY > 1.0f)
+        return;  // not normalized
+      this->seg_.wu_pixel(static_cast<uint32_t>(projX * ((this->seg_.width() - 1) << 8)),
+                          static_cast<uint32_t>(projY * ((this->seg_.height() - 1) << 8)), CRGB(voxel.col));
+    }
+  }
+
+  Segment &seg_;
+  float perspective_;
+  float cos_yaw_, sin_yaw_;
+  float cos_pitch_, sin_pitch_;
+  float cos_roll_, sin_roll_;
+};
+
+void mode_3DIMUCube(Segment &seg) {
+  if (!seg.is_2d())
+    FX_FALLBACK_STATIC;  // not a 2D set-up
+
+  seg.fill(BLACK);
+
+  // MM turns the cube with an MPU6050 motion sensor when it has one. There is none
+  // here, so this is what it does without: simulate rotation. MM counts a degree a
+  // frame; this is a degree every FRAMETIME, so the frame rate does not change it.
+  const uint32_t turn = 360 * FRAMETIME;
+  const float yaw = radians(static_cast<float>(seg.now % turn) / FRAMETIME - 180.0f);  // -180 .. 180
+  const float pitch = yaw;
+  const float roll = yaw;
+
+  const Frame3D frame3D(seg, yaw, pitch, roll);
+
+  const Voxel leftbottomback = {-1, -1, -1, 0};
+  const Voxel rightbottomback = {1, -1, -1, 0};
+  const Voxel lefttopback = {-1, 1, -1, 0};
+  const Voxel righttopback = {1, 1, -1, 0};
+  const Voxel leftbottomfront = {-1, -1, 1, 0};
+  const Voxel rightbottomfront = {1, -1, 1, 0};
+  const Voxel lefttopfront = {-1, 1, 1, 0};
+  const Voxel righttopfront = {1, 1, 1, 0};
+  frame3D.drawLineXYZ(leftbottomback, rightbottomback, seg.color_from_palette(255 / 12, false, true, 0));
+  frame3D.drawLineXYZ(leftbottomback, lefttopback, seg.color_from_palette(255 / 12 * 2, false, true, 0));
+  frame3D.drawLineXYZ(rightbottomback, righttopback, seg.color_from_palette(255 / 12 * 3, false, true, 0));
+  frame3D.drawLineXYZ(lefttopback, righttopback, seg.color_from_palette(255 / 12 * 4, false, true, 0));
+
+  frame3D.drawLineXYZ(leftbottomfront, leftbottomback, seg.color_from_palette(255 / 12 * 9, false, true, 0));
+  frame3D.drawLineXYZ(rightbottomfront, rightbottomback, seg.color_from_palette(255 / 12 * 10, false, true, 0));
+  frame3D.drawLineXYZ(lefttopfront, lefttopback, seg.color_from_palette(255 / 12 * 11, false, true, 0));
+  frame3D.drawLineXYZ(righttopfront, righttopback, seg.color_from_palette(255 / 12 * 12, false, true, 0));
+
+  frame3D.drawLineXYZ(leftbottomfront, rightbottomfront, seg.color_from_palette(255 / 12 * 5, false, true, 0));
+  frame3D.drawLineXYZ(leftbottomfront, lefttopfront, seg.color_from_palette(255 / 12 * 6, false, true, 0));
+  frame3D.drawLineXYZ(rightbottomfront, righttopfront, seg.color_from_palette(255 / 12 * 7, false, true, 0));
+  frame3D.drawLineXYZ(lefttopfront, righttopfront, seg.color_from_palette(255 / 12 * 8, false, true, 0));
+}
+#endif
+
 /* Registration table. Names are MM's display names with the trailing moon glyph
  * removed, exactly as BATCHES.md specifies. */
 const EffectInfo ENTRIES[] = {
@@ -1311,6 +1579,14 @@ const EffectInfo ENTRIES[] = {
     // MM's m12=7 is Pinwheel, 4 here, as for Multi Comet audio; its moon glyphs
     // on two slider names are gone with the one on the name.
     {"Blurz Plus@Fade rate,Blur,,,,FreqMap,GEQ Scanner,;!,Color mix;!;01f;sx=48,ix=127,m12=4,si=0", mode_blurz_plus},
+#endif
+#if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_PONG
+    // MM's name starts with a game controller emoji, which goes the way of the moon.
+    {"Pong@!;!;!;2", mode_pongGame},
+#endif
+#if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_3D_CUBE
+    // "3DIMUCube" in MM, after the motion sensor (IMU) that turns it there.
+    {"3D Cube@,Perspective;!;!;2;pal=1", mode_3DIMUCube},
 #endif
 };
 constexpr size_t ENTRY_COUNT = sizeof(ENTRIES) / sizeof(ENTRIES[0]);

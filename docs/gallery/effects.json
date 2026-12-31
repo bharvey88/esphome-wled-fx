@@ -10679,6 +10679,82 @@
    }
   },
   {
+   "name": "Pong",
+   "group": "mm",
+   "family": "WLED-MM",
+   "dims": [
+    "2D"
+   ],
+   "offeredOn": [
+    "2D"
+   ],
+   "optIn": null,
+   "audio": null,
+   "particle": false,
+   "palette": 0,
+   "paletteName": "Default",
+   "speed": 128,
+   "intensity": 128,
+   "m12": 0,
+   "sliders": [
+    {
+     "key": "speed",
+     "label": "Speed",
+     "default": 128,
+     "max": 255
+    }
+   ],
+   "checks": [],
+   "colors": [
+    "Colour 1"
+   ],
+   "preview": {
+    "stem": "pong",
+    "w": 64,
+    "h": 32,
+    "palette": null,
+    "paletteName": null
+   }
+  },
+  {
+   "name": "3D Cube",
+   "group": "mm",
+   "family": "WLED-MM",
+   "dims": [
+    "2D"
+   ],
+   "offeredOn": [
+    "2D"
+   ],
+   "optIn": null,
+   "audio": null,
+   "particle": false,
+   "palette": 1,
+   "paletteName": "* Random Cycle",
+   "speed": 128,
+   "intensity": 128,
+   "m12": 0,
+   "sliders": [
+    {
+     "key": "intensity",
+     "label": "Perspective",
+     "default": 128,
+     "max": 255
+    }
+   ],
+   "checks": [],
+   "colors": [
+    "Colour 1"
+   ],
+   "preview": {
+    "stem": "3d_cube",
+    "w": 64,
+    "h": 32,
+    "palette": null,
+    "paletteName": null
+   }
+  },
+  {
    "name": "PS DripDrop",
    "group": "particle_1d",
    "family": "Particle",

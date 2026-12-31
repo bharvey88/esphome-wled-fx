@@ -1479,8 +1479,8 @@ What has been checked:
   so both examples set `double_buffer: false`.
 * Render time per effect at both sizes, on the host, is in
   [docs/EFFECT-COSTS.md](docs/EFFECT-COSTS.md). The median effect takes about
-  4 times as long as at 64x64 (3.9 times at 128x128, half of them between 3.7
-  and 4.0; 4.0 times at 256x64). Device frame rates at these sizes have not
+  4 times as long as at 64x64 (3.8 times at 128x128, half of them between 3.5
+  and 3.9; 3.9 times at 256x64). Device frame rates at these sizes have not
   been measured.
 * A crossfade (`transition_length` above 0) allocates a second canvas at
   setup: 67,152 B at 128x128 and 68,688 B at 256x64, in PSRAM, plus the

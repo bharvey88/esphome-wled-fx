@@ -974,7 +974,7 @@ binary, because they want the same run.
 `bench` prints microseconds a frame for every effect, slowest first. `optbench`
 builds the engine twice, at -Os and at -O2, and runs both, which is the
 measurement behind the `optimize:` option. `golden` compares a hash of every
-pixel of every frame of all 236 effects against `tools/sim/golden.txt`, and the
+pixel of every frame of all 238 effects against `tools/sim/golden.txt`, and the
 sweep runs it too. An optimisation that moves a pixel fails there, which is what
 makes "faster" safe to claim; a commit that deliberately corrects an effect
 regenerates the file with `bench --write tools/sim/golden.txt` and says so.

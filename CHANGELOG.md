@@ -24,11 +24,12 @@ effect looks, which follows upstream WLED.
 
 ## 0.8.0 (unreleased)
 
-- Thirteen effects, 236 in all: Xmas Twinkle, Morse Code, Analog Clock 2D,
+- Fifteen effects, 238 in all: Xmas Twinkle, Morse Code, Analog Clock 2D,
   Diffusion Fire, Lava Lamp, Magma, Perlinscape, Ants, Dissolve Plus, Spinning
-  Wheel, Jack-o-Lantern, PS Comet and Blurz Plus. They come from WLED after
-  16.0.1, its `user_fx` and `PS_Comet` usermods, and WLED-MM. A config with no
-  `effects:` list builds them in and grows by their flash.
+  Wheel, Jack-o-Lantern, PS Comet, Blurz Plus, Pong and 3D Cube. They come from
+  WLED after 16.0.1, its `user_fx` and `PS_Comet` usermods, and WLED-MM and its
+  games usermod. A config with no `effects:` list builds them in and grows by
+  their flash.
 - `time_id:` names the clock Analog Clock 2D reads. Without it the effect is
   left out of the build, and naming it is a configuration error.
 - The Fireworks palette, from WLED (#5910), at ID 72. No other palette changes

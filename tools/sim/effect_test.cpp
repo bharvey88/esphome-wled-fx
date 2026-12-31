@@ -7,7 +7,8 @@
 // control the user moved leaks into the next effect, whether custom3 is
 // really the five bit value the effects treat it as, whether the effects
 // with timers keep going when millis() wraps, whether Stream holds still
-// within a step after an hour, whether Gravimeter brightens with the
+// within a step after an hour, whether Drift draws the same picture after
+// weeks, whether Gravimeter brightens with the
 // volume all the way up, what Meteor's and PS Hourglass's new options do, and
 // whether the effects from outside WLED 16.0.1's FX.cpp (Xmas Twinkle, Morse
 // Code and the ones from its usermods), Blurz Plus, Pong and 3D Cube do what
@@ -1279,6 +1280,54 @@ void test_stream_past_16_bits() {
   }
 }
 
+// --- Drift after days of running ---------------------------------------------
+
+/* Drift turns each dot by the running time times its distance from the edge.
+ * That product used to grow until it no longer fit the sine's int conversion,
+ * and dot after dot landed on one angle: most were gone after four hours. Its
+ * angles repeat every 1440 steps and its colours every 5120, so 46080 steps
+ * later the whole picture must be the same, however many times that has gone by. */
+void test_drift_after_days() {
+  printf("Drift after days of running\n");
+  constexpr uint32_t REPEAT_STEPS = 46080;
+  constexpr uint32_t HOUR_MS = 3600000;
+  struct Case {
+    int width, height, speed;
+    uint32_t step_ms;  // 32 - speed / 8
+    bool twin;
+  };
+  const Case cases[] = {{128, 64, 128, 16, false}, {128, 64, 255, 1, true}, {64, 64, 0, 32, false},
+                        {256, 64, 128, 16, true}};
+  for (const Case &c : cases) {
+    auto picture = [&c](uint32_t start) {
+      Engine engine;
+      std::vector<uint32_t> pixels;
+      if (!engine.init(static_cast<uint16_t>(c.width), static_cast<uint16_t>(c.height)) || !engine.set_effect("Drift"))
+        return pixels;
+      engine.segment().speed = static_cast<uint8_t>(c.speed);
+      engine.segment().check1 = c.twin;
+      for (int i = 0; i < 40; i++)
+        engine.render(start + i * 23);
+      pixels.assign(engine.canvas().pixels(), engine.canvas().pixels() + engine.canvas().size());
+      return pixels;
+    };
+    auto dots = [](const std::vector<uint32_t> &pixels) {
+      return std::count_if(pixels.begin(), pixels.end(), [](uint32_t p) { return (p & 0x00FFFFFFu) != 0; });
+    };
+    const std::string name = std::to_string(c.width) + "x" + std::to_string(c.height) + " at speed " +
+                             std::to_string(c.speed);
+    const std::vector<uint32_t> fresh = picture(1000);
+    check(dots(fresh) > c.height, name + ": Drift draws");
+    const uint32_t repeat_ms = REPEAT_STEPS * c.step_ms;
+    for (uint32_t hours : {1u, 4u, 24u, 14u * 24u, 49u * 24u}) {
+      const std::vector<uint32_t> later = picture(1000 + hours * HOUR_MS / repeat_ms * repeat_ms);
+      printf("      %s, %u h: %d pixels lit, %d fresh\n", name.c_str(), static_cast<unsigned>(hours),
+             static_cast<int>(dots(later)), static_cast<int>(dots(fresh)));
+      check(later == fresh, name + ": the same picture after " + std::to_string(hours) + " hours");
+    }
+  }
+}
+
 // --- Gravimeter at full volume -----------------------------------------------
 
 /* Gravimeter blends each lit pixel from colour 2 towards the palette by
@@ -1966,7 +2015,7 @@ void test_blurz_plus() {
 // --- Pong -------------------------------------------------------------------
 
 /* As MM has it, the ball jumps past the rackets: at the default speed neither
- * one is hit in ten minutes at any of these sizes (PORTING.md, 48). */
+ * one is hit in ten minutes at any of these sizes (PORTING.md, 49). */
 void test_pong() {
   printf("Pong\n");
   struct Seen {
@@ -2041,7 +2090,7 @@ void test_pong() {
 // --- 3D Cube ----------------------------------------------------------------
 
 /* As MM has it, the cube turns a degree a frame. Here it goes by time
- * (PORTING.md, 48), so frames drawn at the same moment match at any rate. */
+ * (PORTING.md, 49), so frames drawn at the same moment match at any rate. */
 void test_3d_cube() {
   printf("3D Cube\n");
   constexpr int SIDE = 64;
@@ -2314,6 +2363,7 @@ void test_arc_particle_buffer() {
 int main() {
   test_clock_wrap();
   test_stream_past_16_bits();
+  test_drift_after_days();
   test_gravimeter_loud();
   test_color_fade_video();
   test_meteor_options();

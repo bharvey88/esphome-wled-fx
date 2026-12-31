@@ -22,7 +22,8 @@ upstream as you can, so a future WLED release can be diffed against them.
 3. **Copy the metadata string verbatim.** It carries the display name, the slider
    labels, the dimensionality flags and the defaults, and it is parsed at runtime.
 4. **Keep the credits.** If the upstream effect has a comment naming its author,
-   that comment comes with it.
+   that comment comes with it. So does the credit on any helper you bring over.
+   A new file with WLED code in it also gets a row in [NOTICE.md](NOTICE.md).
 5. **No heap allocation per frame.** `seg.allocate_data()` is a no-op when the size
    has not changed, so calling it every frame the way WLED does is fine; anything
    else is not. That includes `std::vector`, `std::string` and `new` in an effect
@@ -608,6 +609,7 @@ when you are done.
 
 - [ ] Body copied from `refs/WLED/wled00/FX.cpp` at v16.0.1, transform applied, nothing else changed
 - [ ] Upstream author credit comment kept
+- [ ] New file listed in `NOTICE.md` with the date it was ported
 - [ ] Metadata string copied verbatim into `ENTRIES`
 - [ ] Effect wrapped in `#if WLED_FX_DEFAULT_ENABLE || WLED_FX_FX_<NAME>`, and the same macro listed in the group guard
 - [ ] `ENTRIES` switched from the empty `nullptr` form to the array form, `ENTRY_COUNT` follows it
@@ -876,6 +878,37 @@ brightness is, for exactly the same bytes.
 Not done: skipping the push when the frame is unchanged needs a 16 KB comparison
 to find out, which costs about what it saves, and almost no effect produces two
 identical frames anyway.
+
+**On an addressable_light display the push skips the display.** ESPHome's
+`addressable_light` display keeps a frame buffer of its own: `draw_pixels_at()`
+writes into it a pixel at a time through `draw_pixel_at()`, rotation and
+`pixel_mapper`, and `display()` then copies the whole buffer into the light, a
+read, a write and a compare through `ESPColorView` for every LED. On a 35x25
+matrix on an ESP32 that copy alone was 1.67 ms of the 2.6 ms the push took. So
+when the display is an `addressable_light` and the frame is RGB888, the
+display front end writes the frame into that display's light itself, the way
+the light effect does: one `set_rgbw()` an LED through a table of LED indices
+built in `setup()` from the display's rotation and `pixel_mapper` (two bytes an
+LED), then `schedule_show()`. Every pixel lands on the LED it reached through
+the display, one the display would have dropped is dropped, and switching the
+display off with `set_enabled(false)` still hands the strip back to its light.
+Codegen hands the front end its own copy of the `pixel_mapper` lambda, because
+the display keeps its copy private. Measured on that 35x25 matrix (ESPHome
+2026.11.3, a profile run of all 223 effects on each build): the push went from
+a median of 2,598 us a frame to 1,342 us, render time unchanged, for 1,228 bytes
+of flash and the 1,750 byte table. Every other display keeps the path above.
+
+The direct push never calls the display's `update()`, so a display with a
+`lambda:`, `pages:` or `show_test_card: true` keeps the path above too, and they
+still draw over the effect. What else differs from going through the display:
+
+- `schedule_show()` runs every frame, where `display()` only calls it when an LED
+  changed. A still effect, or a light that is off, keeps resending the strip.
+- An LED the `pixel_mapper` never returns keeps whatever the light last put
+  there. `display()` wrote it black.
+- The rotation and the `pixel_mapper` are read once, in `setup()`. Changing
+  either from a lambda later does nothing, and neither does a writer, a page or
+  the test card set from one.
 
 ### The one hot spot left alone on purpose
 
@@ -1612,7 +1645,26 @@ specified.
     default (Freqwave, Waterfall, DJ Light, Gravcenter, Gravimeter, Matripix,
     Noisefire, Noisemeter and Pixelwave) and the other 214 draw the same.
 
-48. **Pong and 3D Cube come from WLED-MM's games usermod.** Their names lose
+48. **Drift keeps its angles small, which upstream's does not.** Each dot is
+    turned by the running time times its distance from the edge, and
+    `sin_t()` converts that angle to an `int`. The product outgrew it within
+    hours, dot after dot landed on one angle, and only a line was left. The
+    distance steps by quarters, so every angle repeats after 1440 steps (four
+    turns) and the port takes the time modulo that. The palette index is kept
+    to its low eight bits, so it stays exact too. WLED `main` still has the
+    growing time as of 2026-12-29.
+
+    `effect_test` draws Drift at four sizes and speeds from second one and
+    from 1 hour to 49 days later, at a time when its angles and colours repeat:
+    every pixel must match. Before the fix 128x64 at the default speed had 167
+    pixels lit after 4 hours, against 1,170 fresh. `golden.txt` is unchanged.
+    Of the other 235 effects only Lava Lamp takes an angle from the running
+    time in floating point: a slight sideways sway through the C library's
+    `sinf`, which has no such limit and is about 0.06 radians coarse after 14
+    days. None of the 235 lit fewer pixels, showed fewer colours or moved less
+    14 days in than fresh.
+
+49. **Pong and 3D Cube come from WLED-MM's games usermod.** Their names lose
     the game controller emoji with the moon, for the reason in 30. 3D Cube is
     "3DIMUCube" there, after the motion sensor (IMU) that turns it.
     - Pong keeps the ball on the panel. MM moves it up to 8 pixels a frame and
@@ -1631,6 +1683,8 @@ specified.
     - 3D Cube turns by itself, which is what MM does without an MPU6050 motion
       sensor. There is no sensor support here. MM turns it a degree a frame;
       here it is a degree every `FRAMETIME` (23 ms), whatever the frame rate.
+      The time is taken modulo one turn, so the angle stays small however long
+      it runs (see 48).
     - 3D Cube draws each point as it comes. MM collects the 480 of them in a
       `std::vector` on every frame, sorts them by depth and then draws. They go
       through `wu_pixel()`, which adds and stops at 255, so the order changes

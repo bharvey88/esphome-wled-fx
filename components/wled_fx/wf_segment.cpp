@@ -690,6 +690,7 @@ void Segment::draw_circle(int cx, int cy, uint8_t radius, uint32_t col, bool sof
   }
 }
 
+// by stepko, taken from https://editor.soulmatelights.com/gallery/573-blobs
 void Segment::fill_circle(int cx, int cy, uint8_t radius, uint32_t col, bool soft) const {
   if (!this->is_active() || radius == 0)
     return;
@@ -766,6 +767,7 @@ void Segment::draw_line(int x0, int y0, int x1, int y1, uint32_t c, bool soft) c
   }
 }
 
+// awesome wu_pixel procedure by reddit u/sutaburosu
 void Segment::wu_pixel(uint32_t x, uint32_t y, CRGB c) const {
   if (!this->is_active())
     return;

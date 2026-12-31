@@ -2,7 +2,10 @@
 
 /* Ties the canvas, the segment, the registry and the shared random palette
  * together. Both front ends and the host simulator drive the engine through this
- * one class; nothing else needs to know how an effect is invoked. */
+ * one class; nothing else needs to know how an effect is invoked.
+ *
+ * Loading an effect's defaults follows WLED's Segment::setMode(). See wf_segment.h
+ * for the WLED attribution and licence notice. */
 
 #include <cstdint>
 #include <memory>

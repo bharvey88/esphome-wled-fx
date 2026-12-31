@@ -376,6 +376,10 @@ void WledFxDisplay::setup() {
     this->mark_failed();
     return;
   }
+#ifdef WLED_FX_ADDRESSABLE_LIGHT
+  if (this->light_display_ != nullptr && !this->build_light_map_())
+    ESP_LOGW(TAG, "Could not map the frame onto the light, drawing through the display instead");
+#endif
   this->rebuild_output_lut_();
   this->engine_.set_text(this->text_.c_str());
   this->ensure_offered_effect();
@@ -651,6 +655,12 @@ float WledFxDisplay::take_power_average() {
 }
 
 void WledFxDisplay::push_frame_() {
+#ifdef WLED_FX_ADDRESSABLE_LIGHT
+  if (this->light_map_ != nullptr) {
+    this->push_to_light_();
+    return;
+  }
+#endif
   /* big_endian is true because the frame holds each pixel as the three bytes
    * R, G, B in that order, and that is the 24 bit value 0xRRGGBB stored most
    * significant byte first.
@@ -705,6 +715,98 @@ void WledFxDisplay::push_frame_() {
   this->display_->update();
 }
 
+#ifdef WLED_FX_ADDRESSABLE_LIGHT
+bool WledFxDisplay::build_light_map_() {
+  /* Only a packed 24 bit frame is read here. Codegen only sets this up for
+   * one, and this keeps a frame it did not expect on the display path. */
+  if (this->output_format_ != OutputFormat::RGB888)
+    return false;
+  light::AddressableLight *light = this->light_display_->get_light();
+  if (light == nullptr)
+    return false;
+  const int32_t leds = light->size();
+  const size_t pixels = static_cast<size_t>(this->width_) * this->height_;
+  if (leds <= 0 || leds >= NO_LED || pixels == 0)
+    return false;
+
+  /* The display's own size before rotation, which is what pixel_mapper and
+   * the display's buffer are laid out in; get_width() and get_height() are
+   * after it. */
+  const display::DisplayRotation rotation = this->display_->get_rotation();
+  const bool swapped =
+      rotation == display::DISPLAY_ROTATION_90_DEGREES || rotation == display::DISPLAY_ROTATION_270_DEGREES;
+  const int native_width = swapped ? this->display_->get_height() : this->display_->get_width();
+  const int native_height = swapped ? this->display_->get_width() : this->display_->get_height();
+  const int32_t buffer_size = native_width * native_height;
+
+  auto *map = static_cast<uint16_t *>(platform_alloc_fast(pixels * sizeof(uint16_t)));
+  if (map == nullptr)
+    return false;
+  size_t mapped = 0;
+  for (int py = 0; py < this->height_; py++) {
+    for (int px = 0; px < this->width_; px++) {
+      /* What DisplayBuffer::draw_pixel_at() does to a point before handing it
+       * to AddressableLightDisplay::draw_absolute_pixel_internal(), then what
+       * that does with it, so every pixel lands on the LED it would have
+       * reached through the display, and one the display would have dropped
+       * is dropped here too. */
+      int x = px;
+      int y = py;
+      switch (rotation) {
+        case display::DISPLAY_ROTATION_0_DEGREES:
+          break;
+        case display::DISPLAY_ROTATION_90_DEGREES:
+          std::swap(x, y);
+          x = native_width - x - 1;
+          break;
+        case display::DISPLAY_ROTATION_180_DEGREES:
+          x = native_width - x - 1;
+          y = native_height - y - 1;
+          break;
+        case display::DISPLAY_ROTATION_270_DEGREES:
+          std::swap(x, y);
+          y = native_height - y - 1;
+          break;
+      }
+      int32_t index = -1;
+      if (x >= 0 && x < native_width && y >= 0 && y < native_height)
+        index = this->light_mapper_ ? this->light_mapper_(x, y) : y * native_width + x;
+      // display() copies only the first width x height entries into the light.
+      const bool valid = index >= 0 && index < buffer_size && index < leds;
+      map[static_cast<size_t>(py) * this->width_ + px] = valid ? static_cast<uint16_t>(index) : NO_LED;
+      mapped += valid ? 1 : 0;
+    }
+  }
+  this->light_map_ = map;
+  ESP_LOGD(TAG, "Frame goes straight into the light: %u of %u pixels land on an LED", static_cast<unsigned>(mapped),
+           static_cast<unsigned>(pixels));
+  return true;
+}
+
+void WledFxDisplay::push_to_light_() {
+  /* The display switched off hands the strip back to its light: set_enabled()
+   * puts back the effect the light had, and AddressableLightDisplay::update()
+   * stops drawing. Writing nothing here keeps that. */
+  if (!this->light_display_->get_enabled())
+    return;
+  light::AddressableLight &light = *this->light_display_->get_light();
+  const uint8_t *pixel = this->frame_;
+  const size_t pixels = static_cast<size_t>(this->width_) * this->height_;
+  for (size_t i = 0; i < pixels; i++, pixel += 3) {
+    const uint16_t led = this->light_map_[i];
+    if (led == NO_LED)
+      continue;
+    // The byte order pack_888() wrote; see push_frame_().
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 11, 0)
+    light[led].set_rgbw(pixel[2], pixel[1], pixel[0], 0);
+#else
+    light[led].set_rgbw(pixel[0], pixel[1], pixel[2], 0);
+#endif
+  }
+  light.schedule_show();
+}
+#endif
+
 void WledFxDisplay::dump_config() {
   ESP_LOGCONFIG(TAG,
                 "WLED FX display:\n"
@@ -738,6 +840,13 @@ void WledFxDisplay::dump_config() {
                 static_cast<unsigned>(platform_internal_largest_block()), segment_data_profile(), FAIR_DATA_PER_SEG,
                 static_cast<unsigned>(EffectRegistry::count()), this->current_effect_name().c_str(),
                 this->current_palette_name().c_str());
+#ifdef WLED_FX_ADDRESSABLE_LIGHT
+  if (this->light_display_ != nullptr) {
+    ESP_LOGCONFIG(TAG, "  Output path: %s",
+                  this->light_map_ != nullptr ? "straight into the addressable_light display's light"
+                                              : "through the display (no light map)");
+  }
+#endif
   this->dump_pacing_();
 }
 
